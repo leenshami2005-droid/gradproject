@@ -1,20 +1,68 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import Homescreen from "./src/screens/Homescreen";
+import CommunityPostsScreen from "./src/screens/CommunityPostsScreen";
+import AccountScreen from "./src/screens/account";
+import LoginScreen from "./src/screens/authentication/login";
+import SignupScreen from "./src/screens/authentication/signup";
+import SplashScreen from "./src/screens/splash";
+import ServiceScreen from "./src/screens/ServiceScreen";
+
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+const AuthStack = createNativeStackNavigator();
+const HomeStack = createNativeStackNavigator();
+
+const HomeNavigator = () => (
+  <HomeStack.Navigator screenOptions={{ headerShown: false }}>
+    <HomeStack.Screen name="Home" component={Homescreen} />
+    <HomeStack.Screen name="ServiceDetails" component={ServiceScreen} />
+  </HomeStack.Navigator>
+);
+
+const AuthenticationStack = () => (
+  <AuthStack.Navigator>
+    <AuthStack.Screen name="login" component={LoginScreen} />
+    <AuthStack.Screen name="signup" component={SignupScreen} />
+  </AuthStack.Navigator>
+);
+
+const BottomTabs = () => (
+  <Tab.Navigator  screenOptions={{
+    tabBarStyle: {
+      direction: 'rtl',
+    },
+  }}>
+    <Tab.Screen
+      name="Homescreen"
+      component={HomeNavigator}
+    />
+    <Tab.Screen name="communityposts" component={CommunityPostsScreen} />
+    <Tab.Screen name="account" component={AccountScreen} />
+  </Tab.Navigator>
+);
 
 export default function App() {
+const [splashscreen , setsplashscreen] =useState(true)
+
+if(splashscreen){
+  return <SplashScreen onFinish={()=>setsplashscreen(false)}/>
+}
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <NavigationContainer>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen
+          name="authentication"
+          component={AuthenticationStack}
+        />
+        <Stack.Screen
+          name="inapp"
+          component={BottomTabs}
+          options={{ headerShown: false }}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
