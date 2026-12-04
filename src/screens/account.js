@@ -7,9 +7,11 @@ import {
   Text,
   TouchableOpacity,
   View,
+   Alert
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { signOut } from "firebase/auth";
+import { auth } from "../config/firebase";
 const pets = [
   {
     name: "قط شيرازي",
@@ -83,6 +85,32 @@ const SettingRow = ({ icon, title, description, children, last = false }) => (
 const AccountScreen = () => {
   const [emergencyAlertsEnabled, setEmergencyAlertsEnabled] = useState(true);
 
+
+  const handleLogout = async () => {
+  try {
+    await signOut(auth);
+    console.log("Logged out successfully");
+  } catch (err) {
+    Alert.alert("خطأ", "تعذر تسجيل الخروج");
+  }
+};
+const confirmLogout = () => {
+  Alert.alert(
+    "تسجيل الخروج",
+    "هل أنت متأكد من تسجيل الخروج؟",
+    [
+      {
+        text: "إلغاء",
+        style: "cancel"
+      },
+      {
+        text: "تسجيل الخروج",
+        style: "destructive",
+        onPress: handleLogout
+      }
+    ]
+  );
+};
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -272,6 +300,7 @@ const AccountScreen = () => {
         <TouchableOpacity
           accessibilityRole="button"
           style={styles.logoutButton}
+          onPress={confirmLogout}
         >
           <Text style={styles.logoutText}>⇥ تسجيل الخروج من الحساب</Text>
         </TouchableOpacity>

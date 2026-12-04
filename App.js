@@ -8,7 +8,12 @@ import AccountScreen from "./src/screens/account";
 import LoginScreen from "./src/screens/authentication/login";
 import SignupScreen from "./src/screens/authentication/signup";
 import SplashScreen from "./src/screens/splash";
-import ServiceScreen from "./src/screens/ServiceScreen";
+import AnimalReportScreen from "./src/screens/services/AnimalReportScreen";
+import AdoptionScreen from "./src/screens/services/AdoptionScreen";
+import ClinicsScreen from "./src/screens/services/ClinicsScreen";
+import LostFoundScreen from "./src/screens/services/LostFoundScreen";
+import EmergencyScreen from "./src/screens/services/EmergencyScreen";
+
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -18,7 +23,11 @@ const HomeStack = createNativeStackNavigator();
 const HomeNavigator = () => (
   <HomeStack.Navigator screenOptions={{ headerShown: false }}>
     <HomeStack.Screen name="Home" component={Homescreen} />
-    <HomeStack.Screen name="ServiceDetails" component={ServiceScreen} />
+    <HomeStack.Screen name="AnimalReport" component={AnimalReportScreen} />
+    <HomeStack.Screen name="Adoption" component={AdoptionScreen} />
+    <HomeStack.Screen name="Clinics" component={ClinicsScreen} />
+    <HomeStack.Screen name="LostFound" component={LostFoundScreen} />
+    <HomeStack.Screen name="Emergency" component={EmergencyScreen} />
   </HomeStack.Navigator>
 );
 
@@ -31,6 +40,7 @@ const AuthenticationStack = () => (
 
 const BottomTabs = () => (
   <Tab.Navigator  screenOptions={{
+    headerShown: false,
     tabBarStyle: {
       direction: 'rtl',
     },

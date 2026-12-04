@@ -77,7 +77,7 @@ const Homescreen = ({ navigation }) => {
 
       <Sos
         onPress={() =>
-          navigation.navigate("ServiceDetails", { serviceId: "emergency" })
+          navigation.navigate("Emergency")
         }
       />
         <Services navigation={navigation} />

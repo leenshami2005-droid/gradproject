@@ -9,70 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const serviceContent = {
-  animalReport: {
-    title: "بلاغ عن كائن ضال أو خطير",
-    tipTitle: "نصيحة سريعة للأمان",
-    tip: "تأكد من سلامتك أولاً. لا تقترب من الكائنات الغريبة أو العدوانية.",
-    kind: "report",
-  },
-  adoption: {
-    title: "الحيوانات المتاحة للتبني",
-    tipTitle: "نصيحة اليوم",
-    tip: "تذكر أن تبني حيوان أليف هو التزام مدى الحياة.",
-    kind: "list",
-    pets: [
-      {
-        name: "مشـمش",
-        description: "قطة ودودة، تحب اللعب",
-        image:
-          "https://images.unsplash.com/photo-1511044568932-338cba0ad803?auto=format&fit=crop&w=500&q=80",
-      },
-      {
-        name: "صخر",
-        description: "كلب مرح، مطعّم",
-        image:
-          "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=500&q=80",
-      },
-    ],
-  },
-  clinics: {
-    title: "العيادات والصيدليات",
-    tipTitle: "رعاية قريبة",
-    tip: "اعثر على خدمات بيطرية لمساندة صحة حيوانك الأليف.",
-    kind: "clinics",
-  },
-  lostFound: {
-    title: "الحيوانات المفقودة والمعثور عليها",
-    tipTitle: "نصيحة سريعة",
-    tip: "تأكد من تضمين صورة واضحة وتفاصيل دقيقة.",
-    kind: "list",
-    pets: [
-      {
-        name: "قطة شيرازية",
-        description: "مفقودة في خلدا · برتقالي وأبيض",
-        image:
-          "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80",
-      },
-      {
-        name: "كلب هاسكي",
-        description: "مفقود في خلدا · أبيض ورمادي",
-        image:
-          "https://images.unsplash.com/photo-1605568427561-40dd23c2acea?auto=format&fit=crop&w=500&q=80",
-      },
-    ],
-  },
-  emergency: {
-    title: "طلب مساعدة طارئة - SOS",
-    tipTitle: "تأكد من سلامتك أولاً",
-    tip: "حافظ على مسافة آمنة قبل محاولة مساعدة أي حيوان مصاب.",
-    kind: "emergency",
-  },
-};
-
-const ServiceScreen = ({ navigation, route }) => {
-  const service = serviceContent[route.params.serviceId];
-
+const ServicePage = ({ navigation, service }) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -370,4 +307,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default ServiceScreen;
+export default ServicePage;

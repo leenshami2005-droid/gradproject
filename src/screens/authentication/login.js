@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import {
+  ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -11,11 +14,107 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { auth } from "../../config/firebase";
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (loading) return;
+
+    const trimmedEmail = email.trim();
+    setError("");
+
+    if (!trimmedEmail || !password) {
+      setError("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { user } = await signInWithEmailAndPassword(
+        auth,
+        trimmedEmail,
+        password
+      );
+      console.log("Firebase user UID:", user.uid);
+    } catch (err) {
+      switch (err?.code) {
+        case "auth/invalid-credential":
+        case "auth/invalid-login-credentials":
+          setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+          break;
+        case "auth/invalid-email":
+          setError("يرجى إدخال بريد إلكتروني صحيح.");
+          break;
+        case "auth/user-not-found":
+          setError("لا يوجد حساب بهذا البريد الإلكتروني.");
+          break;
+        case "auth/wrong-password":
+          setError("كلمة المرور غير صحيحة.");
+          break;
+        case "auth/user-disabled":
+          setError("تم تعطيل هذا الحساب.");
+          break;
+        case "auth/network-request-failed":
+          setError("تعذّر الاتصال. تحقق من اتصال الإنترنت وحاول مرة أخرى.");
+          break;
+        case "auth/too-many-requests":
+          setError("تم إجراء محاولات كثيرة. يرجى المحاولة لاحقًا.");
+          break;
+        default:
+          setError("حدث خطأ غير متوقع أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (loading || resetLoading) return;
+
+    setError("");
+
+    if (!email.trim()) {
+      setError("يرجى إدخال البريد الإلكتروني.");
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      switch (err?.code) {
+        case "auth/user-not-found":
+        case "auth/user-disabled":
+          break;
+        case "auth/invalid-email":
+          setError("يرجى إدخال بريد إلكتروني صحيح.");
+          return;
+        case "auth/network-request-failed":
+          setError("تعذّر الاتصال. تحقق من اتصال الإنترنت وحاول مرة أخرى.");
+          return;
+        case "auth/too-many-requests":
+          setError("تم إجراء محاولات كثيرة. يرجى المحاولة لاحقًا.");
+          return;
+        default:
+          setError("حدث خطأ أثناء طلب إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.");
+          return;
+      }
+    } finally {
+      setResetLoading(false);
+    }
+
+    Alert.alert(
+      "إعادة تعيين كلمة المرور",
+      "إذا كان البريد الإلكتروني مرتبطاً بحساب، سيصلك رابط لإعادة تعيين كلمة المرور."
+    );
+  };
 
   return (
     <View style={styles.safeArea}>
@@ -37,10 +136,10 @@ const LoginScreen = ({ navigation }) => {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.label}>البريد الإلكتروني أو رقم الجوال</Text>
+            <Text style={styles.label}>البريد الإلكتروني</Text>
             <View style={styles.inputContainer}>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني أو رقم الجوال"
+                accessibilityLabel="البريد الإلكتروني"
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect={false}
@@ -58,7 +157,14 @@ const LoginScreen = ({ navigation }) => {
             </View>
 
             <View style={styles.passwordLabelRow}>
-              <Text style={styles.forgotPassword}>نسيت كلمة المرور؟</Text>
+              <Text
+                accessibilityRole="button"
+                disabled={loading || resetLoading}
+                onPress={handleForgotPassword}
+                style={styles.forgotPassword}
+              >
+                {resetLoading ? "جاري الإرسال..." : "نسيت كلمة المرور؟"}
+              </Text>
               <Text style={styles.label}>كلمة المرور</Text>
             </View>
             <View style={styles.inputContainer}>
@@ -92,13 +198,22 @@ const LoginScreen = ({ navigation }) => {
 
             </View>
 
-            <TouchableOpacity 
-            onPress={()=>{navigation.navigate("inapp")}}
-            style={styles.loginButton}>
-              <Text style={styles.loginButtonText}>تسجيل الدخول</Text>
-              <Text accessibilityElementsHidden style={styles.loginArrow}>
-                ←
-              </Text>
+            {error ? <Text style={styles.loginError}>{error}</Text> : null}
+            <TouchableOpacity
+              onPress={handleLogin}
+              disabled={loading}
+              style={styles.loginButton}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#50382e" />
+              ) : (
+                <>
+                  <Text style={styles.loginButtonText}>تسجيل الدخول</Text>
+                  <Text accessibilityElementsHidden style={styles.loginArrow}>
+                    ←
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
             <Text style={styles.signupPrompt}>
               ليس لديك حساب؟{" "}
@@ -206,6 +321,11 @@ const styles = StyleSheet.create({
   visibilityIcon: {
     color: "#8e816e",
     fontSize: 26,
+  },
+  loginError: {
+    color: "#ffc7c0",
+    textAlign: "right",
+    writingDirection: "rtl",
   },
   loginButton: {
     minHeight: 80,

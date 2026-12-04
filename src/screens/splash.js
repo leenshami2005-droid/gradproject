@@ -190,11 +190,15 @@ function PawStep({ style }) {
 }
 
 export default function SplashScreen({ onFinish }) {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Fredoka: Fredoka_700Bold,
     Baloo: BalooBhaijaan2_700Bold,
     DMSans: DMSans_400Regular,
   });
+
+  useEffect(() => {
+    if (fontError) onFinish?.();
+  }, [fontError, onFinish]);
 
   const topWave = useRef(new Animated.Value(0)).current;
   const bottomWave = useRef(new Animated.Value(0)).current;

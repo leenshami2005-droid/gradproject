@@ -9,7 +9,7 @@ const serviceCards = [
     color: "#f3c3b4",
     icon: "💬",
     accent: "#f5d7d1",
-    serviceId: "animalReport",
+    routeName: "AnimalReport",
   },
   {
     id: 2,
@@ -18,7 +18,7 @@ const serviceCards = [
     color: "#f3d7a8",
     icon: "🐾",
     accent: "#f5e7bf",
-    serviceId: "adoption",
+    routeName: "Adoption",
   },
   {
     id: 3,
@@ -27,7 +27,7 @@ const serviceCards = [
     color: "#cfe4d0",
     icon: "✚",
     accent: "#dfece0",
-    serviceId: "clinics",
+    routeName: "Clinics",
   },
   {
     id: 4,
@@ -36,7 +36,7 @@ const serviceCards = [
     color: "#d9c0af",
     icon: "lostFound",
     accent: "#e9d9cf",
-    serviceId: "lostFound",
+    routeName: "LostFound",
   },
 ];
 
@@ -52,11 +52,7 @@ const Services = ({ navigation }) => (
           key={item.id}
           accessibilityRole="button"
           accessibilityLabel={item.title}
-          onPress={() =>
-            navigation.navigate("ServiceDetails", {
-              serviceId: item.serviceId,
-            })
-          }
+          onPress={() => navigation.navigate(item.routeName)}
           style={[styles.serviceCard, { backgroundColor: item.color }]}
         >
           <View style={[styles.serviceIconWrap, { backgroundColor: item.accent }]}>
