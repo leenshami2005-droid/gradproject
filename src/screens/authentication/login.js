@@ -42,7 +42,6 @@ const LoginScreen = ({ navigation }) => {
         trimmedEmail,
         password
       );
-      console.log("Firebase user UID:", user.uid);
     } catch (err) {
       switch (err?.code) {
         case "auth/invalid-credential":

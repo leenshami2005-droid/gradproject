@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useState, useContext, useEffect } from "react";import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Homescreen from "./src/screens/Homescreen";
@@ -13,7 +12,8 @@ import AdoptionScreen from "./src/screens/services/AdoptionScreen";
 import ClinicsScreen from "./src/screens/services/ClinicsScreen";
 import LostFoundScreen from "./src/screens/services/LostFoundScreen";
 import EmergencyScreen from "./src/screens/services/EmergencyScreen";
-
+import {  Provider as AuthProvider,
+  Context as AuthContext } from  "./src/context/authcontext";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -54,25 +54,47 @@ const BottomTabs = () => (
   </Tab.Navigator>
 );
 
-export default function App() {
+function App() {
 const [splashscreen , setsplashscreen] =useState(true)
+const { state, listenToAuth } = useContext(AuthContext);
 
+useEffect(() => {
+  const unsubscribe = listenToAuth();
+
+  return unsubscribe;
+}, []);
 if(splashscreen){
   return <SplashScreen onFinish={()=>setsplashscreen(false)}/>
 }
-  return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+if (state.loading) {
+  return null;
+}
+
+return (
+  <NavigationContainer>
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {state.user ? (
+        <Stack.Screen
+          name="inapp"
+          component={BottomTabs}
+        />
+      ) : (
         <Stack.Screen
           name="authentication"
           component={AuthenticationStack}
         />
-        <Stack.Screen
-          name="inapp"
-          component={BottomTabs}
-          options={{ headerShown: false }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+      )}
+    </Stack.Navigator>
+  </NavigationContainer>
+);
+
+
+}
+
+export default function Root() {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   );
 }

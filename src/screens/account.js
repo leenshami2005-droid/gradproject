@@ -89,7 +89,6 @@ const AccountScreen = () => {
   const handleLogout = async () => {
   try {
     await signOut(auth);
-    console.log("Logged out successfully");
   } catch (err) {
     Alert.alert("خطأ", "تعذر تسجيل الخروج");
   }
