@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +10,6 @@ import {
   Text,
   TextInput,
   View,
-  
 } from "react-native";
 
 import { auth } from "../../config/firebase";
@@ -22,65 +22,61 @@ const SignupScreen = ({ navigation }) => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
-const [error, setError] = useState("");
-const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
+  const handleSignup = async () => {
+    if (loading) return;
 
-const handleSignup = async () => {
-  setError("");
+    setError("");
 
-if (!name.trim() || !email.trim() || !password || !confirmPassword) {
-  setError("يرجى تعبئة جميع الحقول");
-  return;
-}
+    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
+      setError("يرجى تعبئة جميع الحقول");
+      return;
+    }
 
-if (password !== confirmPassword) {
-  setError("كلمتا المرور غير متطابقتين");
-  return;
-}
+    if (password !== confirmPassword) {
+      setError("كلمتا المرور غير متطابقتين");
+      return;
+    }
 
-if (password.length < 6) {
-  setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
-  return;
-}
-  try {
-    const userCredential =
-      await createUserWithEmailAndPassword(
-        auth,
-        email.trim(),
-        password
-      );
+    if (password.length < 6) {
+      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
+      return;
+    }
 
+    setLoading(true);
+    try {
+      await createUserWithEmailAndPassword(auth, email.trim(), password);
+    } catch (err) {
+      switch (err.code) {
+        case "auth/email-already-in-use":
+          setError("البريد الإلكتروني مستخدم بالفعل");
+          break;
 
-  } 
-  catch (err) {
-  switch (err.code) {
-    case "auth/email-already-in-use":
-      setError("البريد الإلكتروني مستخدم بالفعل");
-      break;
+        case "auth/invalid-email":
+          setError("يرجى إدخال بريد إلكتروني صحيح");
+          break;
 
-    case "auth/invalid-email":
-      setError("يرجى إدخال بريد إلكتروني صحيح");
-      break;
+        case "auth/weak-password":
+          setError("كلمة المرور ضعيفة جداً");
+          break;
 
-    case "auth/weak-password":
-      setError("كلمة المرور ضعيفة جداً");
-      break;
+        case "auth/network-request-failed":
+          setError("يرجى التحقق من اتصالك بالإنترنت");
+          break;
 
-    case "auth/network-request-failed":
-      setError("يرجى التحقق من اتصالك بالإنترنت");
-      break;
+        case "auth/too-many-requests":
+          setError("محاولات كثيرة، يرجى المحاولة لاحقاً");
+          break;
 
-    case "auth/too-many-requests":
-      setError("محاولات كثيرة، يرجى المحاولة لاحقاً");
-      break;
-
-    default:
-      setError("حدث خطأ، يرجى المحاولة مرة أخرى");
-  }
-}
-  
-};
+        default:
+          setError("حدث خطأ، يرجى المحاولة مرة أخرى");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.safeArea}>
@@ -209,11 +205,24 @@ if (password.length < 6) {
                 {error}
               </Text>
             )}
-            <Pressable style={styles.signupButton} onPress={handleSignup}>
-              <Text style={styles.signupButtonText}>إنشاء حساب</Text>
-              <Text accessibilityElementsHidden style={styles.buttonArrow}>
-                ←
-              </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="إنشاء حساب"
+              accessibilityState={{ busy: loading, disabled: loading }}
+              disabled={loading}
+              onPress={handleSignup}
+              style={styles.signupButton}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color="#50382e" />
+              ) : (
+                <>
+                  <Text style={styles.signupButtonText}>إنشاء حساب</Text>
+                  <Text accessibilityElementsHidden style={styles.buttonArrow}>
+                    ←
+                  </Text>
+                </>
+              )}
             </Pressable>
 
             <Text style={styles.loginPrompt}>

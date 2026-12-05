@@ -1,4 +1,5 @@
-import React, { useState, useContext, useEffect } from "react";import { NavigationContainer } from "@react-navigation/native";
+import React, { useState, useContext, useEffect, useCallback } from "react";
+import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Homescreen from "./src/screens/Homescreen";
@@ -57,14 +58,17 @@ const BottomTabs = () => (
 function App() {
 const [splashscreen , setsplashscreen] =useState(true)
 const { state, listenToAuth } = useContext(AuthContext);
+const handleSplashFinish = useCallback(() => {
+  setsplashscreen(false);
+}, []);
 
 useEffect(() => {
   const unsubscribe = listenToAuth();
 
   return unsubscribe;
-}, []);
+}, [listenToAuth]);
 if(splashscreen || state.loading){
-  return <SplashScreen onFinish={()=>setsplashscreen(false)}/>
+  return <SplashScreen onFinish={handleSplashFinish} />;
 }
 
 return (

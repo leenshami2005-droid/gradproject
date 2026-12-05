@@ -1,12 +1,12 @@
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import {
   View,
-  Text,
   StyleSheet,
   Animated,
   Easing,
   Dimensions,
+  useAnimatedValue,
 } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { useFonts } from "expo-font";
@@ -200,21 +200,21 @@ export default function SplashScreen({ onFinish }) {
     if (fontError) onFinish?.();
   }, [fontError, onFinish]);
 
-  const topWave = useRef(new Animated.Value(0)).current;
-  const bottomWave = useRef(new Animated.Value(0)).current;
+  const topWave = useAnimatedValue(0);
+  const bottomWave = useAnimatedValue(0);
 
-  const paw1 = useRef(new Animated.Value(0)).current;
-  const paw2 = useRef(new Animated.Value(0)).current;
-  const paw3 = useRef(new Animated.Value(0)).current;
+  const paw1 = useAnimatedValue(0);
+  const paw2 = useAnimatedValue(0);
+  const paw3 = useAnimatedValue(0);
 
-  const logo = useRef(new Animated.Value(0)).current;
-  const logoFloat = useRef(new Animated.Value(0)).current;
+  const logo = useAnimatedValue(0);
+  const logoFloat = useAnimatedValue(0);
 
-  const latinText = useRef(new Animated.Value(0)).current;
-  const arabicText = useRef(new Animated.Value(0)).current;
-  const tagline = useRef(new Animated.Value(0)).current;
+  const latinText = useAnimatedValue(0);
+  const arabicText = useAnimatedValue(0);
+  const tagline = useAnimatedValue(0);
 
-  const waveDrift = useRef(new Animated.Value(0)).current;
+  const waveDrift = useAnimatedValue(0);
 
   useEffect(() => {
     if (!fontsLoaded) return;
@@ -337,7 +337,21 @@ export default function SplashScreen({ onFinish }) {
       drift.stop();
       float.stop();
     };
-  }, [fontsLoaded]);
+  }, [
+    fontsLoaded,
+    topWave,
+    bottomWave,
+    paw1,
+    paw2,
+    paw3,
+    logo,
+    logoFloat,
+    latinText,
+    arabicText,
+    tagline,
+    waveDrift,
+    onFinish,
+  ]);
 
   if (!fontsLoaded) {
     return <View style={styles.container} />;

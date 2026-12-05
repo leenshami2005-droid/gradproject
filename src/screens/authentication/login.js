@@ -25,7 +25,7 @@ const LoginScreen = ({ navigation }) => {
   const [resetLoading, setResetLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (loading) return;
+    if (loading || resetLoading) return;
 
     const trimmedEmail = email.trim();
     setError("");
@@ -37,11 +37,7 @@ const LoginScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      const { user } = await signInWithEmailAndPassword(
-        auth,
-        trimmedEmail,
-        password
-      );
+      await signInWithEmailAndPassword(auth, trimmedEmail, password);
     } catch (err) {
       switch (err?.code) {
         case "auth/invalid-credential":
@@ -200,7 +196,7 @@ const LoginScreen = ({ navigation }) => {
             {error ? <Text style={styles.loginError}>{error}</Text> : null}
             <TouchableOpacity
               onPress={handleLogin}
-              disabled={loading}
+              disabled={loading || resetLoading}
               style={styles.loginButton}
             >
               {loading ? (
