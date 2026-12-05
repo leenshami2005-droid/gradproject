@@ -63,11 +63,8 @@ useEffect(() => {
 
   return unsubscribe;
 }, []);
-if(splashscreen){
+if(splashscreen || state.loading){
   return <SplashScreen onFinish={()=>setsplashscreen(false)}/>
-}
-if (state.loading) {
-  return null;
 }
 
 return (
