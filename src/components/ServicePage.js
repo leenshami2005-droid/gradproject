@@ -16,14 +16,16 @@ const ServicePage = ({ navigation, service }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="العودة إلى الرئيسية"
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>→</Text>
-        </TouchableOpacity>
+        <View style={styles.backRow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="العودة إلى الرئيسية"
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <Text style={styles.backButtonText}>→</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={[styles.tipCard, service.kind === "report" && styles.green]}>
           <Text style={styles.tipTitle}>{service.tipTitle}</Text>
@@ -117,15 +119,18 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  backRow: {
+    direction: "rtl",
+    flexDirection: "row",
+    marginBottom: 16,
+  },
   backButton: {
-    alignSelf: "flex-start",
     width: 42,
     height: 42,
     borderRadius: 21,
     backgroundColor: "#e9dfd4",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
   },
   backButtonText: {
     color: "#433932",

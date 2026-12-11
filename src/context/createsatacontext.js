@@ -1,5 +1,5 @@
 import React, { useMemo, useReducer } from "react";
-export default function createScreateDataContextataContext(reducer, actions, initialState) {
+export default function createDataContext(reducer, actions, initialState) {
   const Context = React.createContext();
 
   const Provider = ({ children }) => {

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import PetCard from "../components/pets/PetCard";
+import { useState , useContext , useEffect } from "react";
 import {
   Image,
   ScrollView,
@@ -12,28 +13,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase";
-const pets = [
-  {
-    name: "قط شيرازي",
-    breed: "عمره: ٨ أشهر",
-    status: "تطعيم سنوي",
-    statusDetail: "خلال ١٢ يوم",
-    image:
-      "https://images.unsplash.com/photo-1511044568932-338cba0ad803?auto=format&fit=crop&w=900&q=80",
-    tag: "بندق 🐱",
-    statusColor: "#f8e9e3",
-  },
-  {
-    name: "جولدن ريتريفر",
-    breed: "عمره: ٦ أشهر",
-    status: "فحص بيطري",
-    statusDetail: "مكتمل ✓",
-    image:
-      "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=80",
-    tag: "توفي 🐶",
-    statusColor: "#ffedc5",
-  },
-];
+import { PetsContext } from "../context/petscontext";
+
+
 
 const activityItems = [
   {
@@ -82,7 +64,14 @@ const SettingRow = ({ icon, title, description, children, last = false }) => (
   </View>
 );
 
-const AccountScreen = () => {
+const AccountScreen = ({ navigation }) => {
+   const {state , getPets} = useContext(PetsContext);
+
+  useEffect(() => {
+  getPets();
+}, []);
+const pets = state.pets;
+  const petCount = pets.length.toLocaleString("ar");
   const [emergencyAlertsEnabled, setEmergencyAlertsEnabled] = useState(true);
 
 
@@ -110,6 +99,7 @@ const confirmLogout = () => {
     ]
   );
 };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -131,7 +121,7 @@ const confirmLogout = () => {
               </View>
               <Text style={styles.profileDetail}>عضو في مجتمع رفق منذ ٢٠٢٣</Text>
               <Text style={styles.profileDetail}>
-                🐾 ٣ حيوانات · مستعدة للمساعدة الفورية
+                🐾 {petCount} حيوانات · مستعدة للمساعدة الفورية
               </Text>
               <View style={styles.onlineLine}>
                 <View style={styles.onlineDot} />
@@ -148,7 +138,7 @@ const confirmLogout = () => {
           </View>
           <View style={styles.statsRow}>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>٢</Text>
+              <Text style={styles.statValue}>{petCount}</Text>
               <Text style={styles.statLabel}>حيوانات مسجلة</Text>
             </View>
             <View style={styles.stat}>
@@ -190,36 +180,20 @@ const confirmLogout = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>حيواناتي المسجلة 🐰</Text>
-          <TouchableOpacity accessibilityRole="button">
-            <Text style={styles.linkText}>عرض الكل (٢)</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("MyPets")}>
+            <Text style={styles.linkText}>عرض الكل ({petCount})</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.petRow}>
-          {pets.map((pet) => (
-            <TouchableOpacity
-              key={pet.name}
-              accessibilityRole="button"
-              style={styles.petCard}
-            >
-              <View style={styles.petImageWrap}>
-                <Image source={{ uri: pet.image }} style={styles.petImage} />
-                <Text style={styles.petTag}>{pet.tag}</Text>
-              </View>
-              <Text style={styles.petName}>{pet.name}</Text>
-              <Text style={styles.petBreed}>{pet.breed}</Text>
-              <View
-                style={[styles.petStatus, { backgroundColor: pet.statusColor }]}
-              >
-                <Text style={styles.petStatusText}>
-                  {pet.status} · {pet.statusDetail}
-                </Text>
-              </View>
-            </TouchableOpacity>
+        <View style={styles.petPreview}>
+          {pets.slice(0, 2).map((pet) => (
+            <PetCard key={pet.id} pet={pet} onPress={() => navigation.navigate("PetDetails", { petId: pet.id })} />
           ))}
+          {pets.length === 0 && <Text style={styles.petEmpty}>لم تضف أي حيوان أليف بعد.</Text>}
         </View>
         <TouchableOpacity
           accessibilityRole="button"
           style={styles.addPetButton}
+          onPress={() => navigation.navigate("AddPet")}
         >
           <Text style={styles.addPetText}>⊕ إضافة حيوان أليف جديد لملفك</Text>
         </TouchableOpacity>
@@ -546,78 +520,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     writingDirection: "rtl",
   },
-  petRow: {
-    flexDirection: "row-reverse",
-    gap: 8,
-  },
-  petCard: {
-    flex: 1,
-    minWidth: 0,
-    backgroundColor: "#fff",
-    borderColor: "#49332b",
-    borderWidth: 2,
-    borderRadius: 14,
-    padding: 8,
-    marginBottom: 7,
-    shadowColor: "#49332b",
-    shadowOffset: { width: 2, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  petImageWrap: {
-    height: 94,
-    overflow: "hidden",
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: "#49332b",
-    marginBottom: 5,
-  },
-  petImage: {
-    width: "100%",
-    height: "100%",
-  },
-  petTag: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    overflow: "hidden",
-    backgroundColor: "#fff",
-    borderRadius: 5,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    color: "#211d19",
-    fontSize: 10,
-    fontWeight: "700",
-    writingDirection: "rtl",
-  },
-  petName: {
-    color: "#211d19",
-    fontSize: 13,
-    fontWeight: "800",
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  petBreed: {
-    color: "#806b60",
-    fontSize: 10,
-    textAlign: "right",
-    writingDirection: "rtl",
-    marginTop: 2,
-    marginBottom: 6,
-  },
-  petStatus: {
-    alignItems: "center",
-    borderRadius: 6,
-    paddingHorizontal: 3,
-    paddingVertical: 4,
-  },
-  petStatusText: {
-    color: "#715e52",
-    fontSize: 9,
-    textAlign: "center",
-    writingDirection: "rtl",
-  },
+  petPreview: { gap: 8, marginBottom: 10, direction: "rtl" },
+  petEmpty: { color: "#806b60", textAlign: "right", writingDirection: "rtl" },
   addPetButton: {
     alignItems: "center",
     borderWidth: 1.5,

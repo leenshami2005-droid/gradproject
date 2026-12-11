@@ -24,6 +24,7 @@ const listenToAuth = (dispatch) => () => {
     });
   });
 };
+
 const initialState = {
   user: null,
   loading: true

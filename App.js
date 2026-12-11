@@ -16,6 +16,18 @@ import EmergencyScreen from "./src/screens/services/EmergencyScreen";
 import {  Provider as AuthProvider,
   Context as AuthContext } from  "./src/context/authcontext";
 
+import { useFonts } from "expo-font";
+import { BalooBhaijaan2_400Regular } from "@expo-google-fonts/baloo-bhaijaan-2/400Regular";
+import { BalooBhaijaan2_700Bold } from "@expo-google-fonts/baloo-bhaijaan-2/700Bold";
+import MyPetsScreen from "./src/screens/pets/MyPetsScreen";
+import AddPetScreen from "./src/screens/pets/AddPetScreen";
+import EditPetScreen from "./src/screens/pets/EditPetScreen";
+import PetDetailsScreen from "./src/screens/pets/PetDetailsScreen";
+import HealthRecordsScreen from "./src/screens/pets/HealthRecordsScreen";
+import VaccinationsScreen from "./src/screens/pets/VaccinationsScreen";
+import { PetsProvider } from "./src/context/petscontext";
+import { SOSProvider } from "./src/context/soscontext";
+
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
@@ -56,40 +68,44 @@ const BottomTabs = () => (
 );
 
 function App() {
-const [splashscreen , setsplashscreen] =useState(true)
-const { state, listenToAuth } = useContext(AuthContext);
-const handleSplashFinish = useCallback(() => {
-  setsplashscreen(false);
-}, []);
+  const [splashscreen, setsplashscreen] = useState(true);
+  const { state, listenToAuth } = useContext(AuthContext);
+  const handleSplashFinish = useCallback(() => setsplashscreen(false), []);
+  const [petFontsLoaded, petFontError] = useFonts({
+    RifqRegular: BalooBhaijaan2_400Regular,
+    RifqBold: BalooBhaijaan2_700Bold,
+  });
 
-useEffect(() => {
-  const unsubscribe = listenToAuth();
+  useEffect(() => listenToAuth(), [listenToAuth]);
 
-  return unsubscribe;
-}, [listenToAuth]);
-if(splashscreen || state.loading){
-  return <SplashScreen onFinish={handleSplashFinish} />;
-}
+  if (splashscreen || state.loading || (!petFontsLoaded && !petFontError)) {
+    return <SplashScreen onFinish={handleSplashFinish} />;
+  }
 
-return (
-  <NavigationContainer>
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {state.user ? (
-        <Stack.Screen
-          name="inapp"
-          component={BottomTabs}
-        />
-      ) : (
-        <Stack.Screen
-          name="authentication"
-          component={AuthenticationStack}
-        />
-      )}
-    </Stack.Navigator>
-  </NavigationContainer>
-);
-
-
+  return (
+    
+    <PetsProvider key={state.user?.uid ?? "guest"}>
+      <SOSProvider>
+    <NavigationContainer>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {state.user ? (
+          <Stack.Group navigationKey={state.user.uid}>
+            <Stack.Screen name="inapp" component={BottomTabs} />
+            <Stack.Screen name="MyPets" component={MyPetsScreen} />
+            <Stack.Screen name="AddPet" component={AddPetScreen} />
+            <Stack.Screen name="EditPet" component={EditPetScreen} />
+            <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
+            <Stack.Screen name="HealthRecords" component={HealthRecordsScreen} />
+            <Stack.Screen name="Vaccinations" component={VaccinationsScreen} />
+          </Stack.Group>
+        ) : (
+          <Stack.Screen name="authentication" component={AuthenticationStack} />
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+    </SOSProvider>
+    </PetsProvider>
+  );
 }
 
 export default function Root() {

@@ -232,7 +232,7 @@ const SignupScreen = ({ navigation }) => {
                 onPress={() => navigation.goBack()}
                 style={styles.loginAction}
               >
-                تسجيل الدخول
+                → تسجيل الدخول
               </Text>
             </Text>
           </ScrollView>
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   loginPrompt: {
     color: "#fff8ec",
     fontSize: 15,
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
     marginTop: 4,
   },
