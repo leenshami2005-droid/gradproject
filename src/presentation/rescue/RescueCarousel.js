@@ -1,0 +1,305 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { BlurTargetView } from "expo-blur";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { colors } from "../../theme/petsTheme";
+import { caseTypeLabels } from "../../components/sos/reportTypes";
+import AnimatedMap from "./AnimatedMap";
+import GlassButton from "./GlassButton";
+import RescueArt from "./RescueArt";
+
+const sand = "#f5f0e7";
+const slotAngle = Math.PI / 3.8;
+const radiusRatio = 0.71;
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+const statuses = {
+  active: "بحاجة للمساعدة",
+  in_progress: "الإنقاذ جارٍ",
+  resolved: "تم الإنقاذ",
+};
+
+// Sample the circle once per slot. Every item rotates from the same scroll value.
+// One step remains one report for the map, regardless of the physical wheel radius.
+const angles = Array.from({ length: 61 }, (_, i) => (i - 30) * slotAngle / 20);
+
+function wheelMotion(scroll, position, step) {
+  const radius = step * radiusRatio;
+  const inputRange = angles.map(angle => (position + angle / slotAngle) * step);
+  const project = fn => scroll.interpolate({
+    inputRange, outputRange: angles.map(fn), extrapolate: "clamp",
+  });
+  const depth = angle => (1 - Math.cos(angle)) / (1 - Math.cos(slotAngle));
+
+  return {
+    x: project(angle => radius * Math.sin(angle)),
+    y: project(angle => radius * (1 - Math.cos(angle))),
+    rotation: project(angle => `${angle * 0.36}rad`),
+    tilt: project(angle => `${-Math.sin(angle) * 0.58}rad`),
+    scale: project(angle => 1 / (1 + 0.95 * depth(angle))),
+    opacity: project(angle => Math.max(0, 1 - 0.68 * depth(angle))),
+    details: project(angle => Math.max(0, 1 - 3.2 * depth(angle))),
+  };
+}
+
+function createWheelResponder(scroll, step, last, snap) {
+  let start = 0;
+  let current = 0;
+  // RTL: dragging right brings the next report up from the left.
+  const travel = step * radiusRatio * slotAngle;
+  return PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, { dx, dy }) =>
+      last > 0 && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy) * 1.2,
+    onPanResponderGrant: () => {
+      scroll.stopAnimation(value => {
+        start = value / step;
+        current = start;
+      });
+    },
+    onPanResponderMove: (_, { dx }) => {
+      const anchor = Math.round(start);
+      current = clamp(start + dx / travel, Math.max(0, anchor - 1), Math.min(last, anchor + 1));
+      scroll.setValue(current * step);
+    },
+    onPanResponderRelease: (_, { vx }) => {
+      const nearest = Math.round(current);
+      const speed = Number.isFinite(vx) ? clamp(vx * 1000 / travel, -3, 3) : 0;
+      const towardSnap = speed * (nearest - current) > 0;
+      snap(nearest, towardSnap ? speed * step : 0);
+    },
+    onPanResponderTerminate: () => snap(Math.round(current)),
+  });
+}
+
+function WheelItem({ report, onPress, focused, scroll, position, step }) {
+  const motion = useMemo(() => wheelMotion(scroll, position, step), [scroll, position, step]);
+  const { address, caseType, distance, status } = report;
+  const street = address?.street || address?.name;
+  const place = typeof address === "string" ? address :
+    [address?.city, street].filter(Boolean).join("، ");
+  const distanceText = !Number.isFinite(distance) || distance < 0 ? "المسافة غير متاحة"
+    : distance < 1 ? `${Math.round(distance * 1000)} م` : `${distance.toFixed(1)} كم`;
+
+  return (
+    <Animated.View pointerEvents={focused ? "auto" : "none"} style={{
+      width: step,
+      position: "absolute", top: 0, bottom: 0,
+      zIndex: focused ? 1 : 0,
+      opacity: motion.opacity,
+      transform: [
+        { perspective: 900 },
+        { translateX: motion.x },
+        { translateY: motion.y },
+        { rotate: motion.rotation },
+        { rotateY: motion.tilt },
+        { scale: motion.scale },
+      ],
+    }}>
+      <Pressable style={styles.case} disabled={!onPress} onPress={() => onPress(report)}>
+        <View style={styles.art}>
+          <RescueArt type={caseType} />
+        </View>
+        <Animated.View style={[styles.details, { opacity: motion.details }]}>
+          <View style={styles.meta}>
+            <View style={styles.dot} />
+            <Text style={styles.status}>{statuses[status] || "حالة إنقاذ"}</Text>
+          </View>
+          <Text numberOfLines={1} style={styles.title}>
+            {caseTypeLabels[caseType] || "طلب إنقاذ"}
+          </Text>
+          <View style={styles.meta}>
+            <Text style={styles.address}>{distanceText}</Text>
+            <Text style={styles.address}>·</Text>
+            <Text numberOfLines={1} style={styles.address}>{place || "العنوان غير متاح"}</Text>
+          </View>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export default function RescueCarousel({
+  reports = [], userLocation, onReportPress, onHelpPress, onSOSPress,
+}) {
+  const target = useRef(null);
+  const [scroll] = useState(() => new Animated.Value(0));
+  const progress = useRef(0);
+  const [index, setIndex] = useState(0);
+  const [width, setWidth] = useState(0);
+  const step = Math.round(width * 0.72);
+  const last = reports.length - 1;
+  const selected = Math.max(0, Math.min(index, last));
+  const report = reports[selected];
+  const dotCount = Math.min(5, reports.length);
+  const firstDot = Math.max(0, Math.min(selected - 2, reports.length - dotCount));
+
+  useEffect(() => {
+    if (!step) return;
+    const initial = clamp(Math.round(progress.current), 0, last);
+    progress.current = initial;
+    scroll.setValue(initial * step);
+    setIndex(initial);
+    let previous = initial;
+    const listener = scroll.addListener(({ value }) => {
+      progress.current = value / step;
+      const next = clamp(Math.round(progress.current), 0, last);
+      if (next !== previous) {
+        previous = next;
+        setIndex(next);
+      }
+    });
+    return () => {
+      scroll.stopAnimation();
+      scroll.removeListener(listener);
+    };
+  }, [scroll, step, last]);
+
+  const snap = useCallback((slot, velocity = 0) => {
+    // Keep the spring on the same driver as the gesture and camera listener.
+    Animated.spring(scroll, {
+      toValue: clamp(slot, 0, last) * step,
+      velocity, stiffness: 210, damping: 23, mass: 1,
+      overshootClamping: slot <= 0 || slot >= last,
+      useNativeDriver: false,
+    }).start();
+  }, [scroll, step, last]);
+
+  const wheel = useMemo(
+    () => createWheelResponder(scroll, step, last, snap),
+    [scroll, step, last, snap]
+  );
+
+  function arrow(delta) {
+    const next = selected + delta;
+    return (
+      <Pressable
+        style={styles.arrow}
+        disabled={next < 0 || next > last}
+        onPress={next >= 0 && next <= last
+          ? () => snap(next)
+          : undefined}
+      >
+        <Svg width={17} height={17} viewBox="0 0 24 24">
+          <Path d={delta > 0 ? "M15 5L8 12L15 19" : "M9 5L16 12L9 19"}
+            fill="none" stroke={colors.ink} strokeWidth={1.7} strokeLinecap="round" />
+        </Svg>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View
+      style={styles.root}
+      onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
+    >
+      <BlurTargetView ref={target} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={styles.map}>
+          <AnimatedMap {...{ reports, userLocation, scroll, step, selected }} />
+        </View>
+        {/* Fade across the entire section, reaching solid sand before the map ends. */}
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="mist" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset={0} stopColor={sand} />
+              <Stop offset={0.03} stopColor={sand} stopOpacity={0.96} />
+              <Stop offset={0.12} stopColor={sand} stopOpacity={0.58} />
+              <Stop offset={0.2} stopColor={sand} stopOpacity={0.32} />
+              <Stop offset={0.32} stopColor={sand} stopOpacity={0.45} />
+              <Stop offset={0.5} stopColor={sand} stopOpacity={0.75} />
+              <Stop offset={0.65} stopColor={sand} stopOpacity={0.95} />
+              <Stop offset={0.76} stopColor={sand} />
+              <Stop offset={1} stopColor={sand} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#mist)" />
+        </Svg>
+      </BlurTargetView>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>معًا ننقذ حياة</Text>
+        <Text style={styles.heading}>بحاجة إليك الآن</Text>
+      </View>
+      {report && step > 0 ? (
+        <>
+          <View style={styles.wheel} {...wheel.panHandlers}>
+            {reports.slice(Math.max(0, selected - 2), selected + 3).map((item, i) => {
+              const position = Math.max(0, selected - 2) + i;
+              return (
+                <WheelItem key={item.id} report={item} scroll={scroll} position={position}
+                  step={step} focused={position === selected}
+                  onPress={position === selected ? onReportPress : undefined} />
+              );
+            })}
+          </View>
+          <GlassButton target={target} style={styles.help}
+            onPress={onHelpPress && (() => onHelpPress(report))}>
+            <View style={styles.helpIcon}>
+              <Svg width={18} height={18} viewBox="0 0 20 20">
+                <Path d="M15 15L5 5M5 14V5H14" fill="none" stroke="white"
+                  strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+            <Text style={styles.helpText}>أستطيع المساعدة</Text>
+          </GlassButton>
+          <View style={styles.track}>
+            {last > 0 && Array.from({ length: dotCount }, (_, i) => {
+              const page = firstDot + i;
+              return <View key={page} style={[styles.indicator, page === selected && styles.active]} />;
+            })}
+          </View>
+        </>
+      ) : (
+        <View style={styles.empty}>
+          <Text style={styles.heading}>لا توجد حالات إنقاذ حالياً</Text>
+        </View>
+      )}
+      <View style={styles.footer}>
+        {last > 0 && arrow(1)}
+        <Pressable onPress={onSOSPress} disabled={!onSOSPress}
+          style={({ pressed }) => [styles.sos, pressed && { opacity: 0.8 }]}>
+          <Text style={styles.sosText}>طلب مساعدة طارئة · SOS</Text>
+        </Pressable>
+        {last > 0 && arrow(-1)}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, direction: "ltr", backgroundColor: sand },
+  map: { height: "80%", width: "100%", overflow: "hidden" },
+  header: { alignItems: "flex-end", paddingHorizontal: 22, paddingTop: 8 },
+  eyebrow: { fontFamily: "RifqRegular", fontSize: 12, color: "#827c72", writingDirection: "rtl" },
+  heading: { fontFamily: "RifqBold", fontSize: 21, lineHeight: 30, color: "#504b45", writingDirection: "rtl" },
+  wheel: {
+    flex: 1, alignItems: "center", overflow: "hidden",
+    ...Platform.select({ web: { touchAction: "pan-y" } }),
+  },
+  case: { flex: 1, alignItems: "center", justifyContent: "flex-end", paddingBottom: 9 },
+  art: { width: "68%", maxWidth: 178, aspectRatio: 1 },
+  details: { alignItems: "center", width: "100%", marginTop: -16 },
+  meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#bd5954" },
+  status: { fontFamily: "RifqRegular", fontSize: 11, color: "#954e49", writingDirection: "rtl" },
+  title: { fontFamily: "RifqBold", fontSize: 28, color: "#48433f", lineHeight: 43 },
+  address: { fontFamily: "RifqRegular", color: "#716b63", fontSize: 13, writingDirection: "rtl", flexShrink: 1 },
+  help: { alignSelf: "center", width: "64%", maxWidth: 244, paddingHorizontal: 8 },
+  helpIcon: {
+    width: 32, height: 32, borderRadius: 16, backgroundColor: "#668673",
+    alignItems: "center", justifyContent: "center",
+  },
+  helpText: { color: "#454d40", fontFamily: "RifqRegular", fontSize: 14, writingDirection: "rtl" },
+  track: { flexDirection: "row-reverse", justifyContent: "center", alignItems: "center", gap: 5, height: 40 },
+  indicator: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#79756642" },
+  active: { width: 21, backgroundColor: "#838678" },
+  footer: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingBottom: 19,
+  },
+  arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  sos: {
+    width: "60%", maxWidth: 256, minHeight: 46, borderRadius: 25,
+    backgroundColor: "#c7504c", alignItems: "center", justifyContent: "center",
+  },
+  sosText: { color: "#fffaf4", fontFamily: "RifqBold", fontSize: 13, writingDirection: "rtl" },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center" },
+});
