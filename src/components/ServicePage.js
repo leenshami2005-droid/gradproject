@@ -18,8 +18,6 @@ const ServicePage = ({ navigation, service }) => {
       >
         <View style={styles.backRow}>
           <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="العودة إلى الرئيسية"
             onPress={() => navigation.goBack()}
             style={styles.backButton}
           >

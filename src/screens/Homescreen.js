@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useContext } from "react";
+import { Context as AuthContext } from "../context/authcontext";
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import RescueSection from "../components/RescueSection";
 import {
   Image,
   ScrollView,
@@ -9,7 +10,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Sos from '../components/sos'
 import Services from "../components/services";
 
 const communityCards = [
@@ -38,6 +38,8 @@ const communityCards = [
 ];
 
 const Homescreen = ({ navigation }) => {
+  const { state: { user, nameSaveFailed } } = useContext(AuthContext);
+  const name = user?.displayName?.trim();
   return (
     <SafeAreaView  style={styles.safearea}>
        <View style={styles.headerRow}>
@@ -69,17 +71,14 @@ const Homescreen = ({ navigation }) => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
        
 
-        <View style={{flexDirection:"row" , }}>
-                    <Text style={styles.greeting}>أهلاً بك، لين</Text>
+        <Text style={styles.greeting} numberOfLines={2}>
+          {name ? `أهلاً بك، ${name}` : "أهلاً بك في رفق"}
+        </Text>
+        {nameSaveFailed && (
+          <Text style={styles.subtitle}>تم إنشاء حسابك، لكن تعذّر حفظ اسمك. يمكنك إضافته من صفحة الحساب.</Text>
+        )}
 
-        </View>
-
-
-      <Sos
-        onPress={() =>
-          navigation.navigate("Emergency")
-        }
-      />
+     <RescueSection navigation={navigation} />
         <Services navigation={navigation} />
 
         <View style={styles.communityHeaderRow}>

@@ -3,8 +3,6 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 const Sos = ({ onPress }) => (
   <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="طلب مساعدة طارئة"
     onPress={onPress}
     style={styles.alertCard}
   >

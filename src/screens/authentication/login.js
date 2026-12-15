@@ -134,7 +134,6 @@ const LoginScreen = ({ navigation }) => {
             <Text style={styles.label}>البريد الإلكتروني</Text>
             <View style={styles.inputContainer}>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني"
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect={false}
@@ -153,7 +152,6 @@ const LoginScreen = ({ navigation }) => {
 
             <View style={styles.passwordLabelRow}>
               <Text
-                accessibilityRole="button"
                 disabled={loading || resetLoading}
                 onPress={handleForgotPassword}
                 style={styles.forgotPassword}
@@ -164,10 +162,6 @@ const LoginScreen = ({ navigation }) => {
             </View>
             <View style={styles.inputContainer}>
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  passwordVisible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
-                }
                 onPress={() => setPasswordVisible((visible) => !visible)}
                 style={styles.visibilityButton}
               >
@@ -176,7 +170,6 @@ const LoginScreen = ({ navigation }) => {
                 </Text>
               </Pressable>
               <TextInput
-                accessibilityLabel="كلمة المرور"
                 autoCapitalize="none"
                 autoComplete="current-password"
                 onChangeText={setPassword}
@@ -204,7 +197,7 @@ const LoginScreen = ({ navigation }) => {
               ) : (
                 <>
                   <Text style={styles.loginButtonText}>تسجيل الدخول</Text>
-                  <Text accessibilityElementsHidden style={styles.loginArrow}>
+                  <Text style={styles.loginArrow}>
                     ←
                   </Text>
                 </>
@@ -213,7 +206,6 @@ const LoginScreen = ({ navigation }) => {
             <Text style={styles.signupPrompt}>
               ليس لديك حساب؟{" "}
               <Text
-                accessibilityRole="button"
                 onPress={() => navigation.navigate("signup")}
                 style={styles.signupAction}
               >

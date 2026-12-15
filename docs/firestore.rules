@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /pets/{petId} {
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid;
+
+      allow read, delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    match /sos/{reportId} {
+      function authenticated() {
+        return request.auth != null;
+      }
+      function validTransition() {
+        let before = resource.data;
+        let after = request.resource.data;
+        let changed = after.diff(before).affectedKeys();
+        return (before.status == 'active'
+            && after.status == 'in_progress'
+            && changed.hasOnly(['status']))
+          || (before.status in ['active', 'in_progress']
+            && after.status == 'resolved'
+            && changed.hasOnly(['status', 'resolvedAt'])
+            && after.resolvedAt == request.time)
+          || (before.status in ['active', 'in_progress', 'resolved']
+            && after.status == 'deleted'
+            && changed.hasOnly(['status', 'deletedAt'])
+            && after.deletedAt == request.time);
+      }
+
+      allow get: if authenticated()
+        && resource.data.status in ['active', 'in_progress', 'resolved'];
+      allow list: if authenticated() && (
+        resource.data.status in ['active', 'in_progress']
+        || (resource.data.ownerId == request.auth.uid
+          && resource.data.status in ['active', 'in_progress', 'resolved'])
+      );
+      allow create: if authenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && !('resolvedAt' in request.resource.data)
+        && !('deletedAt' in request.resource.data)
+        && request.resource.data.caseType in ['accident', 'injured', 'sick']
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.location is map
+        && request.resource.data.whatsappNumber is string
+        && request.resource.data.whatsappNumber.matches('[+][1-9][0-9]{7,14}');
+      allow update: if authenticated()
+        && resource.data.ownerId == request.auth.uid
+        && validTransition();
+      allow delete: if false;
+    }
+
+    match /sos/{reportId}/offers/{helperId} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function isHelper() {
+        return signedIn() && request.auth.uid == helperId;
+      }
+      function reportPath() {
+        return /databases/$(database)/documents/sos/$(reportId);
+      }
+      function visibleReport() {
+        return get(reportPath()).data.status in ['active', 'in_progress', 'resolved'];
+      }
+      function isOwner() {
+        return signedIn() && get(reportPath()).data.ownerId == request.auth.uid;
+      }
+      function openReport(data) {
+        return data.ownerId is string && data.ownerId.size() > 0
+          && data.ownerId != request.auth.uid
+          && data.status in ['active', 'in_progress'];
+      }
+      function validOffer(data) {
+        return data.keys().hasAll(['helperId', 'assistanceType', 'message', 'createdAt'])
+          && data.keys().hasOnly(['helperId', 'helperName', 'assistanceType', 'message', 'createdAt'])
+          && data.helperId == helperId
+          && data.assistanceType in ['transport', 'rescue', 'veterinary', 'supplies', 'shelter', 'other']
+          && data.message is string && data.message.size() <= 200
+          && data.createdAt == request.time
+          && (!('helperName' in data) ||
+              (data.helperName is string && data.helperName.size() > 0 && data.helperName.size() <= 80));
+      }
+
+      allow get: if (isHelper() || isOwner()) && visibleReport();
+      allow list: if isOwner() && visibleReport();
+      allow create: if isHelper()
+        && openReport(get(reportPath()).data)
+        && openReport(getAfter(reportPath()).data)
+        && validOffer(request.resource.data);
+      allow update: if false;
+      allow delete: if isHelper() && resource.data.helperId == request.auth.uid
+        && openReport(get(reportPath()).data)
+        && openReport(getAfter(reportPath()).data);
+    }
+  }
+}

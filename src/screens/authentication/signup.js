@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -12,10 +12,10 @@ import {
   View,
 } from "react-native";
 
-import { auth } from "../../config/firebase";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { Context as AuthContext } from "../../context/authcontext";
 
 const SignupScreen = ({ navigation }) => {
+  const { signup } = useContext(AuthContext);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +47,7 @@ const SignupScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await signup(email.trim(), password, name);
     } catch (err) {
       switch (err.code) {
         case "auth/email-already-in-use":
@@ -104,8 +104,8 @@ const SignupScreen = ({ navigation }) => {
             <Text style={styles.label}>الاسم</Text>
             <View style={styles.inputContainer}>
               <TextInput
-                accessibilityLabel="الاسم"
                 autoComplete="name"
+                maxLength={80}
                 autoCorrect={false}
                 onChangeText={setName}
                 placeholder="اكتب اسمك"
@@ -120,7 +120,6 @@ const SignupScreen = ({ navigation }) => {
             <Text style={styles.label}>البريد الإلكتروني</Text>
             <View style={styles.inputContainer}>
               <TextInput
-                accessibilityLabel="البريد الإلكتروني"
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect={false}
@@ -139,10 +138,6 @@ const SignupScreen = ({ navigation }) => {
             <Text style={styles.label}>كلمة المرور</Text>
             <View style={styles.inputContainer}>
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  passwordVisible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
-                }
                 onPress={() => setPasswordVisible((visible) => !visible)}
                 style={styles.visibilityButton}
               >
@@ -151,7 +146,6 @@ const SignupScreen = ({ navigation }) => {
                 </Text>
               </Pressable>
               <TextInput
-                accessibilityLabel="كلمة المرور"
                 autoCapitalize="none"
                 autoComplete="new-password"
                 onChangeText={setPassword}
@@ -169,12 +163,6 @@ const SignupScreen = ({ navigation }) => {
             <Text style={styles.label}>تأكيد كلمة المرور</Text>
             <View style={styles.inputContainer}>
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  confirmPasswordVisible
-                    ? "إخفاء تأكيد كلمة المرور"
-                    : "إظهار تأكيد كلمة المرور"
-                }
                 onPress={() =>
                   setConfirmPasswordVisible((visible) => !visible)
                 }
@@ -185,7 +173,6 @@ const SignupScreen = ({ navigation }) => {
                 </Text>
               </Pressable>
               <TextInput
-                accessibilityLabel="تأكيد كلمة المرور"
                 autoCapitalize="none"
                 autoComplete="new-password"
                 onChangeText={setConfirmPassword}
@@ -206,9 +193,6 @@ const SignupScreen = ({ navigation }) => {
               </Text>
             )}
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="إنشاء حساب"
-              accessibilityState={{ busy: loading, disabled: loading }}
               disabled={loading}
               onPress={handleSignup}
               style={styles.signupButton}
@@ -218,7 +202,7 @@ const SignupScreen = ({ navigation }) => {
               ) : (
                 <>
                   <Text style={styles.signupButtonText}>إنشاء حساب</Text>
-                  <Text accessibilityElementsHidden style={styles.buttonArrow}>
+                  <Text style={styles.buttonArrow}>
                     ←
                   </Text>
                 </>
@@ -228,7 +212,6 @@ const SignupScreen = ({ navigation }) => {
             <Text style={styles.loginPrompt}>
               لديك حساب؟{" "}
               <Text
-                accessibilityRole="button"
                 onPress={() => navigation.goBack()}
                 style={styles.loginAction}
               >

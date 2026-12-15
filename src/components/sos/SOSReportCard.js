@@ -1,13 +1,20 @@
-import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { caseTypeLabels } from "./reportTypes";
 
-/** @param {{ report: import("./reportTypes").SOSReport }} props */
 export default function SOSReportCard({ report }) {
+  const city = report.address?.city;
+const street = report.address?.street || report.address?.name;
+   let address = city || street;
+
+  if (city && street) {
+    address = `${city} - ${street}`;
+  }
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{caseTypeLabels[report.caseType]}</Text>
       <Text style={styles.description}>{report.description}</Text>
+      {address ? <Text style={styles.description}>📍 {address}</Text> : null}
     </View>
   );
 }

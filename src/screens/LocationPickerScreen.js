@@ -26,7 +26,9 @@ const colors = {
   success: "#47664b",
 };
 
-export default function LocationPickerScreen({ onClose, handlePanHandlers }) {
+export default function LocationPickerScreen({  onClose,
+  onConfirm,
+  handlePanHandlers}) {
   const [location, setLocation] = useState(null);
   const [address, setAddress] = useState(null);
   const [loading, setLoading] = useState(null);
@@ -121,12 +123,10 @@ export default function LocationPickerScreen({ onClose, handlePanHandlers }) {
       </View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text accessibilityRole="header" style={styles.title}>تحديد موقع الحيوان</Text>
+          <Text style={styles.title}>تحديد موقع الحيوان</Text>
           <Text style={styles.secondary}>حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.</Text>
         </View>
         <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="إغلاق اختيار الموقع"
           onPress={onClose}
           style={styles.closeButton}
         >
@@ -146,13 +146,11 @@ export default function LocationPickerScreen({ onClose, handlePanHandlers }) {
           )}
         </MapView>
         <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityState={{ disabled: loading === "gps", busy: loading === "gps" }}
           disabled={loading === "gps"}
           onPress={getLocation}
           style={styles.gpsButton}
         >
-          <Svg width={19} height={19} viewBox="0 0 24 24" accessible={false}>
+          <Svg width={19} height={19} viewBox="0 0 24 24">
             <Circle cx={12} cy={12} r={7} fill="none" stroke={colors.success} strokeWidth={2} />
             <Circle cx={12} cy={12} r={3} fill={colors.success} />
             <Path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke={colors.success} strokeWidth={2} />
@@ -166,15 +164,13 @@ export default function LocationPickerScreen({ onClose, handlePanHandlers }) {
           <Text style={styles.addressTitle}>العنوان المحدد</Text>
           {loading && <ActivityIndicator size="small" color={colors.success} />}
         </View>
-        <Text accessibilityLiveRegion="polite" style={styles.secondary}>{addressStatus}</Text>
-        {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+        <Text style={styles.secondary}>{addressStatus}</Text>
+        {!!error && <Text style={styles.error}>{error}</Text>}
       </View>
 
       <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canConfirm }}
         disabled={!canConfirm}
-        onPress={onClose}
+        onPress={() => onConfirm(location, address)}
         style={[styles.confirmButton, !canConfirm && styles.confirmDisabled]}
       >
         <Text style={[styles.confirmText, !canConfirm && styles.confirmDisabledText]}>

@@ -3,25 +3,36 @@ import {
   Animated, Keyboard, Modal, PanResponder, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+import { normalizeWhatsAppNumber } from "../../utils/whatsappNumber";
 import { caseTypeLabels } from "./reportTypes";
 import LocationPickerScreen from "../../screens/LocationPickerScreen";
 
 const caseTypes = Object.keys(caseTypeLabels);
 const dismissDistance = 100;
 
-export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddress = "" }) {
+export default function SOSForm({ onSubmit, submitDisabled = false}) {
   const [caseType, setCaseType] = useState(null);
+  const [whatsappInput, setWhatsappInput] = useState("");
   const [description, setDescription] = useState("");
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+const [selectedAddress, setSelectedAddress] = useState(null);
   const [sheetTranslateY] = useState(() => new Animated.Value(0));
   // Block a second tap immediately, before the disabled button renders.
   const submissionInFlight = useRef(false);
 
   function closeLocationPicker() {
     setModalVisible(false);
+  }
+
+  function handleConfirmLocation(location, address) {
+
+    setSelectedLocation(location);
+    setSelectedAddress(address);
+    closeLocationPicker();
   }
 
   const [dragHandleResponder] = useState(() => {
@@ -34,7 +45,6 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
         useNativeDriver: false,
       }).start();
     }
-
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
@@ -56,13 +66,25 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
     });
   });
 
+  const whatsappNumber = normalizeWhatsAppNumber(whatsappInput);
   const trimmedDescription = description.trim();
   const caseTypeLabel = caseType ? caseTypeLabels[caseType] : "اختر نوع الحالة";
   const isSubmitDisabled = isSubmitting || submitDisabled;
-  const address = selectedAddress.trim();
-  const locationTitle = address ? "تم تحديد الموقع" : "تحديد موقع الحيوان";
-  const locationSubtitle = address ? "اضغط لتغيير الموقع" : "اختر الموقع على الخريطة";
-  const pinColor = address ? "#47664b" : "#877b72";
+ const address = [
+  selectedAddress?.city,
+  selectedAddress?.street
+].filter(Boolean).join(" - ");
+ const locationTitle = selectedLocation
+  ? "تم تحديد الموقع"
+  : "تحديد موقع الحيوان";
+
+const locationSubtitle = selectedLocation
+  ? "اضغط لتغيير الموقع"
+  : "اختر الموقع على الخريطة";
+
+const pinColor = selectedLocation
+  ? "#47664b"
+  : "#877b72";
 
   function openLocationPicker() {
     Keyboard.dismiss();
@@ -70,10 +92,12 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
     setModalVisible(true);
   }
 
+
+  // Handle form submission
   async function handleSubmit() {
     if (submitDisabled || submissionInFlight.current) return;
     setAttemptedSubmit(true);
-    if (!caseType || !trimmedDescription) return;
+    if (!caseType || !trimmedDescription || !selectedLocation || !whatsappNumber) return;
 
     submissionInFlight.current = true;
     setIsSubmitting(true);
@@ -81,11 +105,20 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
     Keyboard.dismiss();
 
     try {
-      const submitted = await onSubmit({ caseType, description: trimmedDescription });
+      const submitted = await onSubmit({
+        caseType,
+        description: trimmedDescription,
+        location: selectedLocation,
+        address: selectedAddress,
+        whatsappNumber,
+      });
       if (submitted !== true) return;
 
       setCaseType(null);
       setDescription("");
+      setWhatsappInput("");
+      setSelectedLocation(null);
+      setSelectedAddress(null);
       setAttemptedSubmit(false);
     } finally {
       submissionInFlight.current = false;
@@ -96,15 +129,12 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
   return (
     <View style={styles.formCard}>
       {/* TODO: Enable this button when photo selection is implemented. */}
-      <TouchableOpacity accessibilityRole="button" disabled style={styles.photoButton}>
+      <TouchableOpacity disabled style={styles.photoButton}>
         <Text style={styles.photoButtonText}>إضافة صورة　▧</Text>
       </TouchableOpacity>
 
       <Text style={styles.fieldLabel}>نوع الحالة</Text>
       <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={`نوع الحالة، ${caseTypeLabel}`}
-        accessibilityState={{ expanded: selectorOpen, disabled: isSubmitting }}
         disabled={isSubmitting}
         onPress={() => setSelectorOpen(!selectorOpen)}
         style={[styles.field, styles.selector]}
@@ -116,8 +146,6 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
       {selectorOpen && caseTypes.map((value) => (
         <TouchableOpacity
           key={value}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: caseType === value }}
           onPress={() => {
             setCaseType(value);
             setSelectorOpen(false);
@@ -128,18 +156,15 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
         </TouchableOpacity>
       ))}
       {attemptedSubmit && !caseType && (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>اختر نوع الحالة.</Text>
+        <Text style={styles.error}>اختر نوع الحالة.</Text>
       )}
 
       <Text style={styles.fieldLabel}>موقع الحالة</Text>
       <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={address ? `${locationTitle}، ${address}` : locationTitle}
-        accessibilityHint={locationSubtitle}
         onPress={openLocationPicker}
         style={[styles.field, styles.locationField]}
       >
-        <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
+        <Svg width={22} height={22} viewBox="0 0 24 24">
           <Path
             d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"
             fill="none"
@@ -154,10 +179,35 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
           <Text style={[styles.fieldText, styles.locationSubtitle]}>{locationSubtitle}</Text>
         </View>
       </TouchableOpacity>
+      {attemptedSubmit && !selectedLocation && (
+        <Text style={styles.error}>حدد موقع الحيوان.</Text>
+      )}
+
+      <Text style={styles.fieldLabel}>رقم الواتساب للتواصل</Text>
+      <TextInput
+        accessibilityLabel="رقم الواتساب للتواصل"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        editable={!isSubmitting}
+        value={whatsappInput}
+        onChangeText={setWhatsappInput}
+        placeholder="07XXXXXXXX  /  +9627XXXXXXXX"
+        placeholderTextColor="#716963"
+        style={[styles.field, styles.fieldText, styles.phone]}
+      />
+      {attemptedSubmit && !whatsappNumber && (
+        <Text style={styles.error}>
+          {whatsappInput.trim()
+            ? "أدخل رقم جوّال أردنيًا صحيحًا أو رقمًا دوليًا يبدأ بـ + أو 00."
+            : "أدخل رقم الواتساب للتواصل."}
+        </Text>
+      )}
+      <Text style={[styles.fieldText, styles.notice]}>
+        سيكون رقمك متاحًا للمستخدمين المسجّلين دخولهم للتواصل معك بشأن الإنقاذ.
+      </Text>
 
       <Text style={styles.fieldLabel}>وصف مختصر للحالة</Text>
       <TextInput
-        accessibilityLabel="وصف مختصر للحالة"
         editable={!isSubmitting}
         multiline
         onChangeText={setDescription}
@@ -167,13 +217,10 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
         value={description}
       />
       {attemptedSubmit && !trimmedDescription && (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>اكتب وصفاً للحالة.</Text>
+        <Text style={styles.error}>اكتب وصفاً للحالة.</Text>
       )}
 
       <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={isSubmitting ? "جارٍ إرسال البلاغ..." : "إرسال البلاغ الآن"}
-        accessibilityState={{ busy: isSubmitting, disabled: isSubmitDisabled }}
         disabled={isSubmitDisabled}
         onPress={handleSubmit}
         style={styles.submitButton}
@@ -191,19 +238,20 @@ export default function SOSForm({ onSubmit, submitDisabled = false, selectedAddr
       >
         <View style={styles.locationModal}>
           <TouchableOpacity
-            accessible={false}
             activeOpacity={1}
             onPress={closeLocationPicker}
             style={StyleSheet.absoluteFill}
           />
           <Animated.View
-            accessibilityViewIsModal
             style={[styles.locationSheet, { transform: [{ translateY: sheetTranslateY }] }]}
           >
             {modalVisible && (
               <LocationPickerScreen
                 onClose={closeLocationPicker}
                 handlePanHandlers={dragHandleResponder.panHandlers}
+                onConfirm={handleConfirmLocation}
+
+
               />
             )}
           </Animated.View>
@@ -314,6 +362,14 @@ const styles = StyleSheet.create({
   selectedOption: {
     borderColor: "#cf654c",
     backgroundColor: "#f7eddc",
+  },
+  phone: {
+    writingDirection: "ltr",
+    textAlign: "left",
+  },
+  notice: {
+    marginBottom: 12,
+    lineHeight: 20,
   },
   description: {
     minHeight: 72,

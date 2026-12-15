@@ -18,7 +18,7 @@ export default function PetCard({ pet, detailed = false  , onPress  }) {
   const card = (
     <BaseCard style={[styles.row, styles.elevated, cardStyles.layout]}>
       <View style={styles.petImage}>
-        {pet.image ? <Image accessibilityLabel={pet.name} source={{ uri: pet.image }} style={styles.image} /> : <Copy style={styles.title}>🐾</Copy>}
+        {pet.image ? <Image source={{ uri: pet.image }} style={styles.image} /> : <Copy style={styles.title}>🐾</Copy>}
       </View>
       <View style={styles.fill}>
         <Copy bold style={styles.petName}>{pet.name}</Copy>
@@ -35,7 +35,7 @@ export default function PetCard({ pet, detailed = false  , onPress  }) {
       </View>
     </BaseCard>
   );
-  return  onPress ? <Pressable accessibilityRole="button" accessibilityLabel={pet.name} onPress={onPress}>{card}</Pressable> :card ;
+  return  onPress ? <Pressable onPress={onPress}>{card}</Pressable> :card ;
 }
 
 const cardStyles = StyleSheet.create({

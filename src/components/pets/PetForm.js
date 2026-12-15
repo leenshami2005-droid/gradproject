@@ -67,7 +67,7 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
 
   return (
     <View style={styles.stack}>
-      <Pressable accessibilityRole="button" accessibilityLabel="اختيار صورة الحيوان" onPress={handleChoosePhoto}
+      <Pressable onPress={handleChoosePhoto}
         style={[formStyles.photo, pet && formStyles.editPhoto]}>
         {pet?.image
           ? <Image source={{ uri: pet.image }} style={styles.image} />
@@ -99,7 +99,7 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
 
       {error ? <Copy style={styles.error}>{error}</Copy> : null}
       <Button label={pet ? "حفظ التعديلات" : "حفظ"} onPress={handleSave} disabled={saving || !onSubmit} />
-      {onDelete && <Pressable accessibilityRole="button" onPress={onDelete} style={formStyles.delete}>
+      {onDelete && <Pressable onPress={onDelete} style={formStyles.delete}>
         <Copy bold style={[styles.center, styles.error]}>حذف الحيوان</Copy>
       </Pressable>}
     </View>

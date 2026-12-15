@@ -20,12 +20,12 @@ function ScreenHeader({ title, action, onBack, hideLogo }) {
   return (
     <View style={[styles.row, styles.header]}>
       <View style={styles.headerSide}>
-        <Pressable accessibilityRole="button" accessibilityLabel="رجوع" style={styles.back}
+        <Pressable style={styles.back}
           onPress={onBack}>
           <Copy bold style={[styles.heading, styles.center]}>→</Copy>
         </Pressable>
       </View>
-      <Copy accessibilityRole="header" bold style={[styles.title, styles.center, styles.fill]}>{title}</Copy>
+      <Copy bold style={[styles.title, styles.center, styles.fill]}>{title}</Copy>
       <View style={styles.headerSide}>
         {action ?? (!hideLogo && (
           <Image source={require("../../../assets/image.png")} style={styles.logo} resizeMode="contain" />

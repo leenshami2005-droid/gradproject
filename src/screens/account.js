@@ -1,3 +1,6 @@
+import Button from "../components/common/Button";
+import FormInput from "../components/common/FormInput";
+import { Context as AuthContext } from "../context/authcontext";
 import PetCard from "../components/pets/PetCard";
 import { useState , useContext , useEffect } from "react";
 import {
@@ -20,8 +23,9 @@ import { PetsContext } from "../context/petscontext";
 const activityItems = [
   {
     icon: "☀",
-    title: "سجل البلاغات الطوارئ والمفقودات",
-    description: "متابعة ٣ بلاغات سابقة ونشاط الاستجابة",
+    title: "بلاغاتي",
+    route: "MyReports",
+    description: "متابعة بلاغات الإنقاذ وعروض المساعدة",
     color: "#f9d8d0",
   },
   {
@@ -65,7 +69,31 @@ const SettingRow = ({ icon, title, description, children, last = false }) => (
 );
 
 const AccountScreen = ({ navigation }) => {
-   const {state , getPets} = useContext(PetsContext);
+  const { state: { user }, saveDisplayName } = useContext(AuthContext);
+  const displayName = user?.displayName?.trim();
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
+
+  async function saveName() {
+    if (saving || draft === null) return;
+    if (!draft.trim()) {
+      setNameError("أدخل اسمك.");
+      return;
+    }
+    setSaving(true);
+    setNameError("");
+    try {
+      await saveDisplayName(draft);
+      setDraft(null);
+    } catch {
+      setNameError("تعذّر حفظ الاسم. تحقّق من الاتصال وحاول مجددًا.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const {state , getPets} = useContext(PetsContext);
 
   useEffect(() => {
   getPets();
@@ -104,6 +132,7 @@ const confirmLogout = () => {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
         <View style={styles.profileCard}>
@@ -116,7 +145,7 @@ const confirmLogout = () => {
             />
             <View style={styles.profileCopy}>
               <View style={styles.nameLine}>
-                <Text style={styles.name}>سارة الشمري</Text>
+                <Text style={styles.name} numberOfLines={2}>{displayName || "عضو في رفق"}</Text>
                 <Text style={styles.activeBadge}>منقذة نشطة</Text>
               </View>
               <Text style={styles.profileDetail}>عضو في مجتمع رفق منذ ٢٠٢٣</Text>
@@ -129,13 +158,32 @@ const confirmLogout = () => {
               </View>
             </View>
             <TouchableOpacity
+              accessibilityLabel="تعديل الاسم"
               accessibilityRole="button"
-              accessibilityLabel="تعديل الملف الشخصي"
+              disabled={draft !== null}
+              onPress={() => {
+                setNameError("");
+                setDraft(displayName || "");
+              }}
               style={styles.editButton}
             >
               <Text style={styles.editIcon}>✎</Text>
             </TouchableOpacity>
           </View>
+          {draft !== null && (
+            <View style={styles.nameEditor}>
+              <FormInput label="الاسم" autoComplete="name" maxLength={80}
+                value={draft} editable={!saving} onChangeText={setDraft}
+                error={nameError} placeholder="اكتب اسمك" />
+              <Text style={styles.profileDetail}>يظهر اسمك لصاحب البلاغ عند تقديم عرض مساعدة جديد.</Text>
+              <View style={styles.nameActions}>
+                <Button style={styles.nameAction} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
+                  disabled={saving} onPress={saveName} />
+                <Button style={styles.nameAction} label="إلغاء" tone="gold"
+                  disabled={saving} onPress={() => setDraft(null)} />
+              </View>
+            </View>
+          )}
           <View style={styles.statsRow}>
             <View style={styles.stat}>
               <Text style={styles.statValue}>{petCount}</Text>
@@ -180,7 +228,7 @@ const confirmLogout = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>حيواناتي المسجلة 🐰</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("MyPets")}>
+          <TouchableOpacity onPress={() => navigation.navigate("MyPets")}>
             <Text style={styles.linkText}>عرض الكل ({petCount})</Text>
           </TouchableOpacity>
         </View>
@@ -191,7 +239,6 @@ const confirmLogout = () => {
           {pets.length === 0 && <Text style={styles.petEmpty}>لم تضف أي حيوان أليف بعد.</Text>}
         </View>
         <TouchableOpacity
-          accessibilityRole="button"
           style={styles.addPetButton}
           onPress={() => navigation.navigate("AddPet")}
         >
@@ -205,7 +252,7 @@ const confirmLogout = () => {
           {activityItems.map((item, index) => (
             <TouchableOpacity
               key={item.title}
-              accessibilityRole="button"
+              onPress={item.route ? () => navigation.navigate(item.route) : undefined}
               style={[
                 styles.listRow,
                 index !== activityItems.length - 1 && styles.divider,
@@ -246,7 +293,6 @@ const confirmLogout = () => {
               onValueChange={setEmergencyAlertsEnabled}
               trackColor={{ false: "#d7d0c3", true: "#806000" }}
               thumbColor="#fff8e9"
-              accessibilityLabel="تنبيهات الطوارئ الجغرافية"
             />
           </SettingRow>
           <SettingRow
@@ -264,14 +310,13 @@ const confirmLogout = () => {
             description="العربية (الافتراضية)"
             last
           >
-            <TouchableOpacity accessibilityRole="button">
+            <TouchableOpacity>
               <Text style={styles.changeText}>تغيير</Text>
             </TouchableOpacity>
           </SettingRow>
         </View>
 
         <TouchableOpacity
-          accessibilityRole="button"
           style={styles.logoutButton}
           onPress={confirmLogout}
         >
@@ -325,6 +370,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "flex-end",
   },
+  nameActions: { flexDirection: "row-reverse", gap: 8 },
+  nameAction: { flex: 1 },
+  nameEditor: { gap: 8, marginTop: 12 },
   nameLine: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -333,6 +381,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   name: {
+    flexShrink: 1,
     color: "#211d19",
     fontSize: 17,
     fontWeight: "800",

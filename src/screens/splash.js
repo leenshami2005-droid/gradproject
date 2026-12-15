@@ -1,12 +1,11 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
   Animated,
   Easing,
   Dimensions,
-  useAnimatedValue,
 } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { useFonts } from "expo-font";
@@ -189,6 +188,11 @@ function PawStep({ style }) {
   );
 }
 
+function useSplashValue(initialValue) {
+  // eslint-disable-next-line react-hooks/refs -- Return the stable animation object, not its changing numeric value.
+  return useRef(new Animated.Value(initialValue)).current;
+}
+
 export default function SplashScreen({ onFinish }) {
   const [fontsLoaded, fontError] = useFonts({
     Fredoka: Fredoka_700Bold,
@@ -200,21 +204,21 @@ export default function SplashScreen({ onFinish }) {
     if (fontError) onFinish?.();
   }, [fontError, onFinish]);
 
-  const topWave = useAnimatedValue(0);
-  const bottomWave = useAnimatedValue(0);
+  const topWave = useSplashValue(0);
+  const bottomWave = useSplashValue(0);
 
-  const paw1 = useAnimatedValue(0);
-  const paw2 = useAnimatedValue(0);
-  const paw3 = useAnimatedValue(0);
+  const paw1 = useSplashValue(0);
+  const paw2 = useSplashValue(0);
+  const paw3 = useSplashValue(0);
 
-  const logo = useAnimatedValue(0);
-  const logoFloat = useAnimatedValue(0);
+  const logo = useSplashValue(0);
+  const logoFloat = useSplashValue(0);
 
-  const latinText = useAnimatedValue(0);
-  const arabicText = useAnimatedValue(0);
-  const tagline = useAnimatedValue(0);
+  const latinText = useSplashValue(0);
+  const arabicText = useSplashValue(0);
+  const tagline = useSplashValue(0);
 
-  const waveDrift = useAnimatedValue(0);
+  const waveDrift = useSplashValue(0);
 
   useEffect(() => {
     if (!fontsLoaded) return;

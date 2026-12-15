@@ -4,7 +4,7 @@ import { colors, styles } from "../../theme/petsTheme";
 
 export default function Button({ label, onPress, tone = "green", disabled, style }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}
+    <Pressable
       onPress={onPress} disabled={disabled}
       style={({ pressed }) => [styles.button, { backgroundColor: colors[tone] }, (pressed || disabled) && styles.disabled, style]}>
       <Copy bold style={[styles.center, tone !== "gold" && styles.white]}>{label}</Copy>

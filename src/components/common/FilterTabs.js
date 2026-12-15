@@ -8,7 +8,7 @@ export default function FilterTabs({ options, value, onChange }) {
       contentContainerStyle={styles.row}>
       {options.map(({ id, label }) => {
         const selected = id === value;
-        return <Pressable accessibilityRole="tab" accessibilityState={{ selected }} key={id}
+        return <Pressable key={id}
           onPress={() => onChange(id)} style={[styles.tab, selected && { backgroundColor: colors.green }]}>
           <Copy bold style={selected && styles.white}>{label}</Copy>
         </Pressable>;

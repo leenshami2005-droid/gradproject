@@ -15,10 +15,11 @@ import LostFoundScreen from "./src/screens/services/LostFoundScreen";
 import EmergencyScreen from "./src/screens/services/EmergencyScreen";
 import {  Provider as AuthProvider,
   Context as AuthContext } from  "./src/context/authcontext";
-
+import { LocationProvider } from "./src/context/locationcontext";
 import { useFonts } from "expo-font";
 import { BalooBhaijaan2_400Regular } from "@expo-google-fonts/baloo-bhaijaan-2/400Regular";
 import { BalooBhaijaan2_700Bold } from "@expo-google-fonts/baloo-bhaijaan-2/700Bold";
+import MyReportsScreen from "./src/screens/services/MyReportsScreen";
 import MyPetsScreen from "./src/screens/pets/MyPetsScreen";
 import AddPetScreen from "./src/screens/pets/AddPetScreen";
 import EditPetScreen from "./src/screens/pets/EditPetScreen";
@@ -27,7 +28,9 @@ import HealthRecordsScreen from "./src/screens/pets/HealthRecordsScreen";
 import VaccinationsScreen from "./src/screens/pets/VaccinationsScreen";
 import { PetsProvider } from "./src/context/petscontext";
 import { SOSProvider } from "./src/context/soscontext";
+import RescueDetailsScreen from "./src/screens/services/RescueDetailsScreen";
 
+import LocationPickerScreen from "./src/screens/LocationPickerScreen";
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const AuthStack = createNativeStackNavigator();
@@ -41,6 +44,8 @@ const HomeNavigator = () => (
     <HomeStack.Screen name="Clinics" component={ClinicsScreen} />
     <HomeStack.Screen name="LostFound" component={LostFoundScreen} />
     <HomeStack.Screen name="Emergency" component={EmergencyScreen} />
+      <HomeStack.Screen name="RescueDetails"   component={RescueDetailsScreen}
+    />
   </HomeStack.Navigator>
 );
 
@@ -85,12 +90,14 @@ function App() {
   return (
     
     <PetsProvider key={state.user?.uid ?? "guest"}>
-      <SOSProvider>
+      <LocationProvider>
+        <SOSProvider>
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {state.user ? (
           <Stack.Group navigationKey={state.user.uid}>
             <Stack.Screen name="inapp" component={BottomTabs} />
+            <Stack.Screen name="MyReports" component={MyReportsScreen} />
             <Stack.Screen name="MyPets" component={MyPetsScreen} />
             <Stack.Screen name="AddPet" component={AddPetScreen} />
             <Stack.Screen name="EditPet" component={EditPetScreen} />
@@ -103,7 +110,8 @@ function App() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
-    </SOSProvider>
+        </SOSProvider>
+      </LocationProvider>
     </PetsProvider>
   );
 }

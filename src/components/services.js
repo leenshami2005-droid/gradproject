@@ -50,8 +50,6 @@ const Services = ({ navigation }) => (
       {serviceCards.map((item) => (
         <TouchableOpacity
           key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={item.title}
           onPress={() => navigation.navigate(item.routeName)}
           style={[styles.serviceCard, { backgroundColor: item.color }]}
         >

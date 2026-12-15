@@ -4,6 +4,7 @@ import { BlurTargetView } from "expo-blur";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { colors } from "../../theme/petsTheme";
 import { caseTypeLabels } from "../../components/sos/reportTypes";
+import { rescueStatuses as statuses, rescueIndex } from "../../utils/rescueLifecycle";
 import AnimatedMap from "./AnimatedMap";
 import GlassButton from "./GlassButton";
 import RescueArt from "./RescueArt";
@@ -12,12 +13,6 @@ const sand = "#f5f0e7";
 const slotAngle = Math.PI / 3.8;
 const radiusRatio = 0.71;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-
-const statuses = {
-  active: "بحاجة للمساعدة",
-  in_progress: "الإنقاذ جارٍ",
-  resolved: "تم الإنقاذ",
-};
 
 // Sample the circle once per slot. Every item rotates from the same scroll value.
 // One step remains one report for the map, regardless of the physical wheel radius.
@@ -119,11 +114,12 @@ function WheelItem({ report, onPress, focused, scroll, position, step }) {
 }
 
 export default function RescueCarousel({
-  reports = [], userLocation, onReportPress, onHelpPress, onSOSPress,
+  reports = [], emptyText = "لا توجد حالات إنقاذ حالياً", userLocation, onReportPress, onHelpPress, onSOSPress,
 }) {
   const target = useRef(null);
   const [scroll] = useState(() => new Animated.Value(0));
-  const progress = useRef(0);
+  const selection = useRef({ id: undefined, index: 0 });
+  const ids = useMemo(() => reports.map(item => item.id), [reports]);
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
   const step = Math.round(width * 0.72);
@@ -135,15 +131,15 @@ export default function RescueCarousel({
 
   useEffect(() => {
     if (!step) return;
-    const initial = clamp(Math.round(progress.current), 0, last);
-    progress.current = initial;
+    const initial = rescueIndex(ids, selection.current.id, selection.current.index);
+    selection.current = { id: ids[initial], index: initial };
     scroll.setValue(initial * step);
     setIndex(initial);
     let previous = initial;
     const listener = scroll.addListener(({ value }) => {
-      progress.current = value / step;
-      const next = clamp(Math.round(progress.current), 0, last);
+      const next = Math.max(0, Math.min(Math.round(value / step), last));
       if (next !== previous) {
+        selection.current = { id: ids[next], index: next };
         previous = next;
         setIndex(next);
       }
@@ -152,7 +148,7 @@ export default function RescueCarousel({
       scroll.stopAnimation();
       scroll.removeListener(listener);
     };
-  }, [scroll, step, last]);
+  }, [scroll, step, last, ids]);
 
   const snap = useCallback((slot, velocity = 0) => {
     // Keep the spring on the same driver as the gesture and camera listener.
@@ -249,7 +245,7 @@ export default function RescueCarousel({
         </>
       ) : (
         <View style={styles.empty}>
-          <Text style={styles.heading}>لا توجد حالات إنقاذ حالياً</Text>
+          <Text style={styles.heading}>{emptyText}</Text>
         </View>
       )}
       <View style={styles.footer}>
