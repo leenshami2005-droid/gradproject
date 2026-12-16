@@ -1,0 +1,14 @@
+import { TextInput, View } from "react-native";
+import Copy from "./Copy";
+import { colors, styles } from "../theme/rifqTheme";
+
+export default function FormInput({ label, error, ...props }) {
+  return (
+    <View>
+      <Copy bold>{label}</Copy>
+      <TextInput placeholderTextColor={colors.muted} {...props}
+        style={[styles.text, styles.input, props.multiline && styles.multiline, error && { borderColor: colors.red }]} />
+      {error && <Copy style={styles.error}>{error}</Copy>}
+    </View>
+  );
+}

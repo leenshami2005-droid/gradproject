@@ -1,0 +1,57 @@
+// Merge this match block inside match /databases/{database}/documents
+// alongside the pets and sos blocks. Do not replace the existing rules.
+match /lostFoundReports/{reportId} {
+  function owner() {
+    return request.auth != null && resource.data.ownerId == request.auth.uid;
+  }
+
+  function textField(value, limit) {
+    return value is string && value.size() > 0 && value.size() <= limit
+      && !value.matches('^[[:space:]]*$');
+  }
+
+  function validFields(data) {
+    return ((data.kind == 'lost' && textField(data.name, 60))
+          || (data.kind == 'found' && data.name == ''))
+      && textField(data.type, 60)
+      && textField(data.description, 600)
+      && textField(data.area, 100)
+      && data.eventDate is string
+      && data.eventDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+      && data.phone is string
+      && data.phone.matches('[+][1-9][0-9]{7,14}')
+      && (!data.phone.matches('[+]962.*') || data.phone.matches('[+]9627[0-9]{8}'));
+  }
+
+  function edit() {
+    let data = request.resource.data;
+    return data.diff(resource.data).affectedKeys().hasOnly([
+        'name', 'type', 'description', 'area', 'eventDate', 'phone', 'updatedAt'
+      ])
+      && data.updatedAt == request.time
+      && validFields(data);
+  }
+
+  function close() {
+    let data = request.resource.data;
+    return data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt'])
+      && data.status == 'closed'
+      && data.closedAt == request.time;
+  }
+
+  allow get, list: if request.auth != null
+    && (resource.data.status == 'active' || resource.data.ownerId == request.auth.uid);
+
+  allow create: if request.auth != null
+    && request.resource.data.keys().hasOnly([
+      'kind', 'name', 'type', 'description', 'area', 'eventDate', 'phone',
+      'ownerId', 'status', 'createdAt'
+    ])
+    && request.resource.data.ownerId == request.auth.uid
+    && request.resource.data.status == 'active'
+    && request.resource.data.createdAt == request.time
+    && validFields(request.resource.data);
+
+  allow update: if owner() && resource.data.status == 'active' && (edit() || close());
+  allow delete: if false;
+}

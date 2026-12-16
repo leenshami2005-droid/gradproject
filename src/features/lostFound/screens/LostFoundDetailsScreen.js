@@ -1,0 +1,124 @@
+import { useCallback, useContext, useState } from "react";
+import { ActivityIndicator, Linking, Pressable } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { Context as AuthContext } from "../../auth/context/AuthContext";
+import { displayPetBirthDate } from "../../pets/utils/petBirthDate";
+import { LostFoundContext } from "../context/LostFoundContext";
+import { canManageReport, reportLabel, whatsappContactUrl } from "../utils/lostFound";
+import Icon from "../components/LostFoundIcon";
+import LostFoundPage from "../components/LostFoundPage";
+import LostFoundForm from "../components/LostFoundForm";
+import BaseCard from "../../../shared/components/BaseCard";
+import Copy from "../../../shared/components/Copy";
+import Button from "../../../shared/components/Button";
+import { colors, styles } from "../../../shared/theme/rifqTheme";
+
+export default function LostFoundDetailsScreen({ route, navigation }) {
+  const { id } = route.params;
+  const { state, watchReport, closeReport } = useContext(LostFoundContext);
+  const auth = useContext(AuthContext);
+  const uid = auth.state.user?.uid;
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [error, setError] = useState("");
+  useFocusEffect(useCallback(() => watchReport(id), [watchReport, id]));
+
+  const details = state.details;
+  const loading = details?.id !== id || details.loading;
+  const report = details?.report;
+
+  if (loading || !report) {
+    return (
+      <LostFoundPage title="تفاصيل الإعلان" onBack={navigation.goBack}>
+        {loading ? (
+          <ActivityIndicator color={colors.green} />
+        ) : (
+          <Copy style={styles.muted}>الإعلان غير متاح أو تعذّر تحميله.</Copy>
+        )}
+      </LostFoundPage>
+    );
+  }
+
+  const lost = report.kind === "lost";
+  const canContact = uid !== report.ownerId && report.status === "active";
+  const canManage = canManageReport(report, uid);
+
+  const contactUrl = whatsappContactUrl(report.phone);
+
+  async function openWhatsApp() {
+    if (!contactUrl) return;
+    setError("");
+    try {
+      await Linking.openURL(contactUrl);
+    } catch {
+      setError("تعذّر فتح واتساب. يمكنك نسخ الرقم أعلاه والتواصل يدويًا.");
+    }
+  }
+
+  function cancelClosure() {
+    setConfirming(false);
+    setError("");
+  }
+
+  async function confirmClosure() {
+    if (!canManage || closing) return;
+    setClosing(true);
+    setError("");
+    try {
+      await closeReport(id);
+      setConfirming(false);
+    } catch {
+      setError("تعذّر إغلاق الإعلان. تحقق من الاتصال والصلاحيات.");
+    } finally {
+      setClosing(false);
+    }
+  }
+
+  if (editing && canManage) {
+    return (
+      <LostFoundPage title="تعديل الإعلان" onBack={() => setEditing(false)}>
+        <LostFoundForm kind={report.kind} report={{ ...report, id }} onSaved={() => setEditing(false)} />
+      </LostFoundPage>
+    );
+  }
+
+  return (
+    <LostFoundPage title="تفاصيل الإعلان" onBack={navigation.goBack}>
+      <BaseCard>
+        <Copy bold style={styles.heading}>{report.name || report.type}</Copy>
+        <Copy bold={false} style={styles.muted}>{reportLabel(report)}</Copy>
+        {lost && <Copy>النوع: {report.type}</Copy>}
+        <Copy style={styles.description}>{report.description}</Copy>
+        <Copy>المنطقة: {report.area}</Copy>
+        <Copy>{lost ? "تاريخ الفقدان" : "تاريخ العثور"}: {displayPetBirthDate(report.eventDate)}</Copy>
+        {contactUrl ? (
+          <Copy bold={false} style={styles.text} selectable>رقم الواتساب: {report.phone}</Copy>
+        ) : (
+          <Copy bold={false} style={styles.muted}>لا يتوفر رقم واتساب صالح لهذا الإعلان.</Copy>
+        )}
+      </BaseCard>
+      {canContact && contactUrl && (
+        <Pressable accessibilityRole="button" onPress={openWhatsApp}
+          style={({ pressed }) => [styles.button, styles.row, pressed && styles.disabled]}>
+          <Icon name="whatsapp" color={colors.white} size={22} />
+          <Copy bold style={styles.white}>تواصل عبر واتساب</Copy>
+        </Pressable>
+      )}
+      {canManage && !confirming && (
+        <>
+          <Button label="تعديل الإعلان" onPress={() => setEditing(true)} />
+          <Button label="إغلاق الإعلان" tone="gold" onPress={() => setConfirming(true)} />
+        </>
+      )}
+      {canManage && confirming && (
+        <BaseCard>
+          <Copy>هل تريد إغلاق الإعلان؟ سيختفي من القائمة العامة ويبقى في بلاغاتك.</Copy>
+          <Button label={closing ? "جارٍ الإغلاق…" : "تأكيد الإغلاق"} disabled={closing} onPress={confirmClosure} />
+          <Button label="إلغاء" tone="gold" disabled={closing} onPress={cancelClosure} />
+        </BaseCard>
+      )}
+      {error ? <Copy style={styles.error}>{error}</Copy> : null}
+    </LostFoundPage>
+  );
+}

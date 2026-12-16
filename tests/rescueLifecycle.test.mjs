@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canChangeStatus, canDeleteReport, personalReportStatuses, rescueIndex } from "../src/utils/rescueLifecycle.js";
-import { canOffer, reportAddress } from "../src/utils/rescueOffers.js";
+import { canChangeStatus, canDeleteReport, personalReportStatuses, rescueIndex } from "../src/features/sos/utils/rescueLifecycle.js";
+import { canOffer, reportAddress } from "../src/features/sos/utils/rescueOffers.js";
 
 test("only the owner can perform the three lifecycle transitions", () => {
   const states = ["active", "in_progress", "resolved", "cancelled", "unknown"];

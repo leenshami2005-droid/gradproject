@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeWhatsAppNumber } from "../src/utils/whatsappNumber.js";
+import { normalizeWhatsAppNumber } from "../src/features/sos/utils/whatsappNumber.js";
 
 test("normalizes Jordanian mobile numbers and localized digits", () => {
   for (const input of [

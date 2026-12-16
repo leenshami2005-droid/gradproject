@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assistanceTypes, canOffer, mapUrl, reportDate, whatsappUrl } from "../src/utils/rescueOffers.js";
+import { assistanceTypes, canOffer, mapUrl, reportDate, whatsappUrl } from "../src/features/sos/utils/rescueOffers.js";
 
 const report = { caseType: "injured", ownerId: "owner", status: "active", whatsappNumber: "٠٧٩١٢٣٤٥٦٧" };
 

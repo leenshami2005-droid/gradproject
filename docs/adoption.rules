@@ -1,0 +1,129 @@
+// Merge inside match /databases/{database}/documents next to existing features.
+// Keep the current Pets, Lost & Found and SOS rules.
+function adoptionText(text, limit) {
+  return text is string && text.size() <= limit && text.matches('(?s).*[^\\s].*');
+}
+
+function adoptionNumber(number) {
+  return number is string && number.matches('[+][1-9][0-9]{7,14}')
+    && (!number.matches('[+]962.*') || number.matches('[+]9627[0-9]{8}'));
+}
+
+match /adoptionListings/{listingId} {
+  function validListing(d) {
+    return d.keys().hasOnly(['ownerId','name','type','gender','ageMonths','area','description',
+        'whatsappNumber','imageUrl','status','createdAt','updatedAt','acceptedRequestId'])
+      && adoptionText(d.name, 60) && adoptionText(d.area, 100)
+      && adoptionText(d.description, 600) && adoptionNumber(d.whatsappNumber)
+      && d.type in ['قطط','كلاب','أرانب','طيور','أخرى']
+      && d.gender in ['ذكر','أنثى']
+      && d.ageMonths is int && d.ageMonths >= 0 && d.ageMonths <= 2400
+      && d.imageUrl is string && d.imageUrl.size() <= 2048
+      && (d.imageUrl == '' || d.imageUrl.matches('(?i)https://[^/\\s]+/\\S+'));
+  }
+
+  function pairedDecision(id, before, after) {
+    let path = /databases/$(database)/documents/adoptionRequests/$(id);
+    let old = get(path).data;
+    return old.listingId == listingId && old.ownerId == request.auth.uid
+      && old.status == before && getAfter(path).data.status == after;
+  }
+
+  function validChange(old, d) {
+    let changed = d.diff(old).affectedKeys();
+    return (old.status == 'available' && d.status == 'available'
+        && changed.hasOnly(['name','type','gender','ageMonths','area','description','whatsappNumber','imageUrl','updatedAt']))
+      || (changed.hasOnly(['status','updatedAt']) && (
+        (old.status == 'available' && d.status in ['hidden','adopted'])
+        || (old.status == 'reserved' && d.status == 'adopted')))
+      || (changed.hasOnly(['status','acceptedRequestId','updatedAt']) && (
+        (old.status == 'available' && d.status == 'reserved'
+          && d.acceptedRequestId is string && d.acceptedRequestId.matches('[^/]+')
+          && pairedDecision(d.acceptedRequestId, 'pending', 'accepted'))
+        || (old.status == 'reserved' && d.status == 'available' && d.acceptedRequestId == ''
+          && pairedDecision(old.acceptedRequestId, 'accepted', 'cancelled'))));
+  }
+
+  allow read: if request.auth != null && (resource.data.status == 'available'
+    || resource.data.ownerId == request.auth.uid);
+  allow create: if request.auth != null && listingId.matches('[a-zA-Z0-9]{20}')
+    && request.resource.data.ownerId == request.auth.uid
+    && request.resource.data.createdAt == request.time && !('updatedAt' in request.resource.data)
+    && request.resource.data.status == 'available' && request.resource.data.acceptedRequestId == ''
+    && validListing(request.resource.data);
+  allow update: if request.auth != null && resource.data.ownerId == request.auth.uid
+    && request.resource.data.updatedAt == request.time && validListing(request.resource.data)
+    && validChange(resource.data, request.resource.data);
+  allow delete: if false;
+
+  // A submission must touch this marker in the same commit as the applicant's request.
+  match /internal/inbox {
+    function submitted() {
+      let id = listingId + '_' + request.auth.uid;
+      let application = getAfter(/databases/$(database)/documents/adoptionRequests/$(id)).data;
+      return application.applicantId == request.auth.uid && application.listingId == listingId
+        && application.status == 'pending' && application.createdAt == request.time;
+    }
+    allow get: if request.auth != null
+      && get(/databases/$(database)/documents/adoptionListings/$(listingId)).data.ownerId == request.auth.uid;
+    allow create, update: if request.auth != null
+      && request.resource.data.keys().hasOnly(['submittedAt'])
+      && request.resource.data.submittedAt == request.time && submitted();
+  }
+}
+
+match /adoptionRequests/{requestId} {
+  function participant() {
+    return resource.data.ownerId == request.auth.uid || resource.data.applicantId == request.auth.uid;
+  }
+
+  function openListing(d) {
+    let path = /databases/$(database)/documents/adoptionListings/$(d.listingId);
+    let listing = get(path).data;
+    return listing.ownerId == d.ownerId && listing.name == d.animalName
+      && listing.status == 'available' && getAfter(path).data.status == 'available'
+      && getAfter(/databases/$(database)/documents/adoptionListings/$(d.listingId)/internal/inbox).data.submittedAt == request.time;
+  }
+
+  function validSubmission(d) {
+    return d.keys().hasOnly(['applicantId','applicantName','whatsappNumber','message','listingId',
+        'ownerId','animalName','status','createdAt'])
+      && d.listingId is string && d.listingId.matches('[a-zA-Z0-9]{20}')
+      && requestId == d.listingId + '_' + request.auth.uid
+      && d.applicantId == request.auth.uid && d.ownerId != request.auth.uid
+      && d.status == 'pending' && d.createdAt == request.time
+      && adoptionText(d.applicantName, 80) && adoptionText(d.message, 400)
+      && adoptionNumber(d.whatsappNumber) && openListing(d);
+  }
+
+  function reservationChanged(id, accepting) {
+    let path = /databases/$(database)/documents/adoptionListings/$(id);
+    let old = get(path).data;
+    let next = getAfter(path).data;
+    return old.ownerId == request.auth.uid && (
+      (accepting && old.status == 'available' && next.status == 'reserved' && next.acceptedRequestId == requestId)
+      || (!accepting && old.status == 'reserved' && old.acceptedRequestId == requestId && next.status == 'available'));
+  }
+
+  function validDecision(old, d) {
+    return d.diff(old).affectedKeys().hasOnly(['status','updatedAt']) && d.updatedAt == request.time && (
+      (old.status == 'pending' && d.status == 'cancelled' && old.applicantId == request.auth.uid)
+      || (old.ownerId == request.auth.uid && (
+        (old.status == 'pending' && d.status == 'rejected')
+        || (old.status == 'pending' && d.status == 'accepted' && reservationChanged(old.listingId, true))
+        || (old.status == 'accepted' && d.status == 'cancelled' && reservationChanged(old.listingId, false)))));
+  }
+
+  // First submission reads its deterministic document before it exists.
+  allow get: if request.auth != null && (resource == null || participant());
+  allow list: if request.auth != null && participant();
+  allow create: if request.auth != null && validSubmission(request.resource.data);
+  allow update: if request.auth != null && (
+    validDecision(resource.data, request.resource.data)
+    || (resource.data.status in ['cancelled','rejected']
+      && resource.data.applicantId == request.auth.uid
+      && resource.data.listingId == request.resource.data.listingId
+      && resource.data.ownerId == request.resource.data.ownerId
+      && validSubmission(request.resource.data)));
+  allow delete: if false;
+}
