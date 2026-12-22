@@ -10,7 +10,7 @@
 
 ## Data and queries
 
-- `adoptionListings/{autoId}` stores ownerId, name, type, ageMonths (integer), gender, description, area, whatsappNumber, imageUrl (HTTPS or empty), status, acceptedRequestId (empty until reserved), createdAt and, on change, updatedAt. My Pets values are copied once. Age is the age reported when entered.
+- `adoptionListings/{autoId}` stores ownerId, name, type, ageMonths (integer), gender, description, area, whatsappNumber, optional Cloudinary `imageUrl` and `imagePublicId`, status, acceptedRequestId (empty until reserved), createdAt and, on change, updatedAt. My Pets values are copied once. Age is the age reported when entered.
 - `adoptionRequests/{listingId}_{applicantId}` stores applicantId, listingId, ownerId, animalName (snapshot), applicantName, whatsappNumber, message, status, createdAt and, on a decision, updatedAt. A new submission after rejection or cancellation replaces that pair's previous application. There is no separate history of attempts.
 - `adoptionListings/{autoId}/internal/inbox` stores only submittedAt. This server timestamp changes with every submission. The owner transaction reads the marker before looking up pending requests. If a submission commits during the lookup, Firestore retries the transaction.
 - All timestamps are server generated. The available feed exposes the listing including its WhatsApp number to authenticated users. Only the applicant and listing owner can read the application.

@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
   tab: { minHeight: 44, justifyContent: "center", borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13 },
   petImage: { width: "38%", minHeight: 125, alignSelf: "stretch", borderRadius: 13, backgroundColor: colors.sageTint, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   petName: { fontSize: 24, color: "#876023" },
-  image: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  image: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   empty: { paddingVertical: 22, alignItems: "center" },
   overlay: { flex: 1, backgroundColor: "#30282088", justifyContent: "center", alignItems: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 330, padding: 20, backgroundColor: colors.paper, gap: 12, direction: "rtl" },

@@ -131,6 +131,7 @@ const confirmLogout = () => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -336,6 +337,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fcf8ed",
   },
+  scroll: { flex: 1, minHeight: 0 },
   content: {
     paddingHorizontal: 16,
     paddingTop: 16,

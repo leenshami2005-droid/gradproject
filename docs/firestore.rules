@@ -2,16 +2,38 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validCloudinaryImageFields(data) {
+      let hasUrl = 'imageUrl' in data;
+      let hasPublicId = 'imagePublicId' in data;
+      return (!hasUrl && !hasPublicId)
+        || (hasUrl && hasPublicId && (
+          (data.imageUrl == null && data.imagePublicId == null)
+          || (data.imageUrl is string
+            && data.imageUrl.matches('^https://res[.]cloudinary[.]com/cavu5idb/image/upload/[^\\s]+$')
+            && data.imagePublicId is string
+            && data.imagePublicId.size() > 0
+            && data.imagePublicId.size() <= 255)
+        ));
+    }
+
+    function validCloudinaryImageUpdate(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return !changed.hasAny(['imageUrl', 'imagePublicId'])
+        || validCloudinaryImageFields(after);
+    }
+
     match /pets/{petId} {
       allow create: if request.auth != null
-        && request.resource.data.ownerId == request.auth.uid;
+        && request.resource.data.ownerId == request.auth.uid
+        && validCloudinaryImageFields(request.resource.data);
 
       allow read, delete: if request.auth != null
         && resource.data.ownerId == request.auth.uid;
 
       allow update: if request.auth != null
         && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == request.auth.uid;
+        && request.resource.data.ownerId == request.auth.uid
+        && validCloudinaryImageUpdate(resource.data, request.resource.data);
     }
 
     match /sos/{reportId} {
@@ -53,7 +75,8 @@ service cloud.firestore {
         && request.resource.data.description.size() > 0
         && request.resource.data.location is map
         && request.resource.data.whatsappNumber is string
-        && request.resource.data.whatsappNumber.matches('[+][1-9][0-9]{7,14}');
+        && request.resource.data.whatsappNumber.matches('[+][1-9][0-9]{7,14}')
+        && validCloudinaryImageFields(request.resource.data);
       allow update: if authenticated()
         && resource.data.ownerId == request.auth.uid
         && validTransition();

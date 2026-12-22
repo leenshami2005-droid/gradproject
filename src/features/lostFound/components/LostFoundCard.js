@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Image, Pressable, StyleSheet, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import { displayPetBirthDate } from "../../pets/utils/petBirthDate";
-import { reportLabel } from "../utils/lostFound";
+import { reportLabel, validReportImage } from "../utils/lostFound";
 import Icon from "./LostFoundIcon";
 
 export default function LostFoundCard({ report, index, onPress, personal = false }) {
+  const [brokenImage, setBrokenImage] = useState("");
   let badge = "";
   if (personal) {
     badge = reportLabel(report);
@@ -29,7 +30,12 @@ export default function LostFoundCard({ report, index, onPress, personal = false
       <Pressable accessibilityRole="button" onPress={onPress}
         style={({ pressed }) => [theme.card, styles.card, pressed && styles.pressed]}>
         <View style={styles.photo}>
-          <Icon name="paw" size={40} color="#bda38e" />
+          {validReportImage(report.imageUrl) && report.imageUrl !== brokenImage ? (
+            <Image source={{ uri: report.imageUrl }} resizeMode="cover" style={theme.image}
+              onError={() => setBrokenImage(report.imageUrl)} />
+          ) : (
+            <Icon name="paw" size={40} color="#bda38e" />
+          )}
         </View>
         <View style={styles.body}>
           <View style={styles.heading}>
@@ -56,7 +62,7 @@ const styles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
   photo: { width: "31%", maxWidth: 136, aspectRatio: 1, borderRadius: 13,
-    alignItems: "center", justifyContent: "center", backgroundColor: "#f5eee6" },
+    alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: "#f5eee6" },
   body: { flex: 1, direction: "rtl", gap: 5 },
   heading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4 },
   name: { fontSize: 18, lineHeight: 27, flexShrink: 1 },

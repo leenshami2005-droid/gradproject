@@ -81,6 +81,7 @@ export function petFields(pet, today = currentCalendarDay()) {
     gender: ["ذكر", "أنثى"].includes(gender) ? gender : "",
     description: pet.description || pet.breed || "",
     imageUrl: validImage(image) ? image : "",
+    imagePublicId: pet.imagePublicId || null,
   };
 }
 
@@ -109,6 +110,7 @@ export function listingFields(form) {
     name: required(form.name, 60), type: form.type, ageMonths: Number(age), gender: form.gender,
     description: required(form.description, 600), area: required(form.area, 100),
     whatsappNumber: phoneNumber(form.whatsappNumber), imageUrl: validImage(form.imageUrl) ? form.imageUrl : "",
+    imagePublicId: form.imagePublicId || null,
   };
 }
 

@@ -11,7 +11,7 @@ const found = { ...lost, kind: "found", type: "كلب", name: "", area: "الج�
 test("lost report normalizes phone and calendar day and ignores protected input", () => {
   assert.deepEqual(prepareReport({ ...lost, ownerId: "fake", status: "closed", location: {} }), {
     name: "لوز", type: lost.type, description: lost.description, area: lost.area,
-    eventDate: "2024-02-29", phone: "+962791234567",
+    eventDate: "2024-02-29", phone: "+962791234567", imageUrl: null, imagePublicId: null,
   });
 });
 

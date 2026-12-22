@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { petImageUri } from "../utils/petPayload";
 import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
 import Badge from "../../../shared/components/Badge";
 import BaseCard from "../../../shared/components/BaseCard";
@@ -6,19 +8,16 @@ import { genders } from "../data/mockData";
 import { formatPetAge } from "../utils/formatPetAge";
 import { styles } from "../../../shared/theme/rifqTheme";
 export default function PetCard({ pet, detailed = false  , onPress  }) {
-
-    if (detailed) {
-    console.log("Pet Data:", pet);
-    console.log("Birth Date:", pet.birthDate);
-    console.log("Estimated Age:", pet.estimatedAge);
-    console.log("Formatted Age:", formatPetAge(pet));
-  }
-
+  const imageUri = petImageUri(pet);
+  const [failedUri, setFailedUri] = useState(null);
 
   const card = (
     <BaseCard style={[styles.row, styles.elevated, cardStyles.layout]}>
       <View style={styles.petImage}>
-        {pet.image ? <Image source={{ uri: pet.image }} style={styles.image} /> : <Copy style={styles.title}>🐾</Copy>}
+        {imageUri && imageUri !== failedUri ? (
+          <Image source={{ uri: imageUri }} resizeMode="cover" style={styles.image}
+            onError={() => setFailedUri(imageUri)} />
+        ) : <Copy style={styles.title}>🐾</Copy>}
       </View>
       <View style={styles.fill}>
         <Copy bold style={styles.petName}>{pet.name}</Copy>

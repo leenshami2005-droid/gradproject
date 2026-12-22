@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { BlurTargetView, BlurView } from "expo-blur";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { colors } from "../../../shared/theme/rifqTheme";
@@ -7,7 +7,6 @@ import { caseTypeLabels } from "../constants/reportTypes";
 import { rescueStatuses as statuses, rescueIndex } from "../utils/rescueLifecycle";
 import AnimatedMap from "./AnimatedMap";
 import GlassButton from "./GlassButton";
-import RescueArt, { carouselFrame } from "./RescueArt";
 
 const sand = "#f5f0e7";
 const slotAngle = Math.PI / 3.8;
@@ -69,6 +68,8 @@ function createWheelResponder(scroll, step, last, snap) {
 function WheelItem({ report, onPress, focused, scroll, position, step, target }) {
   const motion = useMemo(() => wheelMotion(scroll, position, step), [scroll, position, step]);
   const { address, caseType, distance, status } = report;
+  const imageUrl = report.imageUrl?.trim();
+  const [failedUrl, setFailedUrl] = useState(null);
   const street = address?.street || address?.name;
   const place = typeof address === "string" ? address :
     [address?.city, street].filter(Boolean).join("، ");
@@ -91,9 +92,9 @@ function WheelItem({ report, onPress, focused, scroll, position, step, target })
       ],
     }}>
       <Pressable style={styles.case} disabled={!onPress} onPress={() => onPress(report)}>
-        <View style={__DEV__ ? styles.previewSlot : styles.artSlot}>
-          {__DEV__ && report.previewPhoto === null ? (
-            <View pointerEvents="none" style={[carouselFrame, styles.descriptionPanel]}>
+        <View style={styles.artSlot}>
+          {!imageUrl || imageUrl === failedUrl ? (
+            <View pointerEvents="none" style={[styles.frame, styles.descriptionPanel]}>
               <BlurView
                 blurTarget={target}
                 blurMethod="dimezisBlurView"
@@ -129,7 +130,13 @@ function WheelItem({ report, onPress, focused, scroll, position, step, target })
               </Text>
             </View>
           ) : (
-            <RescueArt type={caseType} photo={report.previewPhoto} />
+            <Image
+              key={imageUrl}
+              source={{ uri: imageUrl }}
+              resizeMode="cover"
+              style={[styles.frame, styles.photo]}
+              onError={() => setFailedUrl(imageUrl)}
+            />
           )}
         </View>
         <Animated.View style={[styles.details, { opacity: motion.details }]}>
@@ -309,8 +316,12 @@ const styles = StyleSheet.create({
     ...Platform.select({ web: { touchAction: "pan-y" } }),
   },
   case: { flex: 1, alignItems: "center", justifyContent: "flex-end", paddingBottom: 9 },
-  artSlot: { width: "100%" },
-  previewSlot: {
+  frame: {
+    width: 168, maxWidth: "74%", aspectRatio: 16 / 9,
+    borderRadius: 36, borderBottomLeftRadius: 20, overflow: "hidden",
+  },
+  photo: { backgroundColor: "#ede8df" },
+  artSlot: {
     width: "100%", minHeight: 156, marginBottom: 30,
     alignItems: "center", justifyContent: "center",
   },

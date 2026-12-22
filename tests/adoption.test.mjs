@@ -38,7 +38,7 @@ test("My Pets creates a snapshot, with age calculated on the listing date", () =
   const fields = petFields(pet, new Date("2025-04-14T00:00:00Z"));
   pet.name = "changed";
   assert.deepEqual(fields, { name: "صخر", type: "كلاب", description: "هاسكي", gender: "ذكر",
-    ageMonths: "13", imageUrl: pet.imageUrl });
+    ageMonths: "13", imageUrl: pet.imageUrl, imagePublicId: null });
   assert.equal(listingFields({ ...form, ...fields }).name, "صخر");
   assert.equal(petFields({ estimatedAge: "٣ سنوات" }).ageMonths, "36");
   assert.equal(petFields({ estimatedAge: "صغير" }).ageMonths, "");

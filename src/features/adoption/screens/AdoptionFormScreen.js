@@ -1,18 +1,23 @@
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
 import FormInput from "../../../shared/components/FormInput";
+import ImagePickerField from "../../../shared/components/ImagePickerField";
+import { resolveImageForSave } from "../../../shared/services/cloudinaryImageService";
 import { styles as theme } from "../../../shared/theme/rifqTheme";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { PetsContext } from "../../pets/context/PetsContext";
 import { AdoptionContext } from "../context/AdoptionContext";
-import { AnimalImage, Choices, errorText, Page, ui } from "../components/AdoptionUI";
-import { petFields, species } from "../utils/adoption";
+import { Choices, errorText, Page, ui } from "../components/AdoptionUI";
+import { listingFields, petFields, species } from "../utils/adoption";
 
 const fromPets = "اختيار من حيواناتي";
 const manual = "إدخال بيانات حيوان آخر";
-const blank = { name: "", type: "", gender: "", ageMonths: "", description: "", area: "", whatsappNumber: "" };
+const blank = {
+  name: "", type: "", gender: "", ageMonths: "", description: "", area: "", whatsappNumber: "",
+  imageUrl: null, imagePublicId: null,
+};
 
 export default function AdoptionFormScreen({ navigation, route }) {
   const id = route.params?.id;
@@ -26,6 +31,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const pets = state.pets.filter(pet => pet.ownerId === uid);
+  const savingLock = useRef(false);
 
   async function chooseMode(value) {
     if (saving || loading || mode === value) return;
@@ -54,16 +60,20 @@ export default function AdoptionFormScreen({ navigation, route }) {
   }
 
   async function submit() {
-    if (saving) return;
+    if (savingLock.current) return;
+    savingLock.current = true;
     setSaving(true);
     setError("");
     try {
-      await saveListing(form, id);
+      listingFields(form);
+      const image = await resolveImageForSave(form.imageUrl, form.imagePublicId);
+      await saveListing({ ...form, ...image }, id);
       if (!navigation.isFocused()) return;
       navigation.goBack();
     } catch (err) {
       setError(errorText(err));
     } finally {
+      savingLock.current = false;
       setSaving(false);
     }
   }
@@ -85,7 +95,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
       )}
       {(!!id || !!petId || mode === manual) && (
         <View style={ui.card}>
-          {!!form.imageUrl && <AnimalImage url={form.imageUrl} large />}
+          <ImagePickerField value={form.imageUrl} onChange={value => update("imageUrl", value)} disabled={saving} aspectRatio={1.8} />
           <FormInput label="اسم الحيوان" value={form.name} maxLength={60} onChangeText={text => update("name", text)} />
           <Copy bold>نوع الحيوان</Copy>
           <Choices options={species} selected={form.type} onSelect={value => update("type", value)} />

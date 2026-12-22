@@ -1,17 +1,17 @@
 import { useCallback, useContext, useState } from "react";
-import { ActivityIndicator, Linking, Pressable } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { displayPetBirthDate } from "../../pets/utils/petBirthDate";
 import { LostFoundContext } from "../context/LostFoundContext";
-import { canManageReport, reportLabel, whatsappContactUrl } from "../utils/lostFound";
+import { canManageReport, reportLabel, validReportImage, whatsappContactUrl } from "../utils/lostFound";
 import Icon from "../components/LostFoundIcon";
 import LostFoundPage from "../components/LostFoundPage";
 import LostFoundForm from "../components/LostFoundForm";
 import BaseCard from "../../../shared/components/BaseCard";
 import Copy from "../../../shared/components/Copy";
 import Button from "../../../shared/components/Button";
-import { colors, styles } from "../../../shared/theme/rifqTheme";
+import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 
 export default function LostFoundDetailsScreen({ route, navigation }) {
   const { id } = route.params;
@@ -22,6 +22,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   const [confirming, setConfirming] = useState(false);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  const [brokenImage, setBrokenImage] = useState("");
   useFocusEffect(useCallback(() => watchReport(id), [watchReport, id]));
 
   const details = state.details;
@@ -34,7 +35,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
         {loading ? (
           <ActivityIndicator color={colors.green} />
         ) : (
-          <Copy style={styles.muted}>الإعلان غير متاح أو تعذّر تحميله.</Copy>
+          <Copy style={theme.muted}>الإعلان غير متاح أو تعذّر تحميله.</Copy>
         )}
       </LostFoundPage>
     );
@@ -86,23 +87,29 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   return (
     <LostFoundPage title="تفاصيل الإعلان" onBack={navigation.goBack}>
       <BaseCard>
-        <Copy bold style={styles.heading}>{report.name || report.type}</Copy>
-        <Copy bold={false} style={styles.muted}>{reportLabel(report)}</Copy>
+        {validReportImage(report.imageUrl) && report.imageUrl !== brokenImage && (
+          <View style={imageStyles.photo}>
+            <Image source={{ uri: report.imageUrl }} resizeMode="cover" style={theme.image}
+              onError={() => setBrokenImage(report.imageUrl)} />
+          </View>
+        )}
+        <Copy bold style={theme.heading}>{report.name || report.type}</Copy>
+        <Copy bold={false} style={theme.muted}>{reportLabel(report)}</Copy>
         {lost && <Copy>النوع: {report.type}</Copy>}
-        <Copy style={styles.description}>{report.description}</Copy>
+        <Copy style={theme.description}>{report.description}</Copy>
         <Copy>المنطقة: {report.area}</Copy>
         <Copy>{lost ? "تاريخ الفقدان" : "تاريخ العثور"}: {displayPetBirthDate(report.eventDate)}</Copy>
         {contactUrl ? (
-          <Copy bold={false} style={styles.text} selectable>رقم الواتساب: {report.phone}</Copy>
+          <Copy bold={false} style={theme.text} selectable>رقم الواتساب: {report.phone}</Copy>
         ) : (
-          <Copy bold={false} style={styles.muted}>لا يتوفر رقم واتساب صالح لهذا الإعلان.</Copy>
+          <Copy bold={false} style={theme.muted}>لا يتوفر رقم واتساب صالح لهذا الإعلان.</Copy>
         )}
       </BaseCard>
       {canContact && contactUrl && (
         <Pressable accessibilityRole="button" onPress={openWhatsApp}
-          style={({ pressed }) => [styles.button, styles.row, pressed && styles.disabled]}>
+          style={({ pressed }) => [theme.button, theme.row, pressed && theme.disabled]}>
           <Icon name="whatsapp" color={colors.white} size={22} />
-          <Copy bold style={styles.white}>تواصل عبر واتساب</Copy>
+          <Copy bold style={theme.white}>تواصل عبر واتساب</Copy>
         </Pressable>
       )}
       {canManage && !confirming && (
@@ -118,7 +125,14 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
           <Button label="إلغاء" tone="gold" disabled={closing} onPress={cancelClosure} />
         </BaseCard>
       )}
-      {error ? <Copy style={styles.error}>{error}</Copy> : null}
+      {error ? <Copy style={theme.error}>{error}</Copy> : null}
     </LostFoundPage>
   );
 }
+
+const imageStyles = StyleSheet.create({
+  photo: {
+    width: "100%", aspectRatio: 1.7, overflow: "hidden", borderRadius: 14,
+    alignItems: "center", justifyContent: "center", backgroundColor: "#edf0e5",
+  },
+});

@@ -10,16 +10,35 @@ function adoptionNumber(number) {
 }
 
 match /adoptionListings/{listingId} {
+  function validAdoptionImageFields(d) {
+    let hasUrl = 'imageUrl' in d;
+    let hasPublicId = 'imagePublicId' in d;
+    return (!hasUrl && !hasPublicId)
+      || (hasUrl && hasPublicId && (
+        ((d.imageUrl == null || d.imageUrl == '') && (d.imagePublicId == null || d.imagePublicId == ''))
+        || (d.imageUrl is string
+          && d.imageUrl.matches('^https://res[.]cloudinary[.]com/cavu5idb/image/upload/[^\\s]+$')
+          && d.imagePublicId is string && d.imagePublicId.size() > 0 && d.imagePublicId.size() <= 255)
+      ));
+  }
+
   function validListing(d) {
     return d.keys().hasOnly(['ownerId','name','type','gender','ageMonths','area','description',
-        'whatsappNumber','imageUrl','status','createdAt','updatedAt','acceptedRequestId'])
+        'whatsappNumber','imageUrl','imagePublicId','status','createdAt','updatedAt','acceptedRequestId'])
       && adoptionText(d.name, 60) && adoptionText(d.area, 100)
       && adoptionText(d.description, 600) && adoptionNumber(d.whatsappNumber)
       && d.type in ['قطط','كلاب','أرانب','طيور','أخرى']
       && d.gender in ['ذكر','أنثى']
       && d.ageMonths is int && d.ageMonths >= 0 && d.ageMonths <= 2400
-      && d.imageUrl is string && d.imageUrl.size() <= 2048
-      && (d.imageUrl == '' || d.imageUrl.matches('(?i)https://[^/\\s]+/\\S+'));
+      && (!('imageUrl' in d) || d.imageUrl == null || d.imageUrl is string)
+      && (!('imageUrl' in d) || d.imageUrl == null || d.imageUrl.size() <= 2048)
+      && (!('imagePublicId' in d) || d.imagePublicId == null || d.imagePublicId is string)
+      && (!('imagePublicId' in d) || d.imagePublicId == null || d.imagePublicId.size() <= 255);
+  }
+
+  function validChangedImage(old, d) {
+    let changed = d.diff(old).affectedKeys();
+    return !changed.hasAny(['imageUrl', 'imagePublicId']) || validAdoptionImageFields(d);
   }
 
   function pairedDecision(id, before, after) {
@@ -50,9 +69,11 @@ match /adoptionListings/{listingId} {
     && request.resource.data.ownerId == request.auth.uid
     && request.resource.data.createdAt == request.time && !('updatedAt' in request.resource.data)
     && request.resource.data.status == 'available' && request.resource.data.acceptedRequestId == ''
-    && validListing(request.resource.data);
+    && validListing(request.resource.data)
+    && validAdoptionImageFields(request.resource.data);
   allow update: if request.auth != null && resource.data.ownerId == request.auth.uid
     && request.resource.data.updatedAt == request.time && validListing(request.resource.data)
+    && validChangedImage(resource.data, request.resource.data)
     && validChange(resource.data, request.resource.data);
   allow delete: if false;
 

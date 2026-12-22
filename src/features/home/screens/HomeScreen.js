@@ -12,30 +12,7 @@ import {
 } from "react-native";
 import Services from "../components/Services";
 
-const communityCards = [
-  {
-    id: 1,
-    name: "حاجز للملل",
-    time: "٨ أشهر",
-    description: "عدة رحلات ومناسبات",
-    image:
-      "https://images.unsplash.com/photo-1511044568932-338cba0ad803?auto=format&fit=crop&w=900&q=80",
-    status: "ممتاز",
-    price: "٢٤ ر.س",
-    accent: "#8bc08f",
-  },
-  {
-    id: 2,
-    name: "شعبي",
-    time: "٥ أشهر",
-    description: "رحلات ولقاءات",
-    image:
-      "https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=80",
-    status: "جديد",
-    price: "١٨ ر.س",
-    accent: "#e1b26d",
-  },
-];
+
 
 const Homescreen = ({ navigation }) => {
   const { state: { user, nameSaveFailed } } = useContext(AuthContext);
@@ -81,38 +58,10 @@ const Homescreen = ({ navigation }) => {
      <RescueSection navigation={navigation} />
         <Services navigation={navigation} />
 
-        <View style={styles.communityHeaderRow}>
-          <Text style={styles.communityTitle}>أصدقاء يحيطون عنك</Text>
-          <TouchableOpacity>
-            <Text style={styles.linkText}>عرض الكل</Text>
-          </TouchableOpacity>
-        </View>
+       
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyRow}>
-          {communityCards.map((card) => (
-            <TouchableOpacity key={card.id} style={styles.storyCard}>
-              <Image source={{ uri: card.image }} style={styles.storyImage} />
-              <View style={styles.storyMetaRow}>
-                <Text style={styles.storyStatus}>{card.status}</Text>
-                <Text style={styles.storyTime}>{card.time}</Text>
-              </View>
-              <Text style={styles.storyName}>{card.name}</Text>
-              <Text style={styles.storyDescription}>{card.description}</Text>
-              <View style={styles.storyFooter}>
-                <Text style={styles.storyFooterText}>{card.price}</Text>
-                <Text style={styles.storyFooterBadge}>❤</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+       
 
-        <View style={styles.bottomBanner}>
-          <Text style={styles.bannerText}>نصيحة يومية</Text>
-          <Text style={styles.bannerSubText}>احرص على توازن الروتين والهدوء اليومي.</Text>
-          <View style={styles.bannerIconWrap}>
-            <Text style={styles.bannerIcon}>◌</Text>
-          </View>
-        </View>
       </ScrollView>
 
      

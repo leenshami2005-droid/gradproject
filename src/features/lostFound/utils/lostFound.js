@@ -3,6 +3,10 @@ import { normalizeWhatsAppNumber } from "../../sos/utils/whatsappNumber.js";
 
 export const categories = ["الكل", "قطط", "كلاب", "أرانب", "طيور", "أخرى"];
 
+export function validReportImage(url) {
+  return typeof url === "string" && url.length <= 2048 && /^https:\/\/[^\s/]+\/\S+$/i.test(url);
+}
+
 function animalCategory(type) {
   if (/قط|هرير|بسة|بسه|^cat/i.test(type)) return "قطط";
   if (/كلب|كلاب|جرو|^dog/i.test(type)) return "كلاب";
@@ -54,7 +58,11 @@ export function prepareReport(form) {
   if (!phone) throw new Error("أدخل رقم واتساب أردني يبدأ بـ 07 أو رقمًا دوليًا مع رمز الدولة.");
 
   const eventDate = day.toISOString().slice(0, 10);
-  return { name, type, description, area, eventDate, phone };
+  return {
+    name, type, description, area, eventDate, phone,
+    imageUrl: form.imageUrl || null,
+    imagePublicId: form.imagePublicId || null,
+  };
 }
 
 export function canManageReport(report, uid) {

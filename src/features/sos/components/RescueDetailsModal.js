@@ -105,9 +105,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
             keyboardShouldPersistTaps="handled">
             {!composing && (
               <View>
-                {(!__DEV__ || displayed.previewPhoto !== null) && (
-                  <RescueArt type={caseType} photo={displayed.previewPhoto} expanded />
-                )}
+                <RescueArt type={caseType} imageUrl={displayed.imageUrl} expanded />
                 <Text style={styles.title}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
                 <Text style={styles.description}>{description || "لا يوجد وصف إضافي"}</Text>
                 <View style={styles.location}>

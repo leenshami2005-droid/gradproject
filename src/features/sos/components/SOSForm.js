@@ -6,6 +6,8 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { normalizeWhatsAppNumber } from "../utils/whatsappNumber";
 import { caseTypeLabels } from "../constants/reportTypes";
 import LocationPickerScreen from "../screens/LocationPickerScreen";
+import ImagePickerField from "../../../shared/components/ImagePickerField";
+import { resolveImageForSave } from "../../../shared/services/cloudinaryImageService.js";
 
 const caseTypes = Object.keys(caseTypeLabels);
 const dismissDistance = 100;
@@ -20,6 +22,8 @@ export default function SOSForm({ onSubmit, submitDisabled = false}) {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
 const [selectedAddress, setSelectedAddress] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imageError, setImageError] = useState("");
   const [sheetTranslateY] = useState(() => new Animated.Value(0));
   // Block a second tap immediately, before the disabled button renders.
   const submissionInFlight = useRef(false);
@@ -105,12 +109,23 @@ const pinColor = selectedLocation
     Keyboard.dismiss();
 
     try {
+      let image;
+      try {
+        image = await resolveImageForSave(selectedImage);
+      } catch (error) {
+        const message = error?.message;
+        setImageError(typeof message === "string" && /[\u0600-\u06FF]/.test(message)
+          ? message : "تعذّر رفع الصورة. تحقق من اتصالك وحاول مرة أخرى.");
+        return;
+      }
+
       const submitted = await onSubmit({
         caseType,
         description: trimmedDescription,
         location: selectedLocation,
         address: selectedAddress,
         whatsappNumber,
+        ...image,
       });
       if (submitted !== true) return;
 
@@ -119,6 +134,8 @@ const pinColor = selectedLocation
       setWhatsappInput("");
       setSelectedLocation(null);
       setSelectedAddress(null);
+      setSelectedImage(null);
+      setImageError("");
       setAttemptedSubmit(false);
     } finally {
       submissionInFlight.current = false;
@@ -128,10 +145,18 @@ const pinColor = selectedLocation
 
   return (
     <View style={styles.formCard}>
-      {/* TODO: Enable this button when photo selection is implemented. */}
-      <TouchableOpacity disabled style={styles.photoButton}>
+      <ImagePickerField
+        value={selectedImage}
+        onChange={uri => {
+          setSelectedImage(uri);
+          setImageError("");
+        }}
+        disabled={isSubmitDisabled}
+        previewStyle={styles.photoButton}
+      >
         <Text style={styles.photoButtonText}>إضافة صورة　▧</Text>
-      </TouchableOpacity>
+      </ImagePickerField>
+      {!!imageError && <Text style={styles.error}>{imageError}</Text>}
 
       <Text style={styles.fieldLabel}>نوع الحالة</Text>
       <TouchableOpacity
@@ -268,6 +293,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   photoButton: {
+    overflow: "hidden",
     backgroundColor: "#e88e79",
     borderRadius: 18,
     paddingVertical: 15,

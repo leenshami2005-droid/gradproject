@@ -1,3 +1,4 @@
+import { petPayload } from "../utils/petPayload";
 import createDataContext from "../../../shared/context/createDataContext";
 import { db, auth } from "../../../config/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
@@ -24,33 +25,19 @@ switch (action.type) {
       return state;
   }
 }
-const addpet = (dispatch) => async (petData)=>{
-    try{
-        const user = auth.currentUser;
-        if(!user){
-            throw new Error("User not logged in");
-        }
-
-        const docref =await addDoc(collection(db , "pets"), {
-            ...petData,
-            ownerId :user.uid,
-            createdAt : serverTimestamp()
-        }) 
-        console.log("Pet added successfully", docref.id);    
-
-        dispatch({type: "add-pet" , payload:{
-            ...petData ,
-            id:docref.id ,
-            ownerId: user.uid
-
-        }})
-        return true;
-    }
-    catch (err){
-        console.log(err.message);
-        return false;
-    }}
-
+const addpet = dispatch => async petData => {
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("User not logged in");
+    const data = { ...petPayload(petData), ownerId: user.uid };
+    const ref = await addDoc(collection(db, "pets"), { ...data, createdAt: serverTimestamp() });
+    dispatch({ type: "add-pet", payload: { ...data, id: ref.id } });
+    return true;
+  } catch (error) {
+    console.error("Pet create failed", { code: error?.code, message: error?.message });
+    return false;
+  }
+};
 
 const getPets = dispatch => async () => {
   const user = auth.currentUser;
@@ -67,26 +54,19 @@ const getPets = dispatch => async () => {
   }
 };
 
-const editpet = (dispatch)=>async (petId , petData)=>{
-   try{
-    const user = auth.currentUser
-    if (!user){
-        throw new Error("user not logged in")
-    }
-   await updateDoc(doc(db , "pets",petId ) , {
-        ...petData,
-    })
-dispatch ({type: "edit-pet" , payload:{id:petId , ...petData}})
+const editpet = dispatch => async (petId, petData) => {
+  try {
+    if (!auth.currentUser) throw new Error("User not logged in");
+    const data = petPayload(petData, true);
+    await updateDoc(doc(db, "pets", petId), data);
+    dispatch({ type: "edit-pet", payload: { ...data, id: petId } });
+    return true;
+  } catch (error) {
+    console.error("Pet update failed", { petId, code: error?.code, message: error?.message });
+    return false;
+  }
+};
 
-return true;
-}
-    catch (err){
-        console.log(err.message);   
-        return false; 
-    }
-
-
-}
 const deletepet = (dispatch)=>async (petId)=>{
     try{
         const user = auth.currentUser

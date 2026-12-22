@@ -37,6 +37,8 @@ const addreport = () => async sosdata => {
   try {
     await addDoc(collection(db, "sos"), {
       ...sosdata,
+      imageUrl: sosdata.imageUrl ?? null,
+      imagePublicId: sosdata.imagePublicId ?? null,
       status: "active",
       createdAt: serverTimestamp(),
       ownerId: user.uid,

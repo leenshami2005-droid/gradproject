@@ -1,9 +1,12 @@
-import { useState } from "react";
-import { Image, StyleSheet, View, Pressable } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
 import FilterTabs from "../../../shared/components/FilterTabs";
 import FormInput from "../../../shared/components/FormInput";
+import ImagePickerField from "../../../shared/components/ImagePickerField";
+import { petImageUri } from "../utils/petPayload";
+import { ImageUploadError, resolveImageForSave } from "../../../shared/services/cloudinaryImageService";
 import { genders } from "../data/mockData";
 import { displayPetBirthDate, parsePetBirthDate } from "../utils/petBirthDate";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
@@ -23,14 +26,15 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
   const [weight, setWeight] = useState(pet?.weight ?? "");
   const [health, setHealth] = useState(pet?.health ?? "");
   const [ageType, setAgeType] = useState(pet?.birthDate ? "birthDate" : "estimatedAge");
+  const initialImage = petImageUri(pet);
+  const [imageUri, setImageUri] = useState(initialImage);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  function handleChoosePhoto() {
-    // TODO: Open the image picker and preview the chosen photo.
-  }
+
+  const submitting = useRef(false);
 
   async function handleSave() {
-    if (saving || !onSubmit) return;
+    if (submitting.current || !onSubmit) return;
     setError("");
 
     if (!name.trim() || !species.trim()) {
@@ -55,24 +59,36 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
       health,
     };
 
+    submitting.current = true;
     setSaving(true);
+    const saveError = pet
+      ? "تعذّر حفظ تعديلات الحيوان. يرجى المحاولة مرة أخرى."
+      : "تعذّرت إضافة الحيوان. يرجى المحاولة مرة أخرى.";
+    let stage = "image";
     try {
-      if (await onSubmit(petData) === false) {
-        setError("تعذّر حفظ الحيوان. يرجى المحاولة مرة أخرى.");
+      const references = pet && imageUri === initialImage
+        ? {}
+        : await resolveImageForSave(imageUri);
+      stage = "submit";
+      if (await onSubmit({ ...petData, ...references }) === false) {
+        setError(saveError);
       }
+    } catch (error) {
+      console.error("Pet form failed", { stage, code: error?.code, message: error?.message });
+      setError(error instanceof ImageUploadError ? error.message : saveError);
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
 
   return (
     <View style={styles.stack}>
-      <Pressable onPress={handleChoosePhoto}
-        style={[formStyles.photo, pet && formStyles.editPhoto]}>
-        {pet?.image
-          ? <Image source={{ uri: pet.image }} style={styles.image} />
-          : <><Copy style={styles.heading}>📷</Copy><Copy bold style={styles.center}>إضافة صورة</Copy></>}
-      </Pressable>
+      <ImagePickerField value={imageUri} onChange={setImageUri} disabled={saving}
+        previewStyle={[formStyles.photo, pet && formStyles.editPhoto]}>
+        <Copy style={styles.heading}>📷</Copy>
+        <Copy bold style={styles.center}>إضافة صورة</Copy>
+      </ImagePickerField>
       <FormInput label="الاسم" value={name} onChangeText={setName} placeholder="اسم الأليف" maxLength={60} />
       <FormInput label="النوع" value={species} onChangeText={setSpecies} placeholder="مثلاً: قط، كلب" maxLength={60} />
       <FormInput label="السلالة" value={breed} onChangeText={setBreed} placeholder="مثلاً: شيرازي، هاسكي" maxLength={60} />
@@ -99,7 +115,7 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
 
       {error ? <Copy style={styles.error}>{error}</Copy> : null}
       <Button label={pet ? "حفظ التعديلات" : "حفظ"} onPress={handleSave} disabled={saving || !onSubmit} />
-      {onDelete && <Pressable onPress={onDelete} style={formStyles.delete}>
+      {onDelete && <Pressable disabled={saving} onPress={onDelete} style={formStyles.delete}>
         <Copy bold style={[styles.center, styles.error]}>حذف الحيوان</Copy>
       </Pressable>}
     </View>
