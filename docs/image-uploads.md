@@ -19,7 +19,10 @@ unsafe asset-management capabilities. Replaced or removed uploads can
 therefore remain as orphaned Cloudinary assets and require a separately
 authorized server-side cleanup process.
 
-The image-field checks in `firestore.rules`, `lost-found.rules`, and
-`adoption.rules` must be merged into the matching existing Firestore rules
-blocks and reviewed before manually deploying them. Do not replace the active
-ruleset with one of these feature fragments.
+The combined `firestore.rules` mirrors the manually published rules for all four
+features. It validates Cloudinary URLs and public IDs with `validAnimalImage`.
+New uploads save both references. The published rules allow a missing public ID
+for compatibility. Clear both fields with null when removing a photo.
+
+The older `lost-found.rules` and `adoption.rules` fragments use different image
+checks. Do not append them to the combined file.

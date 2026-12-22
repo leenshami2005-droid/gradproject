@@ -3,7 +3,7 @@
 ## Manual Firebase review
 
 1. In Firestore Database → Rules, save a copy of the current rules. Keep the existing version, service, database match and all other feature rules.
-2. Insert the contents of [adoption.rules](adoption.rules) **inside** the existing `match /databases/{database}/documents` block. This is a fragment, not a replacement ruleset. Check for broader wildcard grants. A matching allow elsewhere can bypass these restrictions.
+2. Review the Adoption blocks and shared Cloudinary checks in [firestore.rules](firestore.rules). The combined file already includes the listing, inbox and request rules. Avoid adding duplicate grants from older fragments.
 3. Review in an emulator or test project before publishing. Test multi-document writes with the client SDK. A standalone write to reserve an animal or accept a request should fail.
 4. Check that signed-out users cannot read listings or requests, that a third user cannot read another person's request, and that neither participant can change ownership, forge a timestamp or delete a record. Test submissions with a missing marker, a duplicate ID, a forged listing ID and a self-request. Each should fail.
 5. After review, publish the merged rules manually. Collections appear on first write. No migration or Storage configuration is needed.

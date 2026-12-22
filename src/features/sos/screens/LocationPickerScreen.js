@@ -28,7 +28,9 @@ const colors = {
 
 export default function LocationPickerScreen({  onClose,
   onConfirm,
-  handlePanHandlers}) {
+  handlePanHandlers,
+  title = "تحديد موقع الحيوان",
+  markerTitle = "موقع الحيوان"}) {
   const [location, setLocation] = useState(null);
   const [address, setAddress] = useState(null);
   const [loading, setLoading] = useState(null);
@@ -123,7 +125,7 @@ export default function LocationPickerScreen({  onClose,
       </View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>تحديد موقع الحيوان</Text>
+          <Text style={styles.title}>{title}</Text>
           <Text style={styles.secondary}>حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.</Text>
         </View>
         <TouchableOpacity
@@ -142,7 +144,7 @@ export default function LocationPickerScreen({  onClose,
           onPress={handleMapPress}
         >
           {location && (
-            <Marker coordinate={location} title="موقع الحيوان" pinColor={colors.success} />
+            <Marker coordinate={location} title={markerTitle} pinColor={colors.success} />
           )}
         </MapView>
         <TouchableOpacity

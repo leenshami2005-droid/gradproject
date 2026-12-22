@@ -74,6 +74,11 @@ const watchListing = dispatch => id => {
 const saveListing = () => async (form, id) => {
   const uid = currentUid();
   const fields = listingFields(form);
+  // The form uses an empty preview string. Firestore expects null for both cleared references.
+  if (!fields.imageUrl) {
+    fields.imageUrl = null;
+    fields.imagePublicId = null;
+  }
   if (!id) {
     await addDoc(listings, {
       ...fields, ownerId: uid, status: "available", acceptedRequestId: "", createdAt: serverTimestamp(),

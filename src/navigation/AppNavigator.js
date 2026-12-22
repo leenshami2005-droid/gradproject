@@ -8,6 +8,8 @@ import CommunityPostsScreen from "../features/community/screens/CommunityPostsSc
 import AccountScreen from "../features/account/screens/AccountScreen";
 import LoginScreen from "../features/auth/screens/LoginScreen";
 import SignupScreen from "../features/auth/screens/SignupScreen";
+import AccountTypeScreen from "../features/auth/screens/AccountTypeScreen";
+import ProfessionalTypeScreen from "../features/auth/screens/ProfessionalTypeScreen";
 import AnimalReportScreen from "../features/services/screens/AnimalReportScreen";
 import AdoptionRequestsScreen from "../features/adoption/screens/AdoptionRequestsScreen";
 import AdoptionDetailsScreen from "../features/adoption/screens/AdoptionDetailsScreen";
@@ -67,10 +69,19 @@ const HomeNavigator = () => (
   </HomeStack.Navigator>
 );
 
-const AuthenticationStack = () => (
-  <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-    <AuthStack.Screen name="login" component={LoginScreen} />
-    <AuthStack.Screen name="signup" component={SignupScreen} />
+const AuthenticationStack = ({ entry }) => (
+  <AuthStack.Navigator key={entry} initialRouteName={entry} screenOptions={{ headerShown: false }}>
+    {entry === "login" && <AuthStack.Screen name="login" component={LoginScreen} />}
+    {entry !== "signup" && <AuthStack.Screen name="accountType" component={AccountTypeScreen} />}
+    {entry !== "signup" && <AuthStack.Screen name="professionalType" component={ProfessionalTypeScreen} />}
+    <AuthStack.Screen name="signup">
+      {props => (
+        <SignupScreen
+          key={`${props.route.params?.accountType ?? ""}:${props.route.params?.specialty ?? ""}`}
+          {...props}
+        />
+      )}
+    </AuthStack.Screen>
   </AuthStack.Navigator>
 );
 
@@ -94,12 +105,12 @@ const BottomTabs = () => (
   </Tab.Navigator>
 );
 
-/** @param {{ user: import("firebase/auth").User | null }} props */
-export default function AppNavigator({ user }) {
+/** @param {{ user: import("firebase/auth").User | null, entry: string }} props */
+export default function AppNavigator({ user, entry }) {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? (
+        {user && entry === "main" ? (
           <Stack.Group navigationKey={user.uid}>
             <Stack.Screen name="inapp" component={BottomTabs} />
             <Stack.Screen name="MyReports" component={MyReportsScreen} />
@@ -111,7 +122,9 @@ export default function AppNavigator({ user }) {
             <Stack.Screen name="Vaccinations" component={VaccinationsScreen} />
           </Stack.Group>
         ) : (
-          <Stack.Screen name="authentication" component={AuthenticationStack} />
+          <Stack.Screen name="authentication">
+            {props => <AuthenticationStack {...props} entry={entry} />}
+          </Stack.Screen>
         )}
       </Stack.Navigator>
     </NavigationContainer>
