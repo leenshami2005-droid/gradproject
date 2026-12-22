@@ -1,5 +1,7 @@
 import { registrationRoute } from "./src/features/auth/utils/registration";
 import React, { useState, useContext, useEffect, useCallback } from "react";
+import { ActivityIndicator } from "react-native";
+import { colors } from "./src/shared/theme/rifqTheme";
 import SplashScreen from "./src/features/splash/screens/SplashScreen";
 import { Provider as AuthProvider, Context as AuthContext } from "./src/features/auth/context/AuthContext";
 import { LocationProvider } from "./src/shared/context/LocationContext";
@@ -23,9 +25,15 @@ function App() {
 
   useEffect(() => listenToAuth(), [listenToAuth, state.profileAttempt]);
 
-  if (splashscreen || state.loading || (state.user && state.profileStatus === "loading")
-    || (!petFontsLoaded && !petFontError)) {
+  if (splashscreen || (!petFontsLoaded && !petFontError)) {
     return <SplashScreen onFinish={handleSplashFinish} />;
+  }
+
+  if (state.loading || state.profileStatus === "loading") {
+    return (
+      <ActivityIndicator size="large" color={colors.green} accessibilityLabel="جارٍ تحميل الحساب"
+        style={{ flex: 1, backgroundColor: colors.paper }} />
+    );
   }
 
   return (

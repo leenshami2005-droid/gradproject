@@ -8,7 +8,8 @@ import {
   GeoPoint, doc, getDoc, getDocFromServer, onSnapshot, serverTimestamp, setDoc, updateDoc,
 } from "firebase/firestore";
 import { createRegistrationService, logProfileFailure } from "../services/registrationService";
-import { completeProfile, isProfileForCurrentUser, normalizeRegistration } from "../utils/registration";
+import { observeProfile } from "../services/observeProfile";
+import { isProfileForCurrentUser, normalizeRegistration } from "../utils/registration";
 
 const initialState = {
   user: null,
@@ -46,7 +47,7 @@ const registrationService = createRegistrationService({
 function authReducer(state, action) {
   switch (action.type) {
     case "reload_profile":
-      return { ...state, loading: true, profileAttempt: state.profileAttempt + 1 };
+      return { ...state, loading: true, profileStatus: "loading", profileError: false, profileAttempt: state.profileAttempt + 1 };
     case "signup_started":
       return { ...state, signingUp: true };
     case "auth_changed":
@@ -69,7 +70,7 @@ function authReducer(state, action) {
       };
     case "signup_pending":
       return {
-        ...state, user: action.user, profile: null, profileStatus: "ready",
+        ...state, user: action.user, profile: null, profileStatus: "ready", profileError: false,
         signupDraft: action.draft, signupPending: true, loading: false, signingUp: false,
       };
     case "signup_finished":
@@ -98,50 +99,31 @@ function authReducer(state, action) {
 const listenToAuth = dispatch => () => {
   let stopProfile = null;
   let activeUid = null;
-  let generation = 0;
+  let disposed = false;
   const stopAuth = onAuthStateChanged(auth, user => {
-    if (generation && activeUid === (user?.uid ?? null)) return;
+    if (disposed || activeUid === user?.uid) return;
     activeUid = user?.uid ?? null;
-    generation += 1;
-    const request = generation;
     stopProfile?.();
     stopProfile = null;
     dispatch({ type: "auth_changed", user });
     if (!user) return;
 
-    // Resolve the UID-specific draft before a fast listener error can hide it.
-    registrationService.loadPending(user.uid).catch(() => null).then(draft => {
-      if (request !== generation) return;
-      if (draft) dispatch({ type: "profile_loaded", uid: user.uid, draft });
-      let receivedServerSnapshot = false;
-      const failed = error => {
-        if (request !== generation) return;
-        logProfileFailure("onSnapshot", user.uid, error, draft);
+    const ref = doc(db, "users", user.uid);
+    stopProfile = observeProfile({
+      uid: user.uid,
+      registrationService,
+      subscribe: (next, fail) => onSnapshot(ref, { includeMetadataChanges: true }, next, fail),
+      readServer: () => getDocFromServer(ref),
+      onLoaded: (profile, draft) => dispatch({ type: "profile_loaded", uid: user.uid, profile, draft }),
+      onFailure: (operation, error, draft) => {
+        logProfileFailure(operation, user.uid, error, draft);
         dispatch({ type: "profile_failed", uid: user.uid, draft });
-      };
-      stopProfile = onSnapshot(doc(db, "users", user.uid), { includeMetadataChanges: true }, snapshot => {
-        if (request !== generation || snapshot.metadata.hasPendingWrites) return;
-        if (snapshot.metadata.fromCache) {
-          if (!draft && !receivedServerSnapshot) dispatch({ type: "profile_failed", uid: user.uid });
-          return;
-        }
-        receivedServerSnapshot = true;
-        const profile = snapshot.exists() ? snapshot.data() : null;
-        if (profile && !completeProfile(profile, user.uid)) {
-          failed(new Error("Incomplete or mismatched profile"));
-          return;
-        }
-        if (profile) {
-          draft = null;
-          void registrationService.clearPending(user.uid);
-        }
-        dispatch({ type: "profile_loaded", uid: user.uid, profile, draft });
-      }, failed);
+      },
     });
   });
 
   return () => {
-    generation += 1;
+    disposed = true;
     stopProfile?.();
     stopAuth();
   };
