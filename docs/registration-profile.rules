@@ -1,0 +1,78 @@
+// Merge this match block inside
+// match /databases/{database}/documents. Do not replace the active ruleset.
+match /users/{uid} {
+  function signedInOwner() {
+    return request.auth != null && request.auth.uid == uid;
+  }
+
+  function validName(data) {
+    return data.name is string && data.name.size() > 0 && data.name.size() <= 80
+      && data.name.matches('(?s).*[^\\s].*');
+  }
+
+  function validClinic(data) {
+    return data.clinic is map
+      && data.clinic.keys().hasOnly(['name', 'location'])
+      && data.clinic.keys().hasAll(['name', 'location'])
+      && data.clinic.name is string && data.clinic.name.size() > 0
+      && data.clinic.name.size() <= 100 && data.clinic.name.matches('(?s).*[^\\s].*')
+      && (data.clinic.location is latlng || validCoordinateMap(data));
+  }
+
+  // Older clients serialize the same coordinates as a strict two-field map.
+  function validCoordinateMap(data) {
+    return data.clinic.location is map
+      && data.clinic.location.keys().hasOnly(['latitude', 'longitude'])
+      && data.clinic.location.keys().hasAll(['latitude', 'longitude'])
+      && data.clinic.location.latitude is number
+      && data.clinic.location.latitude >= -90 && data.clinic.location.latitude <= 90
+      && data.clinic.location.longitude is number
+      && data.clinic.location.longitude >= -180 && data.clinic.location.longitude <= 180;
+  }
+
+  function validProfile(data) {
+    return data.keys().hasAll([
+        'uid', 'name', 'email', 'accountType', 'specialty',
+        'verificationStatus', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'name', 'email', 'accountType', 'specialty',
+        'verificationStatus', 'createdAt', 'updatedAt', 'clinic'
+      ])
+      && data.uid == uid
+      && data.email is string && data.email == request.auth.token.email
+      && validName(data)
+      && data.accountType in ['personal', 'professional']
+      && data.createdAt is timestamp && data.updatedAt is timestamp
+      && (
+        (data.accountType == 'personal'
+          && data.specialty == null
+          && data.verificationStatus == 'not_required'
+          && !('clinic' in data))
+        || (data.accountType == 'professional'
+          && data.verificationStatus == 'pending'
+          && (
+            (data.specialty == 'veterinarian' && validClinic(data))
+            || (data.specialty in ['rescuer', 'pet_shop'] && !('clinic' in data))
+          ))
+      );
+  }
+
+  allow get: if signedInOwner();
+  allow list: if false;
+  allow create: if signedInOwner()
+    && validProfile(request.resource.data)
+    && request.resource.data.createdAt == request.time
+    && request.resource.data.updatedAt == request.time;
+  allow update: if signedInOwner()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
+    && request.resource.data.uid == resource.data.uid
+    && request.resource.data.email == resource.data.email
+    && request.resource.data.accountType == resource.data.accountType
+    && request.resource.data.specialty == resource.data.specialty
+    && request.resource.data.verificationStatus == resource.data.verificationStatus
+    && request.resource.data.createdAt == resource.data.createdAt
+    && validProfile(request.resource.data)
+    && request.resource.data.updatedAt == request.time;
+  allow delete: if false;
+}

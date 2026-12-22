@@ -1,3 +1,4 @@
+import { registrationRoute } from "./src/features/auth/utils/registration";
 import React, { useState, useContext, useEffect, useCallback } from "react";
 import SplashScreen from "./src/features/splash/screens/SplashScreen";
 import { Provider as AuthProvider, Context as AuthContext } from "./src/features/auth/context/AuthContext";
@@ -20,9 +21,10 @@ function App() {
     RifqBold: BalooBhaijaan2_700Bold,
   });
 
-  useEffect(() => listenToAuth(), [listenToAuth]);
+  useEffect(() => listenToAuth(), [listenToAuth, state.profileAttempt]);
 
-  if (splashscreen || state.loading || (!petFontsLoaded && !petFontError)) {
+  if (splashscreen || state.loading || (state.user && state.profileStatus === "loading")
+    || (!petFontsLoaded && !petFontError)) {
     return <SplashScreen onFinish={handleSplashFinish} />;
   }
 
@@ -32,7 +34,7 @@ function App() {
         <SOSProvider>
           <LostFoundProvider>
             <AdoptionProvider>
-              <AppNavigator user={state.user} />
+              <AppNavigator user={state.user} entry={registrationRoute(state)} />
             </AdoptionProvider>
           </LostFoundProvider>
         </SOSProvider>

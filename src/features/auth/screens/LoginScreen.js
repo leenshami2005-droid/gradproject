@@ -173,7 +173,7 @@ const LoginScreen = ({ navigation }) => {
       <Text style={styles.signupPrompt}>
         ليس لديك حساب؟{" "}
         <Text
-          onPress={() => navigation.navigate("signup")}
+          onPress={() => navigation.navigate("accountType")}
           style={styles.signupAction}
         >
           إنشاء حساب

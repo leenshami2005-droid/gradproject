@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { signOut } from "firebase/auth";
 import { auth } from "../../../config/firebase";
 import { PetsContext } from "../../pets/context/PetsContext";
+import { accountTypes, specialtyLabel } from "../../auth/utils/registration";
 
 
 
@@ -39,7 +40,6 @@ const activityItems = [
     title: "توثيق الحساب والشهادات",
     description: "ترخيص منقذ معتمد وسجل الخبرة المهنية",
     color: "#f9d8d0",
-    badge: "موثّق",
   },
   {
     icon: "♡",
@@ -69,7 +69,14 @@ const SettingRow = ({ icon, title, description, children, last = false }) => (
 );
 
 const AccountScreen = ({ navigation }) => {
-  const { state: { user }, saveDisplayName } = useContext(AuthContext);
+  const { state: authState, saveDisplayName } = useContext(AuthContext);
+  const { user, profile, profileStatus } = authState;
+  const accountTypeLabel = profileStatus === "error"
+    ? null
+    : accountTypes[profile?.accountType] || accountTypes.personal;
+  const profileSpecialty = profile?.accountType === "professional"
+    ? specialtyLabel(profile.specialty)
+    : "";
   const displayName = user?.displayName?.trim();
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -146,9 +153,16 @@ const confirmLogout = () => {
             <View style={styles.profileCopy}>
               <View style={styles.nameLine}>
                 <Text style={styles.name} numberOfLines={2}>{displayName || "عضو في رفق"}</Text>
-                <Text style={styles.activeBadge}>منقذة نشطة</Text>
+                {!!profile?.verificationStatus && profile.verificationStatus === "verified"
+                  && <Text style={styles.verifiedBadge}>موثّق</Text>}
               </View>
               <Text style={styles.profileDetail}>عضو في مجتمع رفق منذ ٢٠٢٣</Text>
+              {accountTypeLabel
+                ? <Text style={styles.profileDetail}>{accountTypeLabel}</Text>
+                : <Text style={[styles.profileDetail, styles.profileLoadError]}>تعذّر تحميل نوع الحساب.</Text>}
+              {!!profileSpecialty && <Text style={styles.profileDetail}>{profileSpecialty}</Text>}
+              {profile?.verificationStatus === "pending"
+                && <Text style={styles.profilePending}>بانتظار التحقق</Text>}
               <Text style={styles.profileDetail}>
                 🐾 {petCount} حيوانات · مستعدة للمساعدة الفورية
               </Text>
@@ -222,7 +236,8 @@ const confirmLogout = () => {
           </View>
           <View style={styles.scoreFooter}>
             <Text style={styles.scoreFooterText}>٨ من ٨ استجابات حقيقية</Text>
-            <Text style={styles.scoreFooterText}>🏅 وسام مسعف فوري موثّق</Text>
+            {profile?.verificationStatus === "verified"
+              && <Text style={styles.scoreFooterText}>🏅 وسام مسعف فوري موثّق</Text>}
           </View>
         </View>
 
@@ -403,6 +418,16 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     textAlign: "right",
     writingDirection: "rtl",
+  },
+  profilePending: {
+    color: "#8a6424",
+    fontSize: 13,
+    textAlign: "right",
+    writingDirection: "rtl",
+    fontWeight: "700",
+  },
+  profileLoadError: {
+    color: "#a33c28",
   },
   onlineLine: {
     flexDirection: "row-reverse",

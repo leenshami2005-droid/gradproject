@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-export default function LocationPickerScreen({ onClose, handlePanHandlers, onConfirm }) {
+export default function LocationPickerScreen({
+  onClose, handlePanHandlers, onConfirm, title = "تحديد موقع الحيوان",
+}) {
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +41,7 @@ export default function LocationPickerScreen({ onClose, handlePanHandlers, onCon
       <View style={styles.dragArea} {...handlePanHandlers}>
         <View style={styles.handle} />
       </View>
-      <Text style={styles.title}>تحديد موقع الحيوان</Text>
+      <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>
         الخريطة غير متاحة على الويب. استخدم موقعك الحالي إذا كنت بجانب الحيوان.
       </Text>
