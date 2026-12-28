@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 26, gap: 14 },
   back: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   backText: { color: "#fff8ec", fontSize: 16, writingDirection: "rtl" },
-  title: { color: "#fff8ec", fontSize: 25, lineHeight: 35, fontFamily: "RifqBold", textAlign: "center", writingDirection: "rtl", marginBottom: 8 },
+  title: { color: "#fff8ec", fontSize: 25, lineHeight: 35, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl", marginBottom: 8 },
   row: { minHeight: 108, width: "100%", padding: 14, gap: 9, flexDirection: "row-reverse", alignItems: "center", borderRadius: 22, backgroundColor: "#dce9d9" },
   copy: { flex: 1, alignItems: "flex-end" },
   rowTitle: { color: "#50382e", fontSize: 17, lineHeight: 26, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },

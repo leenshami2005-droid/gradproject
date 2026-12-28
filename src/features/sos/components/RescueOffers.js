@@ -1,30 +1,39 @@
+import { Context as AuthContext } from "../../auth/context/AuthContext";
+import { confirmationOnly } from "../utils/reliability";
+import ReportFlag from "./ReportFlag";
+import useHelperStats from "../hooks/useHelperStats";
 import React, { useContext, useState } from "react";
 import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { SOSContext } from "../context/SOSContext";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
-import { assistanceTypes, canOffer, noteLimit, whatsappUrl } from "../utils/rescueOffers";
+import { assistanceTypes, canOffer, mayOfferVeterinaryHelp, noteLimit, whatsappUrl } from "../utils/rescueOffers";
 
 function Action({ label, onPress, disabled = false, secondary = false }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
       style={[styles.button, secondary && { backgroundColor: colors.sageTint }, disabled && styles.disabled]}>
-      <Text style={[styles.text, styles.bold, styles.center, !secondary && styles.white]}>{label}</Text>
+      <Text style={[styles.text, styles.bold, !secondary && styles.white]}>{label}</Text>
     </Pressable>
   );
 }
 
 function OfferCard({ offer, owner = false }) {
+  const showStats = !confirmationOnly(offer);
+  const reliability = useHelperStats(showStats ? offer.helperId : null);
   const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
   return (
     <View style={styles.card}>
       <Text style={[styles.text, styles.bold]}>{owner ? name : "عرض مساعدتك"}</Text>
-      <Text style={styles.text}>{assistanceTypes[offer.assistanceType]}</Text>
+      {showStats && <Text style={[styles.text, styles.muted]}>{reliability.label}</Text>}
+      <Text style={styles.text}>{offer.assistanceType === "veterinary" && offer.professionalRole === "veterinarian" ? "مساعدة بصفة طبيب بيطري" : assistanceTypes[offer.assistanceType]}</Text>
       {!!offer.message && <Text style={[styles.text, styles.muted]}>{offer.message}</Text>}
     </View>
   );
 }
 
 export default function RescueOffers({ details, uid, editing, setEditing }) {
+  const { state: { profile } } = useContext(AuthContext);
+  const veterinary = mayOfferVeterinaryHelp(profile);
   const { offerHelp, withdrawOffer } = useContext(SOSContext);
   const [type, setType] = useState("");
   const [note, setNote] = useState("");
@@ -47,11 +56,12 @@ export default function RescueOffers({ details, uid, editing, setEditing }) {
   }
 
   const own = offers[0];
+  const blocked = type === "veterinary" && !veterinary;
   const contact = own && whatsappUrl(report, own.assistanceType);
   const available = canOffer(report, uid);
 
   async function save() {
-    if (busy) return;
+    if (busy || (!own && blocked)) return;
     setBusy(true);
     setError("");
     try {
@@ -90,20 +100,22 @@ export default function RescueOffers({ details, uid, editing, setEditing }) {
       ) : (
         <>
           <Text style={[styles.text, styles.bold]}>كيف يمكنك المساعدة؟</Text>
-          {Object.entries(assistanceTypes).map(([key, label]) => (
+          {Object.entries(assistanceTypes).filter(([key]) => key !== "veterinary" || veterinary).map(([key, label]) => (
             <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: key === type }}
               disabled={busy} onPress={() => setType(key)}
               style={[styles.card, key === type && { backgroundColor: colors.sageTint, borderColor: colors.green }]}>
               <Text style={styles.text}>{key === type ? "◉" : "○"}  {label}</Text>
             </Pressable>
           ))}
+          {!veterinary && profile?.specialty === "veterinarian" && <Text style={[styles.text, styles.muted]}>تتاح المساعدة بصفة طبيب بيطري بعد توثيق الحساب.</Text>}
           <TextInput multiline maxLength={noteLimit} editable={!busy} value={note}
             onChangeText={setNote} placeholder="ملاحظة اختيارية (٢٠٠ حرف)" placeholderTextColor={colors.muted}
             style={[styles.input, styles.text, { minHeight: 72 }]} />
-          <Action label={busy ? "جارٍ الإرسال…" : "إرسال عرض المساعدة"} onPress={save} disabled={busy || !type} />
+          <Action label={busy ? "جارٍ الإرسال…" : "إرسال عرض المساعدة"} onPress={save} disabled={busy || !type || blocked} />
           <Action secondary label="عودة إلى التفاصيل" onPress={() => setEditing(false)} disabled={busy} />
         </>
       )}
+      {own?.helperId === uid && uid && <ReportFlag reportId={id} uid={uid} disabled={busy} />}
     </View>
   );
 }

@@ -61,7 +61,7 @@ export default function PersonalReportsList({ header, contentStyle }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[contentStyle ?? styles.content, styles.stack]}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={[styles.text, styles.center]}>{empty}</Text>}
+        ListEmptyComponent={<Text style={styles.text}>{empty}</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Pressable accessibilityRole="button" disabled={deleting === item.id}
@@ -76,7 +76,7 @@ export default function PersonalReportsList({ header, contentStyle }) {
             </Pressable>
             <Pressable accessibilityRole="button" disabled={!!deleting}
               style={[styles.tab, deleting && styles.disabled]} onPress={() => confirmDelete(item)}>
-              <Text style={[styles.text, styles.center, styles.error, styles.bold]}>
+              <Text style={[styles.text, styles.error, styles.bold]}>
                 {deleting === item.id ? "جارٍ الحذف…" : "حذف البلاغ"}
               </Text>
             </Pressable>

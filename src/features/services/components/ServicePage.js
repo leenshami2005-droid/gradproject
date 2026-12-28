@@ -1,3 +1,4 @@
+import { rtl } from "../../../shared/theme/direction";
 import React from "react";
 import {
   ScrollView,
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   backRow: {
-    direction: "rtl",
+    ...rtl,
     flexDirection: "row",
     marginBottom: 16,
   },
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 17,
     fontWeight: "700",
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
   },
   fieldLabel: {
@@ -230,6 +231,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   priorityText: {
+    textAlign: "right",
+    writingDirection: "rtl",
     fontSize: 12,
     color: "#453b35",
   },
@@ -246,7 +249,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 18,
     fontWeight: "800",
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
   },
   clinicCard: {

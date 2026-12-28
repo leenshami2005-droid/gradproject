@@ -7,10 +7,16 @@ export function observeProfile({ uid, registrationService, subscribe, readServer
   let draft = null;
   let waiting = true;
   let checkingServer = false;
+  let offlineTimer;
+
+  function settle() {
+    waiting = false;
+    clearTimeout(offlineTimer);
+  }
 
   function fail(error, operation = "onSnapshot") {
     if (!active) return;
-    waiting = false;
+    settle();
     onFailure(operation, error, draft);
   }
 
@@ -23,13 +29,20 @@ export function observeProfile({ uid, registrationService, subscribe, readServer
         checkingServer = true;
         readServer().then(
           result => { if (waiting) receive(result); },
-          error => { if (waiting) fail(error, "getDocFromServer"); },
+          error => {
+            if (!waiting) return;
+            if (error?.code !== "unavailable") return fail(error, "getDocFromServer");
+            // Give the existing listener time to reconnect without issuing another read.
+            offlineTimer = setTimeout(() => {
+              if (waiting) fail(error, "getDocFromServer");
+            }, 3000);
+          },
         );
       }
       return;
     }
 
-    waiting = false;
+    settle();
     const profile = snapshot.exists() ? snapshot.data() : null;
     if (profile && !completeProfile(profile, uid)) {
       fail(new Error("Incomplete or mismatched profile"));
@@ -50,6 +63,7 @@ export function observeProfile({ uid, registrationService, subscribe, readServer
 
   return () => {
     active = false;
+    settle();
     unsubscribe?.();
   };
 }

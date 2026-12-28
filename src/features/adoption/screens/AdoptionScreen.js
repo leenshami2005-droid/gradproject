@@ -76,7 +76,7 @@ export default function AdoptionScreen({ navigation, route }) {
             <Choices options={["الكل", ...species]} selected={type} onSelect={setType} />
             <Copy bold>العمر</Copy>
             <Choices options={ages} selected={age} onSelect={setAge} />
-            <Pressable onPress={reset}><Copy style={theme.center}>إعادة ضبط البحث والفلاتر</Copy></Pressable>
+            <Pressable onPress={reset}><Copy>إعادة ضبط البحث والفلاتر</Copy></Pressable>
           </View>
         ) : null}
         ListEmptyComponent={<FeedNotice feed={feed} retry={() => setRetry(retry + 1)}

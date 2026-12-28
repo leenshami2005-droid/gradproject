@@ -1,10 +1,8 @@
 import { petPayload } from "../utils/petPayload";
 import createDataContext from "../../../shared/context/createDataContext";
 import { db, auth } from "../../../config/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { getDocs, query, where } from "firebase/firestore";
-import { doc, updateDoc } from "firebase/firestore";
-import { deleteDoc } from "firebase/firestore";
+import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
+import { deletePetWithHealth } from "../services/healthService";
 const reducer = (state, action) => {
 switch (action.type) {
     case "add-pet":
@@ -73,7 +71,7 @@ const deletepet = (dispatch)=>async (petId)=>{
         if (!user){
             throw new Error("user not logged in")
         }
-        await deleteDoc(doc(db,"pets",petId))
+        await deletePetWithHealth(petId)
     dispatch({type: "delete-pet" , payload:petId})
     return true;
     }

@@ -41,7 +41,7 @@ export function Choices({ options, selected, onSelect }) {
       {options.map(option => (
         <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: option === selected }}
           onPress={() => onSelect(option)} style={[ui.choice, selected === option && ui.gold]}>
-          <Copy bold={selected === option} style={theme.center}>{option}</Copy>
+          <Copy bold={selected === option}>{option}</Copy>
         </Pressable>
       ))}
     </View>
@@ -87,11 +87,11 @@ export function FeedNotice({ feed, empty, retry }) {
   if (feed.error) {
     return (
       <Pressable onPress={retry} style={ui.card}>
-        <Copy style={[theme.error, theme.center]}>تعذر التحميل. اضغط لإعادة المحاولة</Copy>
+        <Copy style={theme.error}>تعذر التحميل. اضغط لإعادة المحاولة</Copy>
       </Pressable>
     );
   }
-  return <Copy style={[theme.muted, theme.center]}>{empty}</Copy>;
+  return <Copy style={theme.muted}>{empty}</Copy>;
 }
 
 export function errorText(error) {

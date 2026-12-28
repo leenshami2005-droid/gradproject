@@ -25,7 +25,7 @@ function ScreenHeader({ title, action, onBack, hideLogo }) {
           <Copy bold style={[styles.heading, styles.center]}>→</Copy>
         </Pressable>
       </View>
-      <Copy bold style={[styles.title, styles.center, styles.fill]}>{title}</Copy>
+      <Copy bold style={[styles.title, styles.fill]}>{title}</Copy>
       <View style={styles.headerSide}>
         {action ?? (!hideLogo && (
           <Image source={require("../../../shared/assets/rifqLogo.png")} style={styles.logo} resizeMode="contain" />

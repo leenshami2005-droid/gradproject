@@ -1,13 +1,30 @@
-import React from "react";
-import ServicePage from "../components/ServicePage";
-
-const service = {
-  title: "العيادات والصيدليات",
-  tipTitle: "رعاية قريبة",
-  tip: "اعثر على خدمات بيطرية لمساندة صحة حيوانك الأليف.",
-  kind: "clinics",
-};
+import { useContext, useEffect, useState } from "react";
+import { LocationContext } from "../../../shared/context/LocationContext";
+import FormInput from "../../../shared/components/FormInput";
+import VetPage from "../../veterinarian/components/VetPage";
+import ClinicCard from "../../appointments/components/ClinicCard";
+import { Strip, Chip, Feedback } from "../../appointments/components/Controls";
+import { useClock, useDirectory } from "../../appointments/services/useAppointments";
+import { filterClinics } from "../../appointments/utils/schedule";
 
 export default function ClinicsScreen({ navigation }) {
-  return <ServicePage navigation={navigation} service={service} />;
+  const { state: { userLocation }, getUserLocation } = useContext(LocationContext);
+  const [search, setSearch] = useState("");
+  const [service, select] = useState("");
+  const source = useDirectory();
+  const now = useClock();
+  useEffect(() => { if (!userLocation) getUserLocation(); }, [userLocation, getUserLocation]);
+  const services = new Set(source.rows.flatMap(c => c.services));
+  const rows = filterClinics(source.rows, search, service, userLocation);
+  return <VetPage title="العيادات البيطرية" onBack={navigation.goBack}>
+    <FormInput label="البحث" placeholder="اسم العيادة أو الطبيب" value={search} onChangeText={setSearch} />
+    <Strip>
+      {["", ...services].map(s => <Chip key={s} label={s || "كل الخدمات"}
+        selected={s === service} onPress={() => select(s)} />)}
+    </Strip>
+    <Feedback source={source} empty={!rows.length && (search || service
+      ? "لا توجد نتائج مطابقة. جرّب تغيير البحث أو الخدمة." : "لا توجد عيادات متاحة حالياً.")} />
+    {rows.map(c => <ClinicCard key={c.id} clinic={c} now={now}
+      open={() => navigation.navigate("ClinicDetails", { id: c.id })} />)}
+  </VetPage>;
 }

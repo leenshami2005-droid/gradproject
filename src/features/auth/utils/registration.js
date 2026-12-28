@@ -1,7 +1,6 @@
 export const professionalSpecialties = [
   { id: "veterinarian", label: "طبيب بيطري", subtitle: "يشترط وجود عيادة بيطرية", icon: "🩺" },
   { id: "rescuer", label: "منقذ حيوانات", subtitle: "للعاملين في إنقاذ الحيوانات", icon: "🐾" },
-  { id: "pet_shop", label: "صاحب متجر حيوانات", subtitle: "للمتاجر المتخصصة بمستلزمات الحيوانات", icon: "🛍️" },
 ];
 
 export function isProfessionalSpecialty(value) {
@@ -56,6 +55,7 @@ export function validCoordinates(latitude, longitude) {
 }
 
 export function specialtyLabel(specialty) {
+  if (specialty === "pet_shop") return "صاحب متجر حيوانات (حساب سابق)";
   return professionalSpecialties.find(item => item.id === specialty)?.label ?? "";
 }
 
@@ -68,7 +68,7 @@ export function profileFields(user, input, serverTimestamp) {
     email: user.email,
     accountType: registration.accountType,
     specialty: registration.specialty,
-    verificationStatus: registration.accountType === "personal" ? "not_required" : "pending",
+    verificationStatus: registration.accountType === "personal" ? "not_required" : "unverified",
     ...(registration.clinic ? { clinic: registration.clinic } : {}),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -78,12 +78,14 @@ export function profileFields(user, input, serverTimestamp) {
 export function completeProfile(profile, uid) {
   if (!uid || profile?.uid !== uid || !profile.email || !profile.createdAt || !profile.updatedAt) return false;
   try {
-    const normalized = normalizeRegistration(profile);
+    // Only existing persisted profiles can use the retired specialty.
+    const legacy = profile.accountType === "professional" && profile.specialty === "pet_shop";
+    const normalized = legacy ? { name: String(profile.name ?? "").trim() } : normalizeRegistration(profile);
     if (!normalized.name || normalized.name.length > 80) return false;
     if (normalized.accountType === "personal") {
       return profile.specialty === null && profile.verificationStatus === "not_required";
     }
-    return ["pending", "verified", "rejected"].includes(profile.verificationStatus);
+    return ["unverified", "pending", "verified", "rejected", "revoked"].includes(profile.verificationStatus);
   } catch {
     return false;
   }
@@ -98,4 +100,8 @@ export function registrationRoute(state) {
 
 export function isProfileForCurrentUser(profileUid, currentUid) {
   return Boolean(currentUid && profileUid === currentUid);
+}
+
+export function isVeterinarian(profile) {
+  return profile?.accountType === "professional" && profile.specialty === "veterinarian";
 }

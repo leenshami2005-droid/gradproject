@@ -1,3 +1,4 @@
+import { rtl } from "../../../shared/theme/direction";
 import React, { useContext, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   backRow: {
-    direction: "rtl",
+    ...rtl,
     flexDirection: "row",
     marginBottom: 16,
   },

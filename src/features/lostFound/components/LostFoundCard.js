@@ -57,21 +57,21 @@ export default function LostFoundCard({ report, index, onPress, personal = false
 
 const styles = StyleSheet.create({
   card: {
-    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: 12,
+    ...theme.photoRow, gap: 12,
     padding: 10, marginBottom: 12, borderWidth: 0,
   },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
   photo: { width: "31%", maxWidth: 136, aspectRatio: 1, borderRadius: 13,
     alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: "#f5eee6" },
-  body: { flex: 1, direction: "rtl", gap: 5 },
+  body: { flex: 1, ...theme.rtl, gap: 5 },
   heading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 4 },
   name: { fontSize: 18, lineHeight: 27, flexShrink: 1 },
   badge: { fontSize: 11, color: colors.green, backgroundColor: colors.sageTint, borderRadius: 10, paddingHorizontal: 7 },
   description: {
-    maxWidth: "100%",textAlign:"start",
+    maxWidth: "100%",
     fontSize: 14, lineHeight: 20, color: colors.muted,
   },
-  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 , justifyContent:"" },
+  meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 },
   area: { fontSize: 12, flexShrink: 1, color: colors.muted  , textAlign:"right"},
   dot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.line },
   date: { fontSize: 12, color: colors.muted },

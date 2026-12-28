@@ -2,10 +2,10 @@
 
 Personal accounts go directly to signup with a null specialty and no clinic.
 Professional accounts choose a specialty before signup. All start with
-`verificationStatus` set to `pending`.
+`verificationStatus` set to `unverified`.
 
 - `veterinarian` (طبيب بيطري) requires a clinic name and map location.
-- `rescuer` (منقذ حيوانات) and `pet_shop` (صاحب متجر حيوانات) omit clinic data.
+- `rescuer` (منقذ حيوانات) omits clinic data. Existing `pet_shop` profiles retain access. New registrations must choose a supported specialty.
 
 A saved draft with a retired specialty keeps the name and signed-in UID.
 The user chooses an eligible account type again before completing registration.
@@ -18,11 +18,11 @@ draft is saved locally and retried using the same signed-in UID.
 
 ## Firestore rules
 
-The combined `docs/firestore.rules` includes the `users/{uid}` block from
-`docs/registration-profile.rules`. Keep the two copies synchronized and avoid
-adding a second users block. Owners can read their profile, create it with the
-required initial status, and update their name and timestamp. Professional
-verification is reserved for trusted administrators.
+Publish only the [complete rules](firestore.rules). The registration excerpt
+in `registration-profile.rules` omits clinic management and other collections.
+Never append overlapping grants. Owners can read their own profile and change
+their name. Veterinarians can also edit clinic details. Follow the
+[verification rollout guide](verification.md) before switching clients.
 
 ## Recovery
 
@@ -36,4 +36,4 @@ administrator review and is never overwritten by registration.
 Run `node --test tests/*.test.mjs` for the local suite. For a device check, submit
 a registration, restart after a denied profile read, sign out, sign in again and
 retry once access is restored. Confirm one Auth UID, one matching profile, and a
-professional verification status of `pending`.
+professional verification status of `unverified`.

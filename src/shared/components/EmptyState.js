@@ -4,9 +4,9 @@ import { styles } from "../theme/rifqTheme";
 
 export default function EmptyState({ message, icon = "🐾" }) {
   return (
-    <BaseCard style={styles.empty}>
+    <BaseCard style={[styles.photoRow, styles.empty]}>
       <Copy style={styles.heading}>{icon}</Copy>
-      <Copy style={[styles.center, styles.muted]}>{message}</Copy>
+      <Copy style={[styles.fill, styles.muted]}>{message}</Copy>
     </BaseCard>
   );
 }

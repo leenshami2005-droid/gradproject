@@ -7,50 +7,27 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import { HomeHeader } from "../../../shared/components/HomeHeader";
 import Services from "../components/Services";
 
 
 
 const Homescreen = ({ navigation }) => {
-  const { state: { user, nameSaveFailed } } = useContext(AuthContext);
-  const name = user?.displayName?.trim();
+  const { state: { nameSaveFailed } } = useContext(AuthContext);
   return (
-    <SafeAreaView  style={styles.safearea}>
-       <View style={styles.headerRow}>
-          <View style={styles.avatarWrap}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safearea}>
+      <HomeHeader onAccount={() => navigation.navigate("account")} avatar={
             <Image
               source={{
                 uri: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80",
               }}
               style={styles.avatar}
             />
-          </View>
-
-          <View style={styles.headerIcons}>
-            <TouchableOpacity style={styles.iconButton}>
-              <Text style={styles.iconText}>🔔</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconButton}>
-              <Text style={styles.iconText}>⌕</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.appNameWrap}>
-            <Text style={styles.appName}>رفق</Text>
-            <View style={styles.appBadge}>
-              <Text style={styles.appBadgeText}>🐾</Text>
-            </View>
-          </View>
-        </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      } />
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
        
 
-        <Text style={styles.greeting} numberOfLines={2}>
-          {name ? `أهلاً بك، ${name}` : "أهلاً بك في رفق"}
-        </Text>
         {nameSaveFailed && (
           <Text style={styles.subtitle}>تم إنشاء حسابك، لكن تعذّر حفظ اسمك. يمكنك إضافته من صفحة الحساب.</Text>
         )}
@@ -85,85 +62,17 @@ flexDirection:"column",
 
     backgroundColor: "#f5f0e7",
   },
+  scroll: { flex: 1 },
   scrollContent: {
     width: "100%",
     flexDirection: "column",
     alignItems: "stretch",
     paddingHorizontal: 18,
     paddingTop: 18,
-    paddingBottom: 110,
+    // The tab bar owns the bottom inset. Scroll the last card above the paw.
+    paddingBottom: 76,
   },
-  headerRow: {
-    width: "100%",
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 20,
-    paddingHorizontal: 18,
-  },
-  avatarWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "#fff",
-    backgroundColor: "#e2d7c7",
-  },
-  avatar: {
-    width: "100%",
-    height: "100%",
-  },
-  headerIcons: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-  },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#efe8df",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconText: {
-    fontSize: 18,
-  },
-  appNameWrap: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 8,
-  },
-  appName: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: "#1c1a1a",
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  appBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#f8d58d",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  appBadgeText: {
-    fontSize: 18,
-  },
-  
-  
-  
- 
-  greeting: {
-    alignSelf:"flex-end",
-    fontSize: 30,
-    fontWeight: "800",
-    color: "#1e1a1a",
-    lineHeight: 38,
-    marginBottom: 6,
-  },
+  avatar: { width: "100%", height: "100%" },
   subtitle: {
     textAlign: "right",
     writingDirection: "rtl",

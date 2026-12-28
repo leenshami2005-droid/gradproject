@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { petImageUri } from "../utils/petPayload";
-import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import Badge from "../../../shared/components/Badge";
 import BaseCard from "../../../shared/components/BaseCard";
 import Copy from "../../../shared/components/Copy";
@@ -12,14 +12,14 @@ export default function PetCard({ pet, detailed = false  , onPress  }) {
   const [failedUri, setFailedUri] = useState(null);
 
   const card = (
-    <BaseCard style={[styles.row, styles.elevated, cardStyles.layout]}>
+    <BaseCard style={[styles.photoRow, styles.elevated, { gap: 10 }]}>
       <View style={styles.petImage}>
         {imageUri && imageUri !== failedUri ? (
           <Image source={{ uri: imageUri }} resizeMode="cover" style={styles.image}
             onError={() => setFailedUri(imageUri)} />
         ) : <Copy style={styles.title}>🐾</Copy>}
       </View>
-      <View style={styles.fill}>
+      <View style={[styles.fill, styles.rtl]}>
         <Copy bold style={styles.petName}>{pet.name}</Copy>
         <Copy>{detailed ? `النوع: ${pet.species}` : pet.species}</Copy>
         <Copy>{detailed ? `السلالة: ${pet.breed}` : pet.breed}</Copy>
@@ -38,12 +38,8 @@ export default function PetCard({ pet, detailed = false  , onPress  }) {
 }
 
 const cardStyles = StyleSheet.create({
-  layout: Platform.select({
-    web: { writingDirection: "ltr" },
-    default: { direction: "ltr" },
-  }),
   healthRow: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "flex-start",
   },
 });

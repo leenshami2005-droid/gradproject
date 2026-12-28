@@ -49,11 +49,12 @@ export function mapUrl(location, ios) {
 }
 
 /** @param {{toDate: () => Date} | undefined} timestamp */
-export function reportDate(timestamp) {
+export function reportDate(timestamp, { timeOnly = false } = {}) {
   const date = timestamp?.toDate?.();
   return date instanceof Date && Number.isFinite(date.getTime())
     ? date.toLocaleString("ar-JO", {
-        day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit",
+        ...(timeOnly ? {} : { day: "numeric", month: "long", year: "numeric" }),
+        hour: "numeric", minute: "2-digit",
       })
     : "وقت البلاغ غير متاح";
 }
@@ -63,4 +64,11 @@ export function reportAddress(address) {
   const place = typeof address === "string" ? address :
     [address?.city, address?.street || address?.name].filter(Boolean).join("، ");
   return place || "العنوان غير متاح";
+}
+
+// Personal users can coordinate veterinary help without claiming a professional role.
+export function mayOfferVeterinaryHelp(profile) {
+  return (profile?.accountType === "personal" && profile.verificationStatus === "not_required")
+    || (profile?.accountType === "professional" && profile.specialty === "veterinarian"
+      && profile.verificationStatus === "verified");
 }

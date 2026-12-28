@@ -1,11 +1,14 @@
+import LineIcon from "../../../shared/components/LineIcon";
+import { ltr } from "../../../shared/theme/direction";
+import { Context as AuthContext } from "../../auth/context/AuthContext";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 const serviceCards = [
   {
     id: 1,
-    title: "كائنات ضاله او خطره",
-    subtitle: "مستشفى قريبة",
+    title: "الإبلاغ عن حيوان خطر",
+    subtitle: "بلاغ للمنقذين",
     color: "#f3c3b4",
     icon: "💬",
     accent: "#f5d7d1",
@@ -22,8 +25,8 @@ const serviceCards = [
   },
   {
     id: 3,
-    title: "العيادات والصيدليات",
-    subtitle: "خدمات طارئة",
+    title: "العيادات البيطرية",
+    subtitle: "حجز موعد",
     color: "#cfe4d0",
     icon: "✚",
     accent: "#dfece0",
@@ -38,23 +41,36 @@ const serviceCards = [
     accent: "#e9d9cf",
     routeName: "LostFound",
   },
+  {
+    id: 5,
+    title: "متاجر الحيوانات",
+    subtitle: "المستلزمات والخدمات",
+    color: "#cfe4d0",
+    icon: "store",
+    accent: "#edf0e5",
+    routeName: "Stores",
+  },
 ];
 
-const Services = ({ navigation }) => (
+const Services = ({ navigation }) => {
+  const { state: { profile } } = React.useContext(AuthContext);
+  const cards = profile?.accountType === "personal" ? serviceCards :
+    serviceCards.filter(item => !["AnimalReport","Stores"].includes(item.routeName));
+  return (
   <View style={styles.container}>
     <View style={styles.sectionHeaderRow}>
       <Text style={styles.sectionTitle}>الخدمات الأساسية</Text>
     </View>
 
     <View style={styles.serviceGrid}>
-      {serviceCards.map((item) => (
+      {cards.map((item) => (
         <TouchableOpacity
           key={item.id}
           onPress={() => navigation.navigate(item.routeName)}
           style={[styles.serviceCard, { backgroundColor: item.color }]}
         >
           <View style={[styles.serviceIconWrap, { backgroundColor: item.accent }]}>
-            {item.icon === "lostFound" ? (
+            {item.icon === "store" ? <LineIcon name="store" size={25} /> : item.icon === "lostFound" ? (
               <View style={styles.lostFoundIcon}>
                 <View style={styles.listLines}>
                   <View style={styles.listLine} />
@@ -75,7 +91,8 @@ const Services = ({ navigation }) => (
       ))}
     </View>
   </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -85,6 +102,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: {
+    textAlign: "right",
     writingDirection: "rtl",
     fontSize: 23,
     fontWeight: "800",
@@ -98,6 +116,7 @@ const styles = StyleSheet.create({
     marginBottom: 26,
   },
   serviceCard: {
+    ...ltr,
     width: "48.5%",
     borderRadius: 22,
     padding: 16,
@@ -105,7 +124,7 @@ const styles = StyleSheet.create({
     minHeight: 132,
   },
   serviceIconWrap: {
-    alignSelf: "flex-end",
+    alignSelf: "flex-start",
     width: 42,
     height: 42,
     borderRadius: 14,
@@ -157,6 +176,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }],
   },
   serviceTitle: {
+    textAlign: "right",
     writingDirection: "rtl",
     fontSize: 17,
     fontWeight: "800",
@@ -165,6 +185,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   serviceSubtitle: {
+    textAlign: "right",
     writingDirection: "rtl",
     fontSize: 12,
     color: "#484241",

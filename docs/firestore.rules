@@ -3,6 +3,289 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    match /petStores/{id} {
+      function storeUrl(url, host) {
+        return url is string && url.size() <= 1024 && (url == '' ||
+          (url.matches('https?://' + host + '([/?#][^\\s\\\\<>"]*)?')
+            && !url.matches('.*%([^0-9a-fA-F].*|[0-9a-fA-F]([^0-9a-fA-F].*)?)?')));
+      }
+      function storeSocial(url, host) {
+        return storeUrl(url,host) && (url == '' ||
+          (url.matches('https?://' + host + '/[^/?#].*')
+            && !url.matches('(?i)https?://[^/]+/(l[.]php|away[.]php|flx/warn|redirect)([/?#].*)?')));
+      }
+      function storeData(d) {
+        return d.keys().hasOnly(['name','description','area','address','location','phone','whatsappNumber',
+            'hours','website','instagram','facebook','categories','imageUrl','imagePublicId','active',
+            'createdAt','updatedAt','creationAuditId','auditId'])
+          && bookingText(d.name,100) && bookingText(d.area,80) && bookingText(d.address,250)
+          && d.description is string && d.description.size() <= 500
+          && d.hours is string && d.hours.size() <= 150
+          && d.location is map && d.location.keys().hasOnly(['latitude','longitude'])
+          && d.location.latitude is number && d.location.latitude >= -90 && d.location.latitude <= 90
+          && d.location.longitude is number && d.location.longitude >= -180 && d.location.longitude <= 180
+          && d.active is bool && d.updatedAt == request.time && validAnimalImage(d)
+          && (d.phone == '' || d.phone.matches('[+][1-9][0-9]{7,14}'))
+          && (d.whatsappNumber == '' || bookingPhone(d.whatsappNumber))
+          && storeUrl(d.get('website',''),'([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?[.])+[a-zA-Z]{2,63}(:[1-9][0-9]{0,4})?')
+          && storeSocial(d.get('instagram',''),'(www[.]|m[.])?instagram[.]com')
+          && storeSocial(d.get('facebook',''),'((www|m|mobile|web|mbasic)[.])?(facebook[.]com|fb[.]com)')
+          && d.categories is list && d.categories.size() >= 1 && d.categories.size() <= 9
+          && d.categories.toSet().size() == d.categories.size()
+          && d.categories.hasOnly(['food','supplies','accessories','care','cats','dogs','birds','fish','other']);
+      }
+      function createStore(d) {
+        return d.createdAt == request.time && d.creationAuditId == d.auditId
+          && audited(d.auditId,id,'createStore') && storeData(d);
+      }
+      function editStore(a,d) {
+        return d.createdAt == a.createdAt && d.creationAuditId == a.creationAuditId
+          && audited(d.auditId,id,a.active == d.active ? 'editStore' : (d.active ? 'activateStore' : 'deactivateStore'))
+          && storeData(d);
+      }
+      allow read: if request.auth != null && (admin() || resource.data.active == true);
+      allow create: if admin() && createStore(request.resource.data);
+      allow update: if admin() && editStore(resource.data,request.resource.data);
+    }
+
+    // ADMINISTRATION. Membership is provisioned outside client rules.
+    function activeAdmin(uid) {
+      let path = /databases/$(database)/documents/administrators/$(uid);
+      return exists(path) && get(path).data.get('active', false) == true;
+    }
+    function admin() {
+      return request.auth != null && activeAdmin(request.auth.uid);
+    }
+    // Only the trusted offline publisher writes these snapshots.
+    match /impact/public { allow get: if request.auth != null; }
+    match /impact/admin { allow get: if admin(); }
+    match /impactMembers/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
+
+    match /administrators/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+    function unrestricted() {
+      let path = /databases/$(database)/documents/restrictions/$(request.auth.uid);
+      return !exists(path) || get(path).data.status == 'lifted' || get(path).data.expiresAt <= request.time;
+    }
+    function auditData(key) {
+      return getAfter(/databases/$(database)/documents/moderationAudit/$(key)).data;
+    }
+    function audited(key, target, action) {
+      let entry = auditData(key);
+      return admin() && entry.adminId == request.auth.uid && entry.targetId == target
+        && entry.action == action && entry.at == request.time
+        && !exists(/databases/$(database)/documents/moderationAudit/$(key));
+    }
+    match /moderationAudit/{key} {
+      // The target rule checks the action and fresh audit. Check the reverse
+      // link too, so a standalone entry or an unchanged target cannot qualify.
+      function linked(path) {
+        return getAfter(path).data.auditId == key
+          && (!exists(path) || get(path).data.get('auditId', null) != key);
+      }
+      function communitySubject(id, reporter) {
+        let evidence = /databases/$(database)/documents/communityEvidence/$(id)/items/$(reporter);
+        return exists(communityPostPath(id)) ? get(communityPostPath(id)).data.authorId
+          : exists(archivePath(id)) ? get(archivePath(id)).data.post.authorId
+          : exists(evidence) ? get(evidence).data.authorId : id;
+      }
+      function reviewed(d, parts) {
+        let id = parts[0];
+        let reporter = parts[1];
+        return parts.size() == 2 && id != '' && reporter != '' && (
+          d.kind == 'sos'
+            ? linked(/databases/$(database)/documents/sos/$(id)/flags/$(reporter))
+              && d.subjectId == get(/databases/$(database)/documents/sos/$(id)).data.ownerId
+            : d.kind == 'communityPosts'
+              && linked(/databases/$(database)/documents/communityPosts/$(id)/reports/$(reporter))
+              && d.subjectId == communitySubject(id, reporter));
+      }
+      function operation(d, id, action) {
+        return action in ['dismiss','resolve'] ? reviewed(d,id.split('/'))
+          : id.matches('[^/]+') && (
+            action in ['approve','reject','revoke','restore','disable','enable']
+              ? d.subjectId == id && linked(/databases/$(database)/documents/users/$(id))
+            : action in ['restrict','lift']
+              ? d.subjectId == id && linked(/databases/$(database)/documents/restrictions/$(id))
+            : action in ['createStore','editStore','activateStore','deactivateStore']
+              ? d.subjectId == id && linked(/databases/$(database)/documents/petStores/$(id))
+            : action in ['hideSOS','restoreSOS']
+              ? linked(/databases/$(database)/documents/sos/$(id))
+                && get(/databases/$(database)/documents/sos/$(id)).data.ownerId == d.subjectId
+            : action in ['hideDanger','restoreDanger','releaseDanger']
+              ? get(dangerPath(id)).data.ownerId == d.subjectId
+                && (action == 'releaseDanger' ? linked(jobPath(get(dangerPath(id)).data.assignmentId)) : linked(dangerPath(id)))
+            : action == 'hidePost' ? linked(archivePath(id)) && get(communityPostPath(id)).data.authorId == d.subjectId
+            : action == 'restorePost' && linked(/databases/$(database)/documents/postRestores/$(id))
+              && get(archivePath(id)).data.post.authorId == d.subjectId);
+      }
+      function validEntry(d) {
+        return d.adminId == request.auth.uid && d.at == request.time
+          && d.targetId is string && d.subjectId is string && bookingText(d.reason, 500)
+          && d.keys().hasOnly(['adminId','targetId','subjectId','action','reason','at','days','expiresAt','kind'])
+          && (d.action == 'restrict' || !d.keys().hasAny(['days','expiresAt']))
+          && (d.action in ['dismiss','resolve'] || !('kind' in d))
+          && operation(d,d.targetId,d.action);
+      }
+      allow read: if admin();
+      allow create: if admin() && validEntry(request.resource.data);
+    }
+    match /restrictions/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      function validRestriction(d) {
+        return d.keys().hasOnly(['uid','adminId','startedAt','expiresAt','days','reason','status','auditId'])
+          && uid != request.auth.uid && d.uid == uid && d.adminId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && !activeAdmin(uid)
+          && d.reason == auditData(d.auditId).reason && d.startedAt == request.time
+          && auditData(d.auditId).days == d.days && auditData(d.auditId).expiresAt == d.expiresAt
+          && d.status == 'active' && d.expiresAt is timestamp
+          && ((d.days == 0 && d.expiresAt == timestamp.date(9999, 12, 31))
+            || (d.days in [1,7,30] && d.expiresAt >= request.time + duration.value(d.days, 'd') - duration.value(2,'m')
+              && d.expiresAt <= request.time + duration.value(d.days, 'd') + duration.value(2,'m')))
+          && audited(d.auditId, uid, 'restrict');
+      }
+      allow create, update: if admin() && validRestriction(request.resource.data);
+      allow update: if admin() && request.auth.uid != uid && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','expiresAt','auditId'])
+        && request.resource.data.status == 'lifted' && request.resource.data.expiresAt == request.time
+        && audited(request.resource.data.auditId, uid, 'lift');
+    }
+
+    function vetDecision(before, after) {
+      return before == 'pending' ? (after == 'verified' ? 'approve' : 'reject')
+        : (before == 'verified' ? 'revoke' : 'restore');
+    }
+    function currentReview(a,d) {
+      return a.status == 'pending' ? d.reviewedVersion == a.updatedAt
+        : !d.diff(a).affectedKeys().hasAny(['reviewedVersion']);
+    }
+    function pendingEdit(uid, a, d, role, fields) {
+      let changed = d.diff(a).affectedKeys();
+      let profile = get(/databases/$(database)/documents/users/$(uid)).data;
+      return request.auth != null && request.auth.uid == uid && a.ownerId == uid
+        && a.specialty == role && a.status == 'pending' && a.rejectionReason == null
+        && profile.uid == uid && profile.accountType == 'professional'
+        && profile.specialty == role && profile.verificationStatus == 'pending'
+        && changed.hasOnly(fields.concat(['updatedAt'])) && changed.hasAny(fields)
+        && d.updatedAt == request.time && d.updatedAt > a.updatedAt;
+    }
+    function vetChange(before, after) {
+      return (before == 'pending' && after in ['verified','rejected'])
+        || (before == 'verified' && after == 'revoked')
+        || (before == 'revoked' && after == 'verified');
+    }
+    function vetUpdate(uid, a, d) {
+      let requestPath = /databases/$(database)/documents/verificationRequests/$(uid);
+      let old = a.verificationStatus;
+      let next = d.verificationStatus;
+      let changed = d.diff(a).affectedKeys();
+      return admin() && request.auth.uid != uid && a.uid == uid && a.specialty == 'veterinarian'
+        && a.accountType == 'professional' && d.updatedAt == request.time
+        && (!existsAfter(/databases/$(database)/documents/publicClinics/$(uid)) || eligibleClinic(d))
+        && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked ==
+          (next != 'verified' || d.get('clinicDisabled', false))
+        && ((changed.hasOnly(['clinicDisabled','auditId','updatedAt'])
+            && d.clinicDisabled is bool && d.clinicDisabled != a.get('clinicDisabled', false)
+            && audited(d.auditId, uid, d.clinicDisabled ? 'disable' : 'enable'))
+          || (changed.hasOnly(['verificationStatus','auditId','updatedAt']) && vetChange(old, next)
+            && audited(d.auditId, uid, vetDecision(old, next))
+            && ((!exists(requestPath) && old != 'pending') ||
+              (getAfter(requestPath).data.status == next && getAfter(requestPath).data.auditId == d.auditId))));
+    }
+    match /users/{uid} {
+      allow read: if admin();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasAny(['auditId'])
+        && vetUpdate(uid, resource.data, request.resource.data);
+    }
+    match /badgeBlocks/{uid} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['blocked']) && request.resource.data.blocked == true
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.specialty == 'rescuer'
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.verificationStatus == 'pending';
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['blocked'])
+        && request.resource.data.blocked == (getAfter(/databases/$(database)/documents/users/$(uid)).data.verificationStatus != 'verified'
+          || getAfter(/databases/$(database)/documents/users/$(uid)).data.get('clinicDisabled', false));
+    }
+    match /verificationRequests/{uid} {
+      allow read: if admin();
+      function review(a, d) {
+        let user = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+        return a.ownerId == uid && a.specialty == 'veterinarian' && uid != request.auth.uid
+          && d.diff(a).affectedKeys().hasOnly(['status','rejectionReason','auditId','updatedAt','reviewedVersion'])
+          && currentReview(a,d)
+          && d.updatedAt == request.time && vetChange(a.status, d.status)
+          && user.verificationStatus == d.status && user.auditId == d.auditId
+          && audited(d.auditId, uid, vetDecision(a.status, d.status))
+          && (d.status == 'verified' ? d.rejectionReason == null : d.rejectionReason == auditData(d.auditId).reason);
+      }
+      allow update: if admin() && review(resource.data, request.resource.data);
+    }
+    function reportReview(a,d,target,kind) {
+      return admin() && a.status == 'pending' && d.status in ['dismissed','resolved']
+        && d.diff(a).affectedKeys().hasOnly(['status','reviewedAt','auditId'])
+        && auditData(d.auditId).kind == kind && d.reviewedAt == request.time && audited(d.auditId,target,d.status == 'dismissed' ? 'dismiss' : 'resolve');
+    }
+    // Collection-group queries require explicit rules for these reserved names.
+    match /{parent=**}/reports/{reporter} { allow read: if admin(); }
+    match /{parent=**}/flags/{reporter} { allow read: if admin(); }
+    match /communityPosts/{post}/reports/{reporter} {
+      allow update: if reportReview(resource.data,request.resource.data,post + '/' + reporter,'communityPosts');
+    }
+    match /sos/{report}/flags/{reporter} {
+      allow update: if reportReview(resource.data,request.resource.data,report + '/' + reporter,'sos');
+    }
+
+    match /communityEvidence/{id}/items/{uid} {
+      function reported() {
+        let path = /databases/$(database)/documents/communityPosts/$(id)/reports/$(uid);
+        return !exists(path) && getAfter(path).data.reporterId == uid
+          && request.resource.data == get(communityPostPath(id)).data;
+      }
+      allow get: if admin();
+      allow create: if request.auth != null && uid == request.auth.uid && reported();
+    }
+    function archivePath(id) {
+      return /databases/$(database)/documents/hiddenCommunity/$(id);
+    }
+    match /hiddenCommunity/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.keys().hasOnly(['post','auditId'])
+        && request.resource.data.post == get(communityPostPath(id)).data
+        && !existsAfter(communityPostPath(id)) && audited(request.resource.data.auditId,id,'hidePost');
+      allow delete: if admin() && getAfter(communityPostPath(id)).data == resource.data.post
+        && audited(getAfter(/databases/$(database)/documents/postRestores/$(id)).data.auditId,id,'restorePost');
+    }
+    match /postRestores/{id} {
+      allow read: if admin();
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['auditId'])
+        && audited(request.resource.data.auditId,id,'restorePost')
+        && exists(archivePath(id)) && !existsAfter(archivePath(id));
+    }
+    match /communityPosts/{id} {
+      allow delete: if admin() && existsAfter(archivePath(id))
+        && getAfter(archivePath(id)).data.post == resource.data;
+      allow create: if admin() && exists(archivePath(id)) && !existsAfter(archivePath(id))
+        && request.resource.data == get(archivePath(id)).data.post;
+    }
+    match /sos/{id} {
+      allow get: if admin();
+      function moderate(a,d) {
+        return d.diff(a).affectedKeys().hasOnly(['status','priorStatus','auditId','hidden'])
+          && ((a.status in ['active','in_progress','resolved'] && !a.get('hidden',false)
+              && d.status == 'hidden' && d.hidden == true && d.priorStatus == a.status
+              && audited(d.auditId,id,'hideSOS'))
+            || (a.hidden == true && a.status in ['hidden','resolved']
+              && d.hidden == false && d.status == (a.status == 'resolved' ? 'resolved' : a.priorStatus)
+              && audited(d.auditId,id,'restoreSOS')));
+      }
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasAny(['auditId'])
+        && admin() && moderate(resource.data, request.resource.data);
+    }
+
     // ==================== USERS ====================
 
     match /users/{uid} {
@@ -35,6 +318,46 @@ service cloud.firestore {
           && data.clinic.location.longitude >= -180 && data.clinic.location.longitude <= 180;
       }
 
+      function validHours(c) {
+        let pattern = '([01][0-9]|2[0-3]):[0-5][0-9]';
+        return (c.openingTime == null && c.closingTime == null)
+          || (c.openingTime is string && c.closingTime is string
+            && c.openingTime.matches(pattern) && c.closingTime.matches(pattern)
+            && int(c.openingTime.replace(':', '')) < int(c.closingTime.replace(':', '')));
+      }
+
+      function serviceAt(items, i) {
+        return items.size() <= i || (items[i] is string && items[i].size() <= 60
+          && items[i].matches('(?s).*[^\\s].*'));
+      }
+
+      function validServices(items) {
+        return items is list && items.size() <= 12 && items.toSet().size() == items.size()
+          && serviceAt(items, 0) && serviceAt(items, 1) && serviceAt(items, 2)
+          && serviceAt(items, 3) && serviceAt(items, 4) && serviceAt(items, 5)
+          && serviceAt(items, 6) && serviceAt(items, 7) && serviceAt(items, 8)
+          && serviceAt(items, 9) && serviceAt(items, 10) && serviceAt(items, 11);
+      }
+
+      function managedClinic(data) {
+        let c = data.clinic;
+        return c is map && c.keys().hasOnly(['name', 'location', 'description', 'address',
+            'imageUrl', 'imagePublicId', 'workingDays', 'openingTime', 'closingTime',
+            'services', 'whatsappNumber'])
+          && c.name is string && c.name.size() <= 100 && c.name.matches('(?s).*[^\\s].*')
+          && (c.location is latlng || validCoordinateMap(data))
+          && c.description is string && c.description.size() <= 500
+          && c.address is string && c.address.size() <= 250
+          && validAnimalImage(c) && ((c.imageUrl == null) == (c.imagePublicId == null))
+          && c.workingDays is list && c.workingDays.size() <= 7
+          && c.workingDays.hasOnly(['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'])
+          && c.workingDays.toSet().size() == c.workingDays.size()
+          && validHours(c) && validServices(c.services)
+          && c.whatsappNumber is string && (c.whatsappNumber == ''
+            || (c.whatsappNumber.matches('[+][1-9][0-9]{7,14}')
+              && (!c.whatsappNumber.matches('[+]962.*') || c.whatsappNumber.matches('[+]9627[0-9]{8}'))));
+      }
+
       function validProfile(data) {
         return data.keys().hasAll([
             'uid', 'name', 'email', 'accountType', 'specialty',
@@ -55,10 +378,10 @@ service cloud.firestore {
               && data.verificationStatus == 'not_required'
               && !('clinic' in data))
             || (data.accountType == 'professional'
-              && data.verificationStatus == 'pending'
+              && data.verificationStatus == 'unverified'
               && (
                 (data.specialty == 'veterinarian' && validClinic(data))
-                || (data.specialty in ['rescuer', 'pet_shop'] && !('clinic' in data))
+                || (data.specialty == 'rescuer' && !('clinic' in data))
               ))
           );
       }
@@ -69,17 +392,80 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
+      // Validate only the mutable fields. The diff protects all other fields and
+      // avoids revalidating a large clinic on a name or verification change.
       allow update: if signedInOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.accountType == resource.data.accountType
-        && request.resource.data.specialty == resource.data.specialty
-        && request.resource.data.verificationStatus == resource.data.verificationStatus
-        && request.resource.data.createdAt == resource.data.createdAt
-        && validProfile(request.resource.data)
-        && request.resource.data.updatedAt == request.time;
+        && resource.data.uid == uid && resource.data.email == request.auth.token.email
+        && (resource.data.specialty != 'veterinarian' || clinicSynced(uid))
+        && request.resource.data.updatedAt == request.time
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
+            && validName(request.resource.data))
+          || (resource.data.accountType == 'professional' && resource.data.specialty == 'veterinarian'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clinic', 'updatedAt'])
+            && managedClinic(request.resource.data)));
+      allow update: if request.resource.data.verificationStatus != resource.data.verificationStatus
+        && verificationProfileChange(uid);
       allow delete: if false;
+    }
+
+    // Applicant writes only. Decisions use the audited admin grants above.
+    function verificationTransition(uid, before, after) {
+      return request.auth.uid == uid && before in ['unverified', 'rejected'] && after == 'pending';
+    }
+
+    function verificationProfileChange(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let path = /databases/$(database)/documents/verificationRequests/$(uid);
+      return request.auth != null && before.uid == uid && before.accountType == 'professional'
+        && before.specialty == 'veterinarian'
+        && after.diff(before).affectedKeys().hasOnly(['verificationStatus', 'updatedAt'])
+        && after.updatedAt == request.time
+        && verificationTransition(uid, before.verificationStatus, after.verificationStatus)
+        && (!exists(path) || get(path).data.status == before.verificationStatus)
+        && getAfter(path).data.status == after.verificationStatus;
+    }
+
+    match /verificationRequests/{uid} {
+      function validNumber(value) {
+        return value is string && value.size() <= 80
+          && value.matches('[\\p{L}\\p{M}\\p{N} ./_-]+')
+          && value.matches('.*[0-9٠-٩۰-۹].*')
+          && !value.matches(' .*|.* ');
+      }
+
+      function paired(beforeStatus, afterStatus) {
+        let path = /databases/$(database)/documents/users/$(uid);
+        let profile = get(path).data;
+        return profile.uid == uid && profile.accountType == 'professional'
+          && profile.specialty == 'veterinarian' && profile.verificationStatus == beforeStatus
+          && verificationTransition(uid, beforeStatus, afterStatus)
+          && getAfter(path).data.verificationStatus == afterStatus;
+      }
+
+      function submission() {
+        let d = request.resource.data;
+        return request.auth != null && request.auth.uid == uid
+          && d.keys().hasOnly(['ownerId', 'specialty', 'practiceLicenseNumber', 'clinicLicenseNumber',
+              'status', 'submittedAt', 'updatedAt', 'rejectionReason'])
+          && d.ownerId == uid && d.specialty == 'veterinarian'
+          && validNumber(d.practiceLicenseNumber) && validNumber(d.clinicLicenseNumber)
+          && d.status == 'pending' && d.rejectionReason == null
+          && d.submittedAt == request.time && d.updatedAt == request.time;
+      }
+
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create: if submission() && (paired('unverified', 'pending') || paired('rejected', 'pending'));
+      allow update: if pendingEdit(uid,resource.data,request.resource.data,'veterinarian',
+          ['practiceLicenseNumber','clinicLicenseNumber'])
+        && validNumber(request.resource.data.practiceLicenseNumber)
+        && validNumber(request.resource.data.clinicLicenseNumber);
+      allow update: if resource.data.ownerId == uid && resource.data.specialty == 'veterinarian'
+        && submission() && resource.data.status == 'rejected'
+          && (request.resource.data.practiceLicenseNumber != resource.data.get('practiceLicenseNumber', '')
+            || request.resource.data.clinicLicenseNumber != resource.data.get('clinicLicenseNumber', ''))
+          && paired('rejected', 'pending');
     }
 
     // ==================== CLOUDINARY ====================
@@ -101,24 +487,254 @@ service cloud.firestore {
         || validAnimalImage(after);
     }
 
+    // Keep the existing personal navigation available to the other registered roles.
+    function personalAccess() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.specialty != 'veterinarian';
+    }
+
+    // ==================== VETERINARY DIRECTORY ====================
+    function verifiedVet(p) {
+      return p.accountType == 'professional' && p.specialty == 'veterinarian'
+        && p.verificationStatus == 'verified';
+    }
+    function bookingPhone(n) {
+      return n is string && n.matches('[+][1-9][0-9]{7,14}')
+        && (!n.matches('[+]962.*') || n.matches('[+]9627[0-9]{8}'));
+    }
+    function bookingText(t, max) {
+      return t is string && t.size() <= max && t.matches('(?s).*[^\\s].*');
+    }
+    function clinicSynced(uid) {
+      let path = /databases/$(database)/documents/publicClinics/$(uid);
+      return !existsAfter(path) || getAfter(path).data.updatedAt == request.time;
+    }
+    function eligibleClinic(p) {
+      let c = p.clinic;
+      return verifiedVet(p) && !p.get('clinicDisabled',false) && bookingText(c.name, 100)
+        && (c.location is latlng || (c.location is map
+          && c.location.keys().hasOnly(['latitude', 'longitude'])
+          && c.location.latitude is number && c.location.latitude >= -90 && c.location.latitude <= 90
+          && c.location.longitude is number && c.location.longitude >= -180 && c.location.longitude <= 180))
+        && c.workingDays is list && c.workingDays.size() > 0
+        && c.services is list && c.services.size() > 0
+        && c.openingTime is string && c.closingTime is string
+        && c.openingTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
+        && c.closingTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
+        && int(c.openingTime.replace(':', '')) < int(c.closingTime.replace(':', ''))
+        && bookingPhone(c.whatsappNumber);
+    }
+    function matchesClinic(d, p) {
+      let c = p.clinic;
+      return d.veterinarianId == p.uid && d.veterinarianName == p.name
+        && d.clinicName == c.name && d.location == c.location
+        && d.address == c.get('address', '') && d.description == c.get('description', '')
+        && d.imageUrl == c.get('imageUrl', null) && d.services == c.services
+        && d.workingDays == c.workingDays && d.openingTime == c.openingTime
+        && d.closingTime == c.closingTime && d.whatsappNumber == c.whatsappNumber;
+    }
+    match /publicClinics/{uid} {
+      function publish(d) {
+        let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+        return p.uid == uid && eligibleClinic(p) && matchesClinic(d, p)
+          && d.keys().hasOnly(['veterinarianId', 'veterinarianName', 'clinicName', 'location', 'address',
+            'description', 'imageUrl', 'services', 'workingDays', 'openingTime', 'closingTime',
+            'whatsappNumber', 'updatedAt']) && d.updatedAt == request.time;
+      }
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && (request.auth.uid == uid || admin()) && publish(request.resource.data);
+      allow delete: if request.auth != null && (request.auth.uid == uid ||
+        (admin() && !eligibleClinic(getAfter(/databases/$(database)/documents/users/$(uid)).data)));
+    }
+
+    // ==================== VETERINARY BOOKINGS ====================
+    function bookableTime(d, c) {
+      // Asia/Amman UTC+03. Unix day zero was Thursday (index 5 in this list).
+      let local = d.appointmentDateTime + duration.value(3, 'h');
+      let day = int(local.toMillis() / 86400000);
+      let days = ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+      let opens = c.openingTime.split(':');
+      let closes = c.closingTime.split(':');
+      return d.appointmentDateTime > request.time && d.appointmentDateTime <= request.time + duration.value(30, 'd')
+        && d.dateKey is int && d.dateKey == local.year()*10000 + local.month()*100 + local.day()
+        && d.timeKey is int && d.timeKey >= 0 && d.timeKey < 1440 && d.timeKey % 30 == 0
+        && local.time() == duration.value(d.timeKey, 'm')
+        && d.slotId == string(d.dateKey) + '_' + string(d.timeKey)
+        && days[(day + 5) % 7] in c.workingDays
+        && d.timeKey >= int(opens[0])*60 + int(opens[1])
+        && d.timeKey + 30 <= int(closes[0])*60 + int(closes[1]);
+    }
+    function matchingPet(d) {
+      let pet = getAfter(/databases/$(database)/documents/pets/$(d.petId)).data;
+      let s = d.petSnapshot;
+      return pet.ownerId == request.auth.uid && pet.get('deletingHealth', false) == false
+        && s is map && s.keys().hasOnly(['name','species','imageUrl'])
+        && bookingText(s.name, 120) && s.name == pet.name
+        && bookingText(s.species, 120) && s.species == pet.species
+        && s.imageUrl == pet.get('imageUrl', null) && validAnimalImage(s);
+    }
+    function matchingCustomer(d) {
+      let p = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return p.accountType == 'personal' && d.ownerName == p.name && bookingPhone(d.whatsappNumber)
+        && d.notes is string && d.notes.size() <= 500
+        && (d.petId == null ? d.petSnapshot == null :
+          (d.petId is string && d.petId.matches('[^/]+') && matchingPet(d)));
+    }
+    function matchingPractice(d) {
+      let vet = getAfter(/databases/$(database)/documents/users/$(d.veterinarianId)).data;
+      let c = getAfter(/databases/$(database)/documents/publicClinics/$(d.veterinarianId)).data;
+      return eligibleClinic(vet) && matchesClinic(c, vet)
+        && d.veterinarianName == c.veterinarianName && d.clinicName == c.clinicName
+        && d.clinicImageUrl == c.imageUrl && d.clinicLocation == c.location && d.clinicPhone == c.whatsappNumber
+        && bookingText(d.visitReason, 120) && (d['service'] == 'أخرى'
+          || (d['service'] in c.services && d.visitReason == d['service']))
+        && bookableTime(d, c);
+    }
+    function slotPath(d) {
+      return /databases/$(database)/documents/clinicSlots/$(d.veterinarianId)/slots/$(d.slotId);
+    }
+    match /veterinaryAppointments/{id} {
+      function participant(d) {
+        return request.auth != null && (request.auth.uid == d.ownerId || request.auth.uid == d.veterinarianId);
+      }
+      function newBooking(d) {
+        return d.keys().hasOnly(['ownerId','ownerName','veterinarianId','veterinarianName',
+          'clinicName','clinicImageUrl','clinicPhone','clinicLocation','petId','petSnapshot',
+          'service','visitReason','whatsappNumber','notes','dateKey','timeKey','slotId',
+          'appointmentDateTime','status','createdAt','updatedAt'])
+          && d.ownerId == request.auth.uid && d.veterinarianId is string
+          && d.veterinarianId.matches('[^/]+') && d.ownerId != d.veterinarianId
+          && d.status == 'pending' && d.createdAt == request.time && d.updatedAt == request.time
+          && d.appointmentDateTime is timestamp && matchingCustomer(d) && matchingPractice(d)
+          && !exists(slotPath(d)) && getAfter(slotPath(d)).data.appointmentId == id;
+      }
+      function transition(a, d) {
+        let vet = request.auth.uid == a.veterinarianId;
+        let changes = d.diff(a).affectedKeys();
+        return d.updatedAt == request.time && get(slotPath(a)).data.appointmentId == id
+          && ((d.status == 'cancelled' && a.status in ['pending','accepted']
+              && (!vet || a.status == 'accepted') && d.cancelledBy == request.auth.uid
+              && d.cancelledAt == request.time && !existsAfter(slotPath(a))
+              && changes.hasOnly(['status','cancelledBy','cancelledAt','updatedAt']))
+            || (vet && a.status == 'pending' && d.status == 'rejected'
+              && d.rejectedAt == request.time && !existsAfter(slotPath(a))
+              && changes.hasOnly(['status','rejectedAt','updatedAt']))
+            || (vet && a.status == 'pending' && d.status == 'accepted'
+              && a.appointmentDateTime > request.time && d.acceptedAt == request.time
+              && verifiedVet(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+              && changes.hasOnly(['status','acceptedAt','updatedAt']))
+            || (vet && a.status == 'accepted' && d.status == 'completed'
+              && a.appointmentDateTime <= request.time && d.completedAt == request.time
+              && changes.hasOnly(['status','completedAt','updatedAt'])));
+      }
+      allow read: if participant(resource.data);
+      allow create: if request.auth != null && id.matches('[a-zA-Z0-9]{20}') && newBooking(request.resource.data);
+      allow update: if participant(resource.data) && transition(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /clinicSlots/{uid}/slots/{key} {
+      function reserve(s) {
+        let path = /databases/$(database)/documents/veterinaryAppointments/$(s.appointmentId);
+        let a = getAfter(path).data;
+        return s.keys().hasOnly(['appointmentId','dateKey','timeKey','createdAt'])
+          && s.appointmentId.matches('[a-zA-Z0-9]{20}') && s.createdAt == request.time
+          && !exists(path) && a.ownerId == request.auth.uid && a.status == 'pending'
+          && a.veterinarianId == uid && a.slotId == key && a.dateKey == s.dateKey && a.timeKey == s.timeKey;
+      }
+      function release(id) {
+        let path = /databases/$(database)/documents/veterinaryAppointments/$(id);
+        let a = get(path).data;
+        return a.veterinarianId == uid && a.slotId == key && request.auth.uid in [a.ownerId,uid]
+          && a.status in ['pending','accepted'] && getAfter(path).data.status in ['rejected','cancelled'];
+      }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && reserve(request.resource.data);
+      allow delete: if request.auth != null && release(resource.data.appointmentId);
+      allow update: if false;
+    }
+
     // ==================== MY PETS ====================
 
     match /pets/{petId} {
-      allow create: if request.auth != null
+      allow create: if personalAccess()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.get('image', null) == null
         && validAnimalImage(request.resource.data);
 
-      allow read, delete: if request.auth != null
+      allow read, delete: if personalAccess()
         && resource.data.ownerId == request.auth.uid;
 
-      allow update: if request.auth != null
+      allow update: if personalAccess()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == request.auth.uid
         && (request.resource.data.get('image', null)
           == resource.data.get('image', null)
           || request.resource.data.get('image', null) == null)
         && validAnimalImageEdit(resource.data, request.resource.data);
+
+      function healthOwner() {
+        return personalAccess()
+          && get(/databases/$(database)/documents/pets/$(petId)).data.ownerId == request.auth.uid;
+      }
+
+      function validHealthWrite(d, fields) {
+        let parent = getAfter(/databases/$(database)/documents/pets/$(petId)).data;
+        return healthOwner() && parent.ownerId == request.auth.uid
+          && parent.get('deletingHealth', false) == false
+          && d.keys().hasOnly(fields.concat(['clinicName', 'notes', 'createdAt', 'updatedAt', 'ownerId']))
+          && d.ownerId == request.auth.uid
+          && d.clinicName is string && d.notes is string
+          && d.createdAt is timestamp && d.updatedAt == request.time
+          && (request.method == 'create' ? d.createdAt == request.time
+            : (resource.data.ownerId == request.auth.uid && d.createdAt == resource.data.createdAt));
+      }
+
+      function nonEmpty(value) {
+        return value is string && value.matches('(?s).*[^\\s].*');
+      }
+
+      function reminder(next, state) {
+        return (next == null && state == null)
+          || (next is timestamp && state in ['pending', 'completed']);
+      }
+
+      match /vaccinations/{id} {
+        function validVaccine(d) {
+          return validHealthWrite(d, ['vaccineName', 'vaccinationDate', 'nextVaccinationDate', 'reminderStatus'])
+            && nonEmpty(d.vaccineName) && d.vaccinationDate is timestamp
+            && reminder(d.nextVaccinationDate, d.reminderStatus)
+            && (d.nextVaccinationDate == null || d.nextVaccinationDate > d.vaccinationDate);
+        }
+        allow read, delete: if healthOwner() && resource.data.ownerId == request.auth.uid;
+        allow create, update: if validVaccine(request.resource.data);
+      }
+
+      match /medicalRecords/{id} {
+        function validMedical(d) {
+          return validHealthWrite(d, ['conditionName', 'diagnosisDate', 'status', 'symptoms',
+              'treatment', 'nextFollowUpDate', 'reminderStatus'])
+            && nonEmpty(d.conditionName) && d.diagnosisDate is timestamp
+            && d.status in ['under_treatment', 'recovered', 'chronic']
+            && d.symptoms is string && d.treatment is string
+            && reminder(d.nextFollowUpDate, d.reminderStatus)
+            && (d.nextFollowUpDate == null || d.nextFollowUpDate >= d.diagnosisDate);
+        }
+        allow read, delete: if healthOwner() && resource.data.ownerId == request.auth.uid;
+        allow create, update: if validMedical(request.resource.data);
+      }
+
+      match /appointments/{id} {
+        function validAppointment(d) {
+          return validHealthWrite(d, ['title', 'appointmentDate', 'appointmentTime', 'type', 'status'])
+            && nonEmpty(d.title) && d.appointmentDate is timestamp
+            && (d.appointmentTime == null || (d.appointmentTime is string
+              && d.appointmentTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')))
+            && d.type == 'manual' && d.status in ['upcoming', 'completed'];
+        }
+        allow read, delete: if healthOwner() && resource.data.ownerId == request.auth.uid;
+        allow create, update: if validAppointment(request.resource.data);
+      }
     }
 
     // ==================== SOS ====================
@@ -128,17 +744,36 @@ service cloud.firestore {
         return request.auth != null;
       }
 
+      function addressPart(value) {
+        return value == null || (value is string && value.size() <= 500);
+      }
+      function sosLocation(loc, address) {
+        return loc is map && loc.keys().hasOnly(['latitude','longitude'])
+          && loc.latitude is number && loc.latitude >= -90 && loc.latitude <= 90
+          && loc.longitude is number && loc.longitude >= -180 && loc.longitude <= 180
+          && (address == null || (address is map && address.keys().hasOnly(['city','street','name'])
+            && addressPart(address.get('city',null)) && addressPart(address.get('street',null))
+            && addressPart(address.get('name',null))));
+      }
+
+      function validResolution(changed, after) {
+        return changed.hasOnly(['status','resolvedAt','outcome'])
+          && after.get('outcome','other') in ['rescued','resolved','unnecessary','other'];
+      }
       function validTransition() {
         let before = resource.data;
         let after = request.resource.data;
         let changed = after.diff(before).affectedKeys();
 
-        return (before.status == 'active'
+        return (before.status == 'hidden' && before.priorStatus in ['active','in_progress']
+            && after.status == 'resolved' && validResolution(changed, after) && after.resolvedAt == request.time)
+          || (before.status == 'hidden' && after.status == 'deleted' && changed.hasOnly(['status','deletedAt']) && after.deletedAt == request.time)
+          || (before.status == 'active'
             && after.status == 'in_progress'
             && changed.hasOnly(['status']))
           || (before.status in ['active', 'in_progress']
             && after.status == 'resolved'
-            && changed.hasOnly(['status', 'resolvedAt'])
+            && validResolution(changed, after)
             && after.resolvedAt == request.time)
           || (before.status in ['active', 'in_progress', 'resolved']
             && after.status == 'deleted'
@@ -147,25 +782,25 @@ service cloud.firestore {
       }
 
       allow get: if authenticated()
-        && resource.data.status in ['active', 'in_progress', 'resolved'];
+        && ((resource.data.status in ['active', 'in_progress', 'resolved'] && !resource.data.get('hidden',false))
+          || (resource.data.ownerId == request.auth.uid && resource.data.status in ['hidden','resolved']));
 
       allow list: if authenticated() && (
         resource.data.status in ['active', 'in_progress']
         || (resource.data.ownerId == request.auth.uid
-          && resource.data.status in ['active', 'in_progress', 'resolved'])
+          && resource.data.status in ['active', 'in_progress', 'resolved','hidden'])
       );
 
-      allow create: if authenticated()
+      allow create: if personalAccess() && unrestricted()
         && request.resource.data.ownerId == request.auth.uid
         && validAnimalImage(request.resource.data)
         && request.resource.data.status == 'active'
         && request.resource.data.createdAt == request.time
-        && !('resolvedAt' in request.resource.data)
-        && !('deletedAt' in request.resource.data)
+        && request.resource.data.keys().hasOnly(['ownerId','status','createdAt','caseType','description',
+          'location','address','whatsappNumber','imageUrl','imagePublicId'])
         && request.resource.data.caseType in ['accident', 'injured', 'sick']
-        && request.resource.data.description is string
-        && request.resource.data.description.size() > 0
-        && request.resource.data.location is map
+        && bookingText(request.resource.data.description, 1000)
+        && sosLocation(request.resource.data.location, request.resource.data.get('address',null))
         && request.resource.data.whatsappNumber is string
         && request.resource.data.whatsappNumber.matches('[+][1-9][0-9]{7,14}');
 
@@ -193,7 +828,7 @@ service cloud.firestore {
 
       function visibleReport() {
         return get(reportPath()).data.status
-          in ['active', 'in_progress', 'resolved'];
+          in ['active', 'in_progress', 'resolved','hidden'];
       }
 
       function isOwner() {
@@ -208,14 +843,27 @@ service cloud.firestore {
           && data.status in ['active', 'in_progress'];
       }
 
+      function offerRole(data) {
+        let profile = get(/databases/$(database)/documents/users/$(helperId)).data;
+        let veterinary = data.assistanceType == 'veterinary';
+        return profile.uid == helperId && (profile.specialty == 'veterinarian'
+          ? data.professionalRole == 'veterinarian' && !('personalCoordination' in data)
+            && !('ratingEligible' in data)
+            && (!veterinary || (profile.accountType == 'professional' && profile.verificationStatus == 'verified'))
+          : !('professionalRole' in data) && data.get('ratingEligible',true) == true
+            && (veterinary ? profile.accountType == 'personal' && profile.verificationStatus == 'not_required'
+              && data.get('personalCoordination',true) == true : !('personalCoordination' in data)));
+      }
+
       function validOffer(data) {
         return data.keys().hasAll([
             'helperId', 'assistanceType', 'message', 'createdAt'
           ])
           && data.keys().hasOnly([
-            'helperId', 'helperName', 'assistanceType', 'message', 'createdAt'
+            'helperId', 'helperName', 'assistanceType', 'message', 'createdAt', 'professionalRole', 'personalCoordination', 'ratingEligible'
           ])
           && data.helperId == helperId
+          && offerRole(data)
           && data.assistanceType in [
             'transport', 'rescue', 'veterinary', 'supplies', 'shelter', 'other'
           ]
@@ -232,7 +880,7 @@ service cloud.firestore {
 
       allow list: if isOwner() && visibleReport();
 
-      allow create: if isHelper()
+      allow create: if isHelper() && unrestricted()
         && openReport(get(reportPath()).data)
         && openReport(getAfter(reportPath()).data)
         && validOffer(request.resource.data);
@@ -241,8 +889,109 @@ service cloud.firestore {
 
       allow delete: if isHelper()
         && resource.data.helperId == request.auth.uid
-        && openReport(get(reportPath()).data)
-        && openReport(getAfter(reportPath()).data);
+        && (openReport(get(reportPath()).data) || (get(reportPath()).data.status == 'hidden'
+          && get(reportPath()).data.priorStatus in ['active','in_progress']))
+        && getAfter(reportPath()).data.status in ['active','in_progress','hidden'];
+    }
+
+    // ==================== HELPER RELIABILITY ====================
+    function hasOffer(reportId, helperId) {
+      return get(/databases/$(database)/documents/sos/$(reportId)/offers/$(helperId)).data.helperId == helperId;
+    }
+
+    // A private one-to-one link binds an opaque receipt to the single open -> resolved transition.
+    match /sos/{reportId}/closure/receipt {
+      function closingReport(key) {
+        let path = /databases/$(database)/documents/sos/$(reportId);
+        let before = get(path).data;
+        return before.ownerId == request.auth.uid
+          && (before.status in ['active', 'in_progress'] || (before.status == 'hidden' && before.priorStatus in ['active','in_progress']))
+          && getAfter(path).data.status == 'resolved'
+          && getAfter(/databases/$(database)/documents/sosClosures/$(key)).data.reportId == reportId;
+      }
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['key'])
+        && request.resource.data.key.matches('[a-zA-Z0-9]{20}')
+        && closingReport(request.resource.data.key);
+      allow read, update, delete: if false;
+    }
+
+    match /sosClosures/{key} {
+      function linked(reportId) {
+        return reportId is string && reportId.matches('[^/]+')
+          && getAfter(/databases/$(database)/documents/sos/$(reportId)/closure/receipt).data.key == key;
+      }
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['ownerId', 'reportId'])
+        && request.resource.data.ownerId == request.auth.uid
+        && linked(request.resource.data.reportId);
+      allow read, update, delete: if false;
+
+      match /comments/{helperId} {
+        function newResult() {
+          let result = /databases/$(database)/documents/helperStats/$(helperId)/results/$(key);
+          return !exists(result) && existsAfter(result);
+        }
+        allow create: if request.auth != null && newResult()
+          && request.resource.data.keys().hasOnly(['comment'])
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 500;
+        allow read, update, delete: if false;
+      }
+    }
+
+    // One immutable confirmation per helper and closure. Aggregations can read
+    // only this numeric projection. Never put identities, notes or report IDs in it.
+    match /helperStats/{helperId}/results/{key} {
+      function eligible() {
+        let source = /databases/$(database)/documents/sosClosures/$(key);
+        let closure = getAfter(source).data;
+        let offer = get(/databases/$(database)/documents/sos/$(closure.reportId)/offers/$(helperId)).data;
+        return !exists(source) && closure.ownerId == request.auth.uid && offer.helperId == helperId
+          // Only immutable, role-checked new offers carry ratingEligible.
+          // Legacy offers need a profile lookup for feedback, never for confirmation.
+          && (offer.get('ratingEligible',false) == true
+            && (offer.assistanceType != 'veterinary' || offer.get('personalCoordination',false) == true)
+            || (request.resource.data.stars == null
+              && !existsAfter(/databases/$(database)/documents/sosClosures/$(key)/comments/$(helperId)))
+            || (!('professionalRole' in offer)
+              && (offer.assistanceType != 'veterinary' || offer.get('personalCoordination',false) == true)
+              && get(/databases/$(database)/documents/users/$(helperId)).data.specialty in [null,'rescuer']));
+      }
+      function validResult(d) {
+        return d.keys().hasOnly(['stars', 'rated'])
+          && d.rated is int && ((d.stars == null && d.rated == 0)
+            || (d.stars is int && d.stars >= 1 && d.stars <= 5 && d.rated == 1));
+      }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid != helperId
+        && validResult(request.resource.data) && eligible();
+      allow update, delete: if false;
+    }
+
+    // Any previously server-maintained totals are a frozen baseline.
+    match /helperStats/{helperId} {
+      allow get: if request.auth != null;
+      allow list, write: if false;
+    }
+
+    match /sos/{reportId}/flags/{helperId} {
+      function offered() {
+        let report = get(/databases/$(database)/documents/sos/$(reportId)).data;
+        return report.ownerId != helperId && report.status in ['active', 'in_progress', 'resolved']
+          && hasOffer(reportId, helperId);
+      }
+      function validFlag(d) {
+        return d.keys().hasOnly(['reason', 'explanation', 'status', 'createdAt'])
+          && d.reason in ['false_report', 'incorrect_location', 'misleading_information', 'abuse', 'other']
+          && d.explanation is string && d.explanation.size() <= 500
+          && d.status == 'pending' && d.createdAt == request.time;
+      }
+      allow get: if request.auth != null && request.auth.uid == helperId && offered();
+      allow create: if request.auth != null && request.auth.uid == helperId && unrestricted() && offered()
+        && existsAfter(/databases/$(database)/documents/sos/$(reportId)/offers/$(helperId))
+        && validFlag(request.resource.data);
+      allow list, update, delete: if false;
     }
 
     // ==================== LOST & FOUND ====================
@@ -290,16 +1039,17 @@ service cloud.firestore {
         let data = request.resource.data;
 
         return data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'closedAt'])
+          .hasOnly(['status', 'closedAt', 'outcome'])
+          && data.get('outcome','other') in ['reunited','unmatched','other']
           && data.status == 'closed'
           && data.closedAt == request.time;
       }
 
-      allow get, list: if request.auth != null
+      allow get, list: if personalAccess()
         && (resource.data.status == 'active'
           || resource.data.ownerId == request.auth.uid);
 
-      allow create: if request.auth != null
+      allow create: if personalAccess() && unrestricted()
         && request.resource.data.keys().hasOnly([
           'kind', 'name', 'type', 'description', 'area', 'eventDate', 'phone',
           'ownerId', 'status', 'createdAt', 'imageUrl', 'imagePublicId'
@@ -310,7 +1060,7 @@ service cloud.firestore {
         && validAnimalImage(request.resource.data)
         && validFields(request.resource.data);
 
-      allow update: if owner()
+      allow update: if personalAccess() && owner()
         && resource.data.status == 'active'
         && (edit() || close());
 
@@ -395,11 +1145,11 @@ service cloud.firestore {
               ))));
       }
 
-      allow read: if request.auth != null
+      allow read: if personalAccess()
         && (resource.data.status == 'available'
           || resource.data.ownerId == request.auth.uid);
 
-      allow create: if request.auth != null
+      allow create: if personalAccess() && unrestricted()
         && listingId.matches('[a-zA-Z0-9]{20}')
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time
@@ -409,7 +1159,7 @@ service cloud.firestore {
         && validAnimalImage(request.resource.data)
         && validListing(request.resource.data);
 
-      allow update: if request.auth != null
+      allow update: if personalAccess()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.updatedAt == request.time
         && validListing(request.resource.data)
@@ -431,12 +1181,12 @@ service cloud.firestore {
             && application.createdAt == request.time;
         }
 
-        allow get: if request.auth != null
+        allow get: if personalAccess()
           && get(
             /databases/$(database)/documents/adoptionListings/$(listingId)
           ).data.ownerId == request.auth.uid;
 
-        allow create, update: if request.auth != null
+        allow create, update: if personalAccess()
           && request.resource.data.keys().hasOnly(['submittedAt'])
           && request.resource.data.submittedAt == request.time
           && submitted();
@@ -517,24 +1267,422 @@ service cloud.firestore {
               && reservationChanged(old.listingId, false)))));
       }
 
-      allow get: if request.auth != null
+      allow get: if personalAccess()
         && (resource == null || participant());
 
-      allow list: if request.auth != null
+      allow list: if personalAccess()
         && participant();
 
-      allow create: if request.auth != null
+      allow create: if personalAccess() && unrestricted()
         && validSubmission(request.resource.data);
 
-      allow update: if request.auth != null && (
+      allow update: if personalAccess() && (
         validDecision(resource.data, request.resource.data)
-        || (resource.data.status in ['cancelled','rejected']
+        || (unrestricted() && resource.data.status in ['cancelled','rejected']
           && resource.data.applicantId == request.auth.uid
           && resource.data.listingId == request.resource.data.listingId
           && resource.data.ownerId == request.resource.data.ownerId
           && validSubmission(request.resource.data)));
 
       allow delete: if false;
+    }
+
+    // ==================== COMMUNITY ====================
+
+    function communityPostPath(postId) {
+      return /databases/$(database)/documents/communityPosts/$(postId);
+    }
+
+    function communityUserPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function communitySignedIn() {
+      return request.auth != null;
+    }
+
+    function validCommunityAuthor(data) {
+      let profilePath = communityUserPath(request.auth.uid);
+      return data.authorId == request.auth.uid
+        && exists(profilePath)
+        && get(profilePath).data.uid == request.auth.uid
+        && data.authorName == get(profilePath).data.name
+        && data.get('authorVerified', false) == (get(profilePath).data.accountType == 'professional'
+          && get(profilePath).data.verificationStatus == 'verified' && !get(profilePath).data.get('clinicDisabled', false));
+    }
+
+    function validCommunityPhoto(photo) {
+      return photo == null
+        || (photo is string && photo == request.auth.token.get('picture', null) && photo.size() <= 2048
+          && photo.matches('https://[^ ]+'));
+    }
+
+    function validCommunityImage(image) {
+      return image is map
+        && image.keys().hasOnly(['imageUrl', 'imagePublicId'])
+        && image.keys().hasAll(['imageUrl', 'imagePublicId'])
+        && image.imageUrl is string && image.imageUrl.size() <= 2048
+        && image.imageUrl.matches(
+          'https://res[.]cloudinary[.]com/cavu5idb/image/upload/(v[0-9]+/)?([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+[.](jpg|jpeg|png|webp)'
+        )
+        && image.imagePublicId is string && image.imagePublicId.size() <= 255
+        && image.imagePublicId.matches('[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*');
+    }
+
+    function validCommunityImages(images) {
+      return images is list
+        && images.size() <= 5
+        && (images.size() < 1 || validCommunityImage(images[0]))
+        && (images.size() < 2 || validCommunityImage(images[1]))
+        && (images.size() < 3 || validCommunityImage(images[2]))
+        && (images.size() < 4 || validCommunityImage(images[3]))
+        && (images.size() < 5 || validCommunityImage(images[4]));
+    }
+
+    function validCommunityPost(data) {
+      return data.keys().hasOnly([
+          'authorVerified', 'authorId', 'authorName', 'authorPhotoUrl', 'text',
+          'images', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'authorId', 'authorName', 'authorPhotoUrl', 'text',
+          'images', 'createdAt', 'updatedAt'
+        ])
+        && validCommunityAuthor(data)
+        && data.authorName is string && data.authorName.size() > 0
+        && data.authorName.size() <= 80
+        && validCommunityPhoto(data.authorPhotoUrl)
+        && data.text is string && data.text.size() <= 2000
+        && (data.text.size() == 0 || data.text.matches('(?s).*[^\\s].*'))
+        && validCommunityImages(data.images)
+        && (data.text.size() > 0 || data.images.size() > 0);
+    }
+
+    function validCommunityContact(data) {
+      return data.keys().hasOnly([
+          'uid', 'whatsappNumber', 'allowWhatsApp', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'whatsappNumber', 'allowWhatsApp', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && (data.whatsappNumber == null
+          || bookingPhone(data.whatsappNumber))
+        && data.allowWhatsApp is bool
+        && (!data.allowWhatsApp || data.whatsappNumber is string)
+        && data.updatedAt == request.time;
+    }
+
+    function validPublicCommunityContact(data, uid) {
+      return data.keys().hasOnly([
+          'uid', 'whatsappNumber', 'allowWhatsApp', 'updatedAt'
+        ])
+        && data.uid == uid
+        && data.allowWhatsApp == true
+        && bookingPhone(data.whatsappNumber);
+    }
+
+    // Remember only the deleted ID. Never expose orphaned subcollections by reusing it.
+    match /communityDeleted/{postId} {
+      allow create: if communitySignedIn()
+        && get(communityPostPath(postId)).data.authorId == request.auth.uid
+        && !existsAfter(communityPostPath(postId))
+        && request.resource.data.keys().hasOnly(['deletedAt'])
+        && request.resource.data.deletedAt == request.time;
+    }
+
+    match /communityPosts/{postId} {
+      allow get, list: if communitySignedIn();
+
+      allow create: if communitySignedIn() && unrestricted()
+        && !exists(archivePath(postId)) && !exists(/databases/$(database)/documents/communityDeleted/$(postId))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && validCommunityPost(request.resource.data);
+
+      allow update: if communitySignedIn() && unrestricted()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && validCommunityPost(request.resource.data);
+
+      allow delete: if communitySignedIn()
+        && resource.data.authorId == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/communityDeleted/$(postId));
+
+      match /likes/{userId} {
+        allow get, list: if communitySignedIn()
+          && exists(communityPostPath(postId));
+
+        allow create: if communitySignedIn() && unrestricted()
+          && exists(communityPostPath(postId))
+          && userId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['userId', 'createdAt'])
+          && request.resource.data.keys().hasAll(['userId', 'createdAt'])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if communitySignedIn()
+          && exists(communityPostPath(postId))
+          && userId == request.auth.uid
+          && resource.data.userId == request.auth.uid;
+      }
+
+      match /comments/{commentId} {
+        allow get, list: if communitySignedIn()
+          && exists(communityPostPath(postId));
+
+        allow create: if communitySignedIn() && unrestricted()
+          && exists(communityPostPath(postId))
+          && request.resource.data.keys().hasOnly([
+            'authorVerified', 'authorId', 'authorName', 'text', 'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'authorId', 'authorName', 'text', 'createdAt'
+          ])
+          && validCommunityAuthor(request.resource.data)
+          && request.resource.data.authorName.size() <= 80
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.text.matches('(?s).*[^\\s].*')
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if communitySignedIn() && unrestricted()
+          && exists(communityPostPath(postId))
+          && resource.data.authorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && bookingText(request.resource.data.text, 500);
+
+        allow delete: if communitySignedIn()
+          && exists(communityPostPath(postId))
+          && resource.data.authorId == request.auth.uid;
+      }
+
+      match /reports/{reporterId} {
+        allow get: if communitySignedIn()
+          && exists(communityPostPath(postId))
+          && reporterId == request.auth.uid;
+        allow list: if false;
+
+        allow create: if communitySignedIn() && unrestricted()
+          && exists(communityPostPath(postId))
+          && reporterId == request.auth.uid
+          && get(communityPostPath(postId)).data.authorId != request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'reporterId', 'reason', 'explanation', 'status', 'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'reporterId', 'reason', 'explanation', 'status', 'createdAt'
+          ])
+          && request.resource.data.reporterId == request.auth.uid
+          && request.resource.data.reason in [
+            'محتوى غير مناسب', 'إساءة للحيوانات', 'معلومات مضللة',
+            'إعلان مزعج', 'أخرى'
+          ]
+          && request.resource.data.explanation is string
+          && request.resource.data.explanation.size() <= 500
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Subscribe to consent without distributing phone numbers to feed listeners.
+    match /communityVisibility/{uid} {
+      allow get: if communitySignedIn();
+      allow create, update: if communitySignedIn() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['enabled'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.enabled == getAfter(/databases/$(database)/documents/communityContacts/$(uid)).data.allowWhatsApp;
+    }
+
+    match /communityContacts/{uid} {
+      allow get: if communitySignedIn()
+        && (uid == request.auth.uid
+          || validPublicCommunityContact(resource.data, uid));
+      allow list: if false;
+
+      allow create, update: if communitySignedIn()
+        && uid == request.auth.uid
+        && validCommunityContact(request.resource.data)
+        && request.resource.data.allowWhatsApp ==
+          getAfter(/databases/$(database)/documents/communityVisibility/$(uid)).data.enabled;
+
+      allow delete: if false;
+    }
+    // Rescuer credentials stay with the private application.
+    function application(uid) {
+      return /databases/$(database)/documents/verificationRequests/$(uid);
+    }
+    function rescuerProfile(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    match /users/{uid} {
+      function pairedRescuer(a,d) {
+        let r = getAfter(application(uid)).data;
+        return a.uid == uid && a.specialty == 'rescuer' && a.accountType == 'professional'
+          && r.specialty == 'rescuer' && r.updatedAt == request.time && r.status == d.verificationStatus
+          && d.updatedAt == request.time && a.verificationStatus != d.verificationStatus
+          && ((request.auth.uid == uid && a.verificationStatus in ['unverified','rejected']
+            && r.status == 'pending' && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked == true
+            && d.diff(a).affectedKeys().hasOnly(['updatedAt','verificationStatus']))
+          || (admin() && request.auth.uid != uid && vetChange(a.verificationStatus,r.status)
+            && d.diff(a).affectedKeys().hasOnly(['auditId','updatedAt','verificationStatus'])
+            && d.auditId == r.auditId && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked == (r.status != 'verified')));
+      }
+      allow update: if request.auth != null && resource.data.specialty == 'rescuer'
+        && pairedRescuer(resource.data,request.resource.data);
+    }
+    match /verificationRequests/{uid} {
+      function pairedApplicant(d) {
+        let a = get(rescuerProfile(uid)).data;
+        let p = getAfter(rescuerProfile(uid)).data;
+        return a.specialty == 'rescuer' && a.verificationStatus != d.status
+          && p.verificationStatus == d.status && d.updatedAt == request.time;
+      }
+      function applicant(d) {
+        return d.keys().hasOnly(['ownerId','specialty','fullName','years','phone','specialties','approved',
+            'evidence','organization','status','rejectionReason','submittedAt','updatedAt'])
+          && d.ownerId == uid && d.specialty == 'rescuer' && d.status == 'pending'
+          && d.approved == [] && d.rejectionReason == null
+          && bookingText(d.fullName,100) && bookingPhone(d.phone) && bookingText(d.evidence,250)
+          && d.organization is string && d.organization.size() <= 120
+          && d.years is int && d.years >= 0 && d.years <= 99
+          && d.specialties is list && d.specialties.size() > 0 && d.specialties.size() <= 6
+          && d.specialties.toSet().size() == d.specialties.size()
+          && d.specialties.hasOnly(['dogs','cats','snakes','reptiles','wildlife','other']);
+      }
+      function reviewRescuer(a,d) {
+        return a.specialty == 'rescuer' && pairedApplicant(d) && vetChange(a.status,d.status)
+          && d.diff(a).affectedKeys().hasOnly(['auditId','status','approved','rejectionReason','updatedAt','reviewedVersion'])
+          && currentReview(a,d)
+          && d.approved is list && d.approved.size() <= 6 && d.approved.toSet().size() == d.approved.size()
+          && d.approved.hasOnly(a.specialties)
+          && audited(d.auditId,uid,vetDecision(a.status,d.status))
+          && (d.status == 'verified' ? d.rejectionReason == null :
+            d.approved == [] && d.rejectionReason == auditData(d.auditId).reason);
+      }
+      allow create, update: if request.auth != null && request.auth.uid == uid && applicant(request.resource.data)
+        && request.resource.data.submittedAt == request.time && pairedApplicant(request.resource.data)
+        && get(rescuerProfile(uid)).data.verificationStatus in ['unverified','rejected'];
+      allow update: if pendingEdit(uid,resource.data,request.resource.data,'rescuer',
+          ['fullName','years','phone','specialties','evidence','organization'])
+        && applicant(request.resource.data);
+      allow update: if admin() && request.auth.uid != uid && reviewRescuer(resource.data,request.resource.data);
+    }
+    function dangerPath(id) {
+      return /databases/$(database)/documents/dangerReports/$(id);
+    }
+    function jobPath(id) {
+      return /databases/$(database)/documents/dangerAssignments/$(id);
+    }
+    function qualified(category) {
+      let uid = request.auth.uid;
+      let p = get(rescuerProfile(uid)).data;
+      return p.accountType == 'professional' && p.specialty == 'rescuer' && p.verificationStatus == 'verified'
+        && unrestricted() && category in get(application(uid)).data.approved;
+    }
+    function assignedAccess(r) {
+      return r.status == 'in_progress' && r.assignedId == request.auth.uid && !r.hidden && qualified(r.category);
+    }
+    match /dangerReports/{id} {
+      function summary(d) {
+        return d.keys().hasOnly(['ownerId','category','description','area','latCell','lngCell','createdAt',
+            'status','hidden','assignmentId','assignedId','firstAcceptedAt'])
+          && d.ownerId == request.auth.uid && get(rescuerProfile(d.ownerId)).data.accountType == 'personal'
+          && unrestricted() && d.status == 'active' && d.hidden == false && d.createdAt == request.time
+          && d.assignedId == null && d.assignmentId == null && d.firstAcceptedAt == null
+          && d.category in ['dogs','cats','snakes','reptiles','wildlife','other']
+          && bookingText(d.area,60) && bookingText(d.description,250)
+          && !(d.description + d.area).matches('(?s).*[0-9٠-٩۰-۹].*')
+          && d.latCell is int && d.lngCell is int
+          && existsAfter(/databases/$(database)/documents/dangerReports/$(id)/private/details);
+      }
+      function take(a,d) {
+        let job = jobPath(d.assignmentId);
+        return a.status == 'active' && !a.hidden && a.ownerId != request.auth.uid && qualified(a.category)
+          && d.diff(a).affectedKeys().hasOnly(['assignedId','assignmentId','firstAcceptedAt','status'])
+          && d.assignedId == request.auth.uid && d.status == 'in_progress'
+          && d.firstAcceptedAt == (a.firstAcceptedAt == null ? request.time : a.firstAcceptedAt)
+          && !exists(job) && getAfter(job).data.reportId == id;
+      }
+      function endCase(a,d) {
+        let job = getAfter(jobPath(a.assignmentId)).data;
+        return job.endedAt == request.time && ((d.status == 'resolved' && job.status == 'resolved'
+            && d.diff(a).affectedKeys().hasOnly(['status']))
+          || (d.status == 'active' && job.status == 'released' && d.assignedId == null && d.assignmentId == null
+            && d.diff(a).affectedKeys().hasOnly(['status','assignedId','assignmentId'])));
+      }
+      function change(a,d) {
+        return (a.status == 'active' && d.status == 'cancelled' && a.ownerId == request.auth.uid
+            && d.cancelledAt == request.time && d.diff(a).affectedKeys().hasOnly(['status','cancelledAt']))
+          || (d.status == 'in_progress' && take(a,d))
+          || (a.status == 'in_progress' && endCase(a,d));
+      }
+      function visibility(a,d) {
+        return d.hidden is bool && a.hidden != d.hidden && d.diff(a).affectedKeys().hasOnly(['hidden','auditId'])
+          && audited(d.auditId,id,d.hidden ? 'hideDanger' : 'restoreDanger');
+      }
+      allow create: if request.auth != null && summary(request.resource.data);
+      allow read: if request.auth != null && (admin() || resource.data.ownerId == request.auth.uid
+        || (resource.data.status == 'active' && resource.data.hidden == false && qualified(resource.data.category))
+        || assignedAccess(resource.data));
+      allow update: if request.auth != null && (change(resource.data,request.resource.data)
+        || (admin() && visibility(resource.data,request.resource.data)));
+      match /private/details {
+        function coordinates(d,r) {
+          return d.keys().hasOnly(['latitude','longitude','address','phone','imageUrl','imagePublicId'])
+            && bookingText(d.address,300) && bookingPhone(d.phone) && validAnimalImage(d)
+            && d.latitude is number && d.longitude is number
+            && d.latitude >= -90 && d.latitude <= 90 && d.longitude >= -180 && d.longitude <= 180
+            && r.latCell <= d.latitude*50 && r.latCell+1 > d.latitude*50
+            && r.lngCell <= d.longitude*50 && r.lngCell+1 > d.longitude*50;
+        }
+        allow create: if request.auth != null && !exists(dangerPath(id))
+          && getAfter(dangerPath(id)).data.ownerId == request.auth.uid
+          && coordinates(request.resource.data,getAfter(dangerPath(id)).data);
+        allow get: if request.auth != null && (admin() || get(dangerPath(id)).data.ownerId == request.auth.uid
+          || assignedAccess(get(dangerPath(id)).data));
+      }
+    }
+    match /dangerAssignments/{key} {
+      function newJob(d) {
+        let r = getAfter(dangerPath(d.reportId)).data;
+        let p = get(application(request.auth.uid)).data;
+        return d.keys().hasOnly(['reportId','category','rescuerId','acceptedAt','status','fullName','organization','phone','years'])
+          && d.status == 'in_progress' && d.acceptedAt == request.time && d.rescuerId == request.auth.uid
+          && get(dangerPath(d.reportId)).data.status == 'active' && r.status == 'in_progress'
+          && r.assignmentId == key && r.assignedId == d.rescuerId && r.category == d.category
+          && d.fullName == p.fullName && d.organization == p.organization && d.phone == p.phone && d.years == p.years;
+      }
+      function outcome(a,d) {
+        return a.rescuerId == request.auth.uid && qualified(a.category) && !get(dangerPath(a.reportId)).data.hidden
+          && d.diff(a).affectedKeys().hasOnly(['status','endedAt','outcome','notes','successful','referred'])
+          && d.notes is string && d.notes.size() <= 500
+          && d.outcome in ['safe','referred','missing','gone','unable','falseReport','other']
+          && d.successful == (d.outcome == 'safe') && d.referred == (d.outcome == 'referred');
+      }
+      function closeJob(a,d) {
+        let r = getAfter(dangerPath(a.reportId)).data;
+        return a.status == 'in_progress' && d.endedAt == request.time
+          && get(dangerPath(a.reportId)).data.assignmentId == key
+          && ((d.status == 'resolved' && r.status == 'resolved' && outcome(a,d))
+            || (d.status == 'released' && r.status == 'active' && bookingText(d.reason,500)
+              && ((a.rescuerId == request.auth.uid && d.diff(a).affectedKeys().hasOnly(['status','endedAt','reason']))
+                || (admin() && d.diff(a).affectedKeys().hasOnly(['status','endedAt','reason','auditId'])
+                  && audited(d.auditId,a.reportId,'releaseDanger') && d.reason == auditData(d.auditId).reason))));
+      }
+      allow create: if request.auth != null && newJob(request.resource.data);
+      allow update: if request.auth != null && closeJob(resource.data,request.resource.data);
+      allow read: if request.auth != null && (admin() || resource.data.rescuerId == request.auth.uid);
+      allow get: if request.auth != null && get(dangerPath(resource.data.reportId)).data.ownerId == request.auth.uid
+        && get(dangerPath(resource.data.reportId)).data.assignmentId == key;
     }
   }
 }

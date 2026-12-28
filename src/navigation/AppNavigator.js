@@ -1,3 +1,10 @@
+import AssistantScreen from "../features/assistant/AssistantScreen";
+import { RegularScene } from "./PawMenu";
+import ImpactScreen from "../features/impact/ImpactScreen";
+import Stores, { StoreDetails } from "../features/stores/Directory";
+import RescuerNavigator from "./RescuerNavigator";
+import AdminNavigator from "./AdminNavigator";
+import Membership from "../features/admin/components/Membership";
 import React from "react";
 import { getFocusedRouteNameFromRoute, NavigationContainer } from "@react-navigation/native";
 import { View } from "react-native";
@@ -16,6 +23,10 @@ import AdoptionDetailsScreen from "../features/adoption/screens/AdoptionDetailsS
 import AdoptionFormScreen from "../features/adoption/screens/AdoptionFormScreen";
 import BubbleTabBar from "./BubbleTabBar";
 import AdoptionScreen from "../features/adoption/screens/AdoptionScreen";
+import AppointmentDetailsScreen from "../features/appointments/screens/AppointmentDetailsScreen";
+import AppointmentsScreen from "../features/appointments/screens/AppointmentsScreen";
+import ClinicDetailsScreen from "../features/appointments/screens/ClinicDetailsScreen";
+import BookAppointmentScreen from "../features/appointments/screens/BookAppointmentScreen";
 import ClinicsScreen from "../features/services/screens/ClinicsScreen";
 import LostFoundScreen from "../features/lostFound/screens/LostFoundScreen";
 import AddLostFoundScreen from "../features/lostFound/screens/AddLostFoundScreen";
@@ -27,10 +38,10 @@ import MyPetsScreen from "../features/pets/screens/MyPetsScreen";
 import AddPetScreen from "../features/pets/screens/AddPetScreen";
 import EditPetScreen from "../features/pets/screens/EditPetScreen";
 import PetDetailsScreen from "../features/pets/screens/PetDetailsScreen";
-import HealthRecordsScreen from "../features/pets/screens/HealthRecordsScreen";
-import VaccinationsScreen from "../features/pets/screens/VaccinationsScreen";
 import RescueDetailsScreen from "../features/sos/screens/RescueDetailsScreen";
-import LocationPickerScreen from "../features/sos/screens/LocationPickerScreen";
+import VeterinarianNavigator from "./VeterinarianNavigator";
+import { Context as AuthContext } from "../features/auth/context/AuthContext";
+import { isVeterinarian } from "../features/auth/utils/registration";
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -59,6 +70,10 @@ const HomeNavigator = () => (
     <HomeStack.Screen name="ListingRequests" component={AdoptionRequestsScreen} />
     <HomeStack.Screen name="AdoptionDetails" component={AdoptionDetailsScreen} />
     <HomeStack.Screen name="AdoptionForm" component={AdoptionFormScreen} />
+    <HomeStack.Screen name="ClinicDetails" component={ClinicDetailsScreen} />
+    <HomeStack.Screen name="BookAppointment" component={BookAppointmentScreen} />
+    <HomeStack.Screen name="Stores" component={Stores} />
+    <HomeStack.Screen name="StoreDetails" component={StoreDetails} />
     <HomeStack.Screen name="Clinics" component={ClinicsScreen} />
     <HomeStack.Screen name="LostFound" component={LostFoundScreen} />
     <HomeStack.Screen name="AddLostFound" component={AddLostFoundScreen} />
@@ -96,30 +111,38 @@ function MainTabBar(props) {
 }
 
 const BottomTabs = () => (
-  <Tab.Navigator initialRouteName="Homescreen"
+  <Tab.Navigator screenLayout={props => <RegularScene {...props} />} initialRouteName="Homescreen"
     screenOptions={{ headerShown: false, animation: "fade" }}
     tabBar={props => <MainTabBar {...props} />}>
     <Tab.Screen name="Homescreen" component={HomeNavigator} options={{ title: "الرئيسية" }} />
-    <Tab.Screen name="communityposts" component={CommunityPostsScreen} options={{ title: "المجتمع" }} />
+    <Tab.Screen name="communityposts" component={CommunityPostsScreen} options={{ title: "المنشورات" }} />
     <Tab.Screen name="account" component={AccountScreen} options={{ title: "حسابي" }} />
   </Tab.Navigator>
 );
 
 /** @param {{ user: import("firebase/auth").User | null, entry: string }} props */
 export default function AppNavigator({ user, entry }) {
+  const { state } = React.useContext(AuthContext);
+  const vet = isVeterinarian(state.profile) && state.profile.uid === user?.uid;
   return (
+    <Membership key={user?.uid ?? "guest"} uid={user?.uid}>{admin =>
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user && entry === "main" ? (
+        {admin ? <Stack.Screen name="Admin" component={AdminNavigator} /> : user && entry === "main" ? (
+          state.profile?.uid === user.uid && state.profile.specialty === "rescuer" ?
+          <Stack.Screen name="Rescuer" navigationKey={user.uid} component={RescuerNavigator} /> :
+          vet ? <Stack.Screen name="Veterinarian" navigationKey={user.uid} component={VeterinarianNavigator} /> :
           <Stack.Group navigationKey={user.uid}>
             <Stack.Screen name="inapp" component={BottomTabs} />
+            <Stack.Screen name="Impact" component={ImpactScreen} />
+            <Stack.Screen name="Assistant" component={AssistantScreen} />
             <Stack.Screen name="MyReports" component={MyReportsScreen} />
+            <Stack.Screen name="AppointmentDetails" component={AppointmentDetailsScreen} />
+            <Stack.Screen name="MyAppointments" component={AppointmentsScreen} />
             <Stack.Screen name="MyPets" component={MyPetsScreen} />
             <Stack.Screen name="AddPet" component={AddPetScreen} />
             <Stack.Screen name="EditPet" component={EditPetScreen} />
             <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
-            <Stack.Screen name="HealthRecords" component={HealthRecordsScreen} />
-            <Stack.Screen name="Vaccinations" component={VaccinationsScreen} />
           </Stack.Group>
         ) : (
           <Stack.Screen name="authentication">
@@ -127,6 +150,7 @@ export default function AppNavigator({ user, entry }) {
           </Stack.Screen>
         )}
       </Stack.Navigator>
-    </NavigationContainer>
+    </NavigationContainer>}
+    </Membership>
   );
 }

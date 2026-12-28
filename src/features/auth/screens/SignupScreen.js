@@ -1,3 +1,4 @@
+import LogoutButton from "../../../shared/components/LogoutButton";
 import { useContext, useRef, useState } from "react";
 import {
   ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View,
@@ -119,11 +120,7 @@ export default function SignupScreen({ navigation, route }) {
     }
   }
 
-  const signOutButton = (
-    <Pressable accessibilityRole="button" onPress={leaveRegistration} style={styles.back}>
-      <Text style={styles.backText}>تسجيل الخروج والعودة لتسجيل الدخول</Text>
-    </Pressable>
-  );
+  const signOutButton = <LogoutButton darkPanel onPress={leaveRegistration} />;
 
   if (completing && authState.profileError && !pendingDraft) {
     return (
@@ -152,6 +149,9 @@ export default function SignupScreen({ navigation, route }) {
       <View style={styles.selection}>
         <Text style={styles.selectionTitle}>{accountTypes[accountType] || "نوع الحساب غير محدد"}</Text>
         {!!specialty && <Text style={styles.selectionDetail}>{specialtyLabel(specialty)}</Text>}
+        {specialty === "rescuer" && <Text style={styles.selectionDetail}>
+          بعد إنشاء الحساب، اختر «استكمال التسجيل المهني» من الرئيسية لإرسال مؤهلاتك للمراجعة.
+        </Text>}
         {pendingDraft && <Text style={styles.pendingLabel}>استكمال التسجيل المحفوظ</Text>}
       </View>
 
@@ -235,12 +235,12 @@ const styles = StyleSheet.create({
   form: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 28, gap: 10 },
   back: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 8 },
   backText: { color: "#fff8ec", fontSize: 15, writingDirection: "rtl" },
-  title: { color: "#fff8ec", fontSize: 25, fontFamily: "RifqBold", textAlign: "center", writingDirection: "rtl" },
-  subtitle: { color: "#d9c9b3", fontSize: 15, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  selection: { padding: 12, gap: 3, alignItems: "center", marginVertical: 3 },
-  selectionTitle: { color: "#d9c9b3", fontSize: 17, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  selectionDetail: { color: "#fff8ec", fontSize: 14, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  pendingLabel: { color: "#fff8ec", fontSize: 13, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
+  title: { color: "#fff8ec", fontSize: 25, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },
+  subtitle: { color: "#d9c9b3", fontSize: 15, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl" },
+  selection: { padding: 12, gap: 3, alignItems: "stretch", marginVertical: 3 },
+  selectionTitle: { color: "#d9c9b3", fontSize: 17, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl" },
+  selectionDetail: { color: "#fff8ec", fontSize: 14, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl" },
+  pendingLabel: { color: "#fff8ec", fontSize: 13, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl" },
   label: { color: "#fff8ec", fontSize: 15, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },
   inputContainer: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: "rgb(248, 239, 207)", borderRadius: 19, paddingHorizontal: 13 },
   input: { flex: 1, minHeight: 50, color: "rgb(80, 56, 46)", fontSize: 15, paddingHorizontal: 9, writingDirection: "rtl" },
@@ -250,6 +250,6 @@ const styles = StyleSheet.create({
   signupButton: { minHeight: 58, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", backgroundColor: "#f6c650", borderRadius: 21, gap: 12, marginTop: 8 },
   disabled: { opacity: 0.6 },
   signupButtonText: { color: "rgb(80, 56, 46)", fontSize: 20, fontFamily: "RifqBold", writingDirection: "rtl" },
-  loginPrompt: { color: "#fff8ec", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
+  loginPrompt: { color: "#fff8ec", fontSize: 14, textAlign: "right", writingDirection: "rtl" },
   loginAction: { color: "#f6c650", fontFamily: "RifqBold" },
 });

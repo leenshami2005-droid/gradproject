@@ -1,3 +1,5 @@
+import { AdminLayout, adminText } from "../../../shared/theme/AdminLayout";
+import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,10 +30,13 @@ const colors = {
 
 export default function LocationPickerScreen({  onClose,
   onConfirm,
+  initialLocation = null,
   handlePanHandlers,
+  hint,
   title = "تحديد موقع الحيوان",
   markerTitle = "موقع الحيوان"}) {
-  const [location, setLocation] = useState(null);
+  const admin = React.useContext(AdminLayout);
+  const [location, setLocation] = useState(initialLocation);
   const [address, setAddress] = useState(null);
   const [loading, setLoading] = useState(null);
   const [error, setError] = useState("");
@@ -119,17 +124,17 @@ export default function LocationPickerScreen({  onClose,
   const canConfirm = Boolean(location) && !loading;
 
   return (
-    <SafeAreaView edges={["bottom", "left", "right"]} style={styles.content}>
+    <SafeAreaView edges={admin ? ["top","bottom","left","right"] : ["bottom", "left", "right"]} style={styles.content}>
       <View style={styles.handleArea} {...handlePanHandlers}>
         <View style={styles.handle} />
       </View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.secondary}>حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.</Text>
+          <Text style={[styles.title,admin && adminText]}>{title}</Text>
+          <Text style={[styles.secondary,admin && adminText]}>{hint || (initialLocation ? "اختر موقع العيادة على الخريطة." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
         </View>
         <TouchableOpacity
-          onPress={onClose}
+          accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose}
           style={styles.closeButton}
         >
           <Text style={styles.closeText}>×</Text>
@@ -140,7 +145,7 @@ export default function LocationPickerScreen({  onClose,
         <MapView
           ref={map}
           style={StyleSheet.absoluteFill}
-          initialRegion={ammanRegion}
+          initialRegion={initialLocation ? { ...initialLocation, latitudeDelta: 0.01, longitudeDelta: 0.01 } : ammanRegion}
           onPress={handleMapPress}
         >
           {location && (
@@ -150,32 +155,32 @@ export default function LocationPickerScreen({  onClose,
         <TouchableOpacity
           disabled={loading === "gps"}
           onPress={getLocation}
-          style={styles.gpsButton}
+          style={[styles.gpsButton,admin && {start:10,end:undefined}]}
         >
           <Svg width={19} height={19} viewBox="0 0 24 24">
             <Circle cx={12} cy={12} r={7} fill="none" stroke={colors.success} strokeWidth={2} />
             <Circle cx={12} cy={12} r={3} fill={colors.success} />
             <Path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke={colors.success} strokeWidth={2} />
           </Svg>
-          <Text style={styles.gpsText}>استخدام موقعي الحالي</Text>
+          <Text style={[styles.gpsText,admin && adminText]}>استخدام موقعي الحالي</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.addressCard}>
         <View style={styles.addressHeader}>
-          <Text style={styles.addressTitle}>العنوان المحدد</Text>
+          <Text style={[styles.addressTitle,admin && adminText]}>العنوان المحدد</Text>
           {loading && <ActivityIndicator size="small" color={colors.success} />}
         </View>
-        <Text style={styles.secondary}>{addressStatus}</Text>
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        <Text style={[styles.secondary,admin && adminText]}>{addressStatus}</Text>
+        {!!error && <Text style={[styles.error,admin && adminText]}>{error}</Text>}
       </View>
 
       <TouchableOpacity
         disabled={!canConfirm}
         onPress={() => onConfirm(location, address)}
-        style={[styles.confirmButton, !canConfirm && styles.confirmDisabled]}
+        style={[styles.confirmButton,admin && {alignItems:"center"}, !canConfirm && styles.confirmDisabled]}
       >
-        <Text style={[styles.confirmText, !canConfirm && styles.confirmDisabledText]}>
+        <Text style={[styles.confirmText,admin && {textAlign:"center"}, !canConfirm && styles.confirmDisabledText]}>
           تأكيد الموقع
         </Text>
       </TouchableOpacity>
@@ -186,7 +191,7 @@ export default function LocationPickerScreen({  onClose,
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    direction: "rtl",
+    ...rtl,
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 12,
@@ -261,6 +266,7 @@ const styles = StyleSheet.create({
     borderColor: "#e9dfd4",
   },
   gpsText: {
+    textAlign: "right",
     color: colors.text,
     fontSize: 14,
     fontWeight: "700",
@@ -280,6 +286,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addressTitle: {
+    textAlign: "right",
     color: colors.text,
     fontSize: 15,
     fontWeight: "800",
@@ -305,7 +312,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     fontWeight: "800",
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
   },
   confirmDisabledText: {

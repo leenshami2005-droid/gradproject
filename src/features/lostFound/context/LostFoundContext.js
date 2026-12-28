@@ -1,3 +1,4 @@
+import { checkPublishing } from "../../admin/services/checkPublishing";
 import {
   addDoc, collection, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
 } from "firebase/firestore";
@@ -73,6 +74,7 @@ const watchReport = dispatch => id => {
 };
 
 const createReport = () => async form => {
+  await checkPublishing();
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error("يرجى تسجيل الدخول.");
   const fields = prepareReport(form);
@@ -104,8 +106,8 @@ const updateReport = () => async (id, form) => {
   await changeActiveReport(id, { ...fields, updatedAt: serverTimestamp() });
 };
 
-const closeReport = () => async id => {
-  await changeActiveReport(id, { status: "closed", closedAt: serverTimestamp() });
+const closeReport = () => async (id, outcome) => {
+  await changeActiveReport(id, { status: "closed", outcome, closedAt: serverTimestamp() });
 };
 
 export const { Context: LostFoundContext, Provider: LostFoundProvider } = createDataContext(

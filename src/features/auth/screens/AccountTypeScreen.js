@@ -1,3 +1,4 @@
+import LogoutButton from "../../../shared/components/LogoutButton";
 import { useContext } from "react";
 import { Context as AuthContext } from "../context/AuthContext";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
@@ -28,9 +29,9 @@ export default function AccountTypeScreen({ navigation }) {
   }
   return (
     <AuthPage formStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
-        <Text style={styles.backText}>{state.user ? "تسجيل الخروج" : "رجوع"}</Text>
-      </Pressable>
+      {state.user ? <LogoutButton darkPanel onPress={goBack} /> : <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
+        <Text style={styles.backText}>رجوع</Text>
+      </Pressable>}
       <Text style={styles.title}>إنشاء حساب</Text>
       <Text style={styles.subtitle}>اختر نوع الحساب</Text>
       {choices.map(choice => (
@@ -54,8 +55,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 28, gap: 14 },
   back: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   backText: { color: "#fff8ec", fontSize: 16, writingDirection: "rtl" },
-  title: { color: "#fff8ec", fontSize: 28, fontFamily: "RifqBold", textAlign: "center", writingDirection: "rtl" },
-  subtitle: { color: "#d9c9b3", fontSize: 18, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl", marginBottom: 8 },
+  title: { color: "#fff8ec", fontSize: 28, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },
+  subtitle: { color: "#d9c9b3", fontSize: 18, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl", marginBottom: 8 },
   card: { minHeight: 122, width: "100%", borderRadius: 24, padding: 18, flexDirection: "row-reverse", alignItems: "center", gap: 14 },
   copy: { flex: 1, gap: 7 },
   cardTitle: { color: "#50382e", fontSize: 21, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },

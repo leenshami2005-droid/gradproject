@@ -1,3 +1,4 @@
+import { ltr } from "../../../shared/theme/direction";
 import React, { useContext, useEffect, useState } from "react";
 import {
   Animated, Easing, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
@@ -24,7 +25,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
 
   useEffect(() => {
     if (id) return watchDetails(id);
-  }, [id, watchDetails]);
+  }, [id, watchDetails, user?.uid]);
 
   useEffect(() => {
     if (id && state.details?.id === id && state.details.removed) onClose();
@@ -129,9 +130,10 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
                 {mapError && <Text style={styles.description}>تعذّر فتح الخرائط.</Text>}
               </View>
             )}
-            <ReportActions key={`actions-${displayed.id}`} details={details} uid={user?.uid} onResolved={onClose} />
-            <RescueOffers key={displayed.id} details={details} uid={user?.uid}
-              editing={editing} setEditing={setEditing} />
+            <ReportActions key={`actions-${displayed.id}`} details={details} uid={user?.uid} onResolved={onClose}>
+              <RescueOffers key={displayed.id} details={details} uid={user?.uid}
+                editing={editing} setEditing={setEditing} />
+            </ReportActions>
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -141,7 +143,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
 
 const styles = StyleSheet.create({
   stage: {
-    flex: 1, direction: "ltr", alignItems: "center", justifyContent: "center",
+    flex: 1, ...ltr, alignItems: "center", justifyContent: "center",
     paddingHorizontal: 22, paddingVertical: 24,
   },
   backdrop: { flex: 1, backgroundColor: "rgba(49, 36, 24, 0.24)" },
@@ -163,12 +165,12 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11,
     paddingVertical: 3, borderRadius: 18, backgroundColor: "#a5484310",
   },
-  statusText: { fontFamily: "RifqRegular", color: colors.red, fontSize: 13, writingDirection: "rtl" },
+  statusText: { textAlign: "right", fontFamily: "RifqRegular", color: colors.red, fontSize: 13, writingDirection: "rtl" },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.red },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 24, paddingBottom: 22, gap: 14 },
   title: {
-    color: colors.ink, fontFamily: "RifqBold", fontSize: 25, textAlign: "center", writingDirection: "rtl",
+    color: colors.ink, fontFamily: "RifqBold", fontSize: 25, textAlign: "right", writingDirection: "rtl",
   },
   description: {
     color: colors.muted, fontFamily: "RifqRegular", fontSize: 16, lineHeight: 25,
@@ -182,6 +184,6 @@ const styles = StyleSheet.create({
     flex: 1, color: colors.ink, fontFamily: "RifqRegular", fontSize: 14,
     textAlign: "right", writingDirection: "rtl",
   },
-  distance: { color: colors.green, fontFamily: "RifqBold", fontSize: 14, writingDirection: "rtl" },
+  distance: { textAlign: "right", color: colors.green, fontFamily: "RifqBold", fontSize: 14, writingDirection: "rtl" },
   mapButton: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
 });

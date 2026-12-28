@@ -1,3 +1,4 @@
+import { ltr } from "../../../shared/theme/direction";
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -148,7 +149,7 @@ export default function LostFoundScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, direction: "ltr", backgroundColor: sand },
+  page: { flex: 1, ...ltr, backgroundColor: sand },
   content: { flex: 1, width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 20 },
   narrow: { paddingHorizontal: 12 },
   controls: { backgroundColor: sand, paddingBottom: 8 },
@@ -174,10 +175,10 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 18, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.white },
   chipText: { fontSize: 13, color: colors.ink },
   active: { backgroundColor: colors.green },
-  empty: { textAlign: "center", paddingVertical: 32, color: colors.muted },
+  empty: { paddingVertical: 32, color: colors.muted },
   actions: { flexDirection: "row", gap: 11, paddingVertical: 12 },
   shortActions: { paddingVertical: 4 },
-  actionText: { flexShrink: 1, textAlign: "center" },
+  actionText: { flexShrink: 1, textAlign: "right" },
   action: { flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   primary: { flex: 1.55, paddingHorizontal: 6 },
   secondary: { fontSize: 15, color: colors.ink },

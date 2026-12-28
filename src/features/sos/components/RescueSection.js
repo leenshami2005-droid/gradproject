@@ -30,7 +30,7 @@ export default function RescueSection({ navigation }) {
   }, [home.reports, locationState.userLocation, uid]);
 
   return (
-    <View style={{ height: 500, marginHorizontal: -18 }}>
+    <View style={{ marginHorizontal: -18 }}>
       <RescueCarousel
         reports={sortedReports}
         emptyText={home.error ? "تعذّر تحميل البلاغات" : home.loading ? "جارٍ تحميل البلاغات…" : undefined}

@@ -44,9 +44,9 @@ export default function AnimalCard({ item, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderWidth: 0 },
+  card: { ...theme.photoRow, gap: 12, padding: 10, borderWidth: 0 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
-  body: { gap: 5 },
+  body: { ...theme.rtl, gap: 5 },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   name: { fontSize: 18, lineHeight: 27, flexShrink: 1 },
   description: {

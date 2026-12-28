@@ -87,7 +87,7 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
       <ImagePickerField value={imageUri} onChange={setImageUri} disabled={saving}
         previewStyle={[formStyles.photo, pet && formStyles.editPhoto]}>
         <Copy style={styles.heading}>📷</Copy>
-        <Copy bold style={styles.center}>إضافة صورة</Copy>
+        <Copy bold>إضافة صورة</Copy>
       </ImagePickerField>
       <FormInput label="الاسم" value={name} onChangeText={setName} placeholder="اسم الأليف" maxLength={60} />
       <FormInput label="النوع" value={species} onChangeText={setSpecies} placeholder="مثلاً: قط، كلب" maxLength={60} />
@@ -116,14 +116,14 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
       {error ? <Copy style={styles.error}>{error}</Copy> : null}
       <Button label={pet ? "حفظ التعديلات" : "حفظ"} onPress={handleSave} disabled={saving || !onSubmit} />
       {onDelete && <Pressable disabled={saving} onPress={onDelete} style={formStyles.delete}>
-        <Copy bold style={[styles.center, styles.error]}>حذف الحيوان</Copy>
+        <Copy bold style={styles.error}>حذف الحيوان</Copy>
       </Pressable>}
     </View>
   );
 }
 
 const formStyles = StyleSheet.create({
-  photo: { width: 122, height: 122, alignSelf: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.green, borderRadius: 61, overflow: "hidden", justifyContent: "center", alignItems: "center", marginVertical: 4 },
+  photo: { width: 122, height: 122, alignSelf: "flex-end", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.green, borderRadius: 61, overflow: "hidden", justifyContent: "center", alignItems: "center", marginVertical: 4 },
   editPhoto: { borderRadius: 14, backgroundColor: colors.sageTint },
   delete: { minHeight: 44, justifyContent: "center" },
 });

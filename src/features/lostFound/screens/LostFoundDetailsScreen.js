@@ -1,3 +1,4 @@
+import OutcomeChoice from "../../impact/OutcomeChoice";
 import { useCallback, useContext, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -20,6 +21,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   const uid = auth.state.user?.uid;
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState(null);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [brokenImage, setBrokenImage] = useState("");
@@ -67,7 +69,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
     setClosing(true);
     setError("");
     try {
-      await closeReport(id);
+      await closeReport(id, reason);
       setConfirming(false);
     } catch {
       setError("تعذّر إغلاق الإعلان. تحقق من الاتصال والصلاحيات.");
@@ -115,13 +117,14 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
       {canManage && !confirming && (
         <>
           <Button label="تعديل الإعلان" onPress={() => setEditing(true)} />
-          <Button label="إغلاق الإعلان" tone="gold" onPress={() => setConfirming(true)} />
+          <Button label="إغلاق الإعلان" tone="gold" onPress={() => { setReason(null); setConfirming(true); }} />
         </>
       )}
       {canManage && confirming && (
         <BaseCard>
           <Copy>هل تريد إغلاق الإعلان؟ سيختفي من القائمة العامة ويبقى في بلاغاتك.</Copy>
-          <Button label={closing ? "جارٍ الإغلاق…" : "تأكيد الإغلاق"} disabled={closing} onPress={confirmClosure} />
+          <OutcomeChoice lost value={reason} select={setReason} disabled={closing} />
+          <Button label={closing ? "جارٍ الإغلاق…" : "تأكيد الإغلاق"} disabled={closing || !reason} onPress={confirmClosure} />
           <Button label="إلغاء" tone="gold" disabled={closing} onPress={cancelClosure} />
         </BaseCard>
       )}

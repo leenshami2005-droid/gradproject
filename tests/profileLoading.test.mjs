@@ -73,12 +73,39 @@ test("confirmed missing profiles resume a draft or request account type without 
   }
 });
 
-test("offline server rejection preserves the Firebase error and permits reconnect", async () => {
+test("a brief offline probe never flashes recovery or survives sign-out", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const stop of [false, true]) {
+    const h = await watch(draft);
+    h.next(snapshot(null, { fromCache: true }));
+    h.server.reject(Object.assign(new Error("offline"), { code: "unavailable" }));
+    await tick();
+    t.mock.timers.tick(1000);
+    if (stop) h.stop();
+    else h.next(snapshot(profile));
+    t.mock.timers.tick(3000);
+    assert.deepEqual(h.routes, stop ? ["loading"] : ["loading", "main"]);
+    assert.equal(h.reads, 1);
+  }
+});
+
+test("permission errors from the server probe reach recovery immediately", async () => {
+  const h = await watch();
+  h.next(snapshot(null, { fromCache: true }));
+  h.server.reject(Object.assign(new Error("denied"), { code: "permission-denied" }));
+  await tick();
+  assert.deepEqual(h.routes, ["loading", "error"]);
+});
+
+test("offline server rejection preserves the Firebase error and permits reconnect", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const h = await watch();
   const error = Object.assign(new Error("offline"), { code: "unavailable" });
   h.next(snapshot(null, { fromCache: true }));
   h.server.reject(error);
   await tick();
+  assert.deepEqual(h.routes, ["loading"]);
+  t.mock.timers.tick(3000);
   assert.deepEqual(h.failures, [{ operation: "getDocFromServer", error, signupDraft: null }]);
   h.next(snapshot(profile));
   assert.deepEqual(h.routes, ["loading", "error", "main"]);

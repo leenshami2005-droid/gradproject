@@ -72,7 +72,7 @@ export default function ImagePickerField({ value, onChange, disabled = false, as
             {actions.map(action => (
               <Pressable key={action.label} accessibilityRole="button" disabled={loading}
                 onPress={() => chooseImage(action.choose)} style={field.option}>
-                <Copy bold style={field.optionText}>{action.label}</Copy>
+                <Copy bold>{action.label}</Copy>
               </Pressable>
             ))}
             {!!value && (
@@ -102,11 +102,10 @@ const field = StyleSheet.create({
   hidden: { opacity: 0 },
   loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: "#ffffff99" },
   action: { alignSelf: "center", minHeight: 40, justifyContent: "center", paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.sageTint },
-  actionText: { color: colors.green, textAlign: "center" },
+  actionText: { color: colors.green },
   remove: { backgroundColor: "#f8e9e5" },
   retry: { color: colors.green },
   dialog: { width: "100%", maxWidth: 340, padding: 18, borderRadius: 18, backgroundColor: colors.paper, gap: 10 },
   option: { minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: 13, backgroundColor: colors.white },
-  optionText: { textAlign: "center" },
   cancel: { minHeight: 44, justifyContent: "center" },
 });

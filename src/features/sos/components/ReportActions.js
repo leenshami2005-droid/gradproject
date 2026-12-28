@@ -1,59 +1,132 @@
-import React, { useContext, useState } from "react";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import OutcomeChoice from "../../impact/OutcomeChoice";
+import React, { useContext, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import Button from "../../../shared/components/Button";
+import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { SOSContext } from "../context/SOSContext";
-import { styles } from "../../../shared/theme/rifqTheme";
 import { canChangeStatus } from "../utils/rescueLifecycle";
+import { confirmationOnly, selectionForOffer, withinClosureBudget } from "../utils/reliability";
+import { assistanceTypes } from "../utils/rescueOffers";
 
-/**
- * @param {{details: {id: string, report?: {ownerId?: string, status?: string}, unavailable?: boolean} | null,
- *   uid?: string, onResolved: () => void}} props
- */
-export default function ReportActions({ details, uid, onResolved }) {
+function HelperChoice({ offer, value, onChange, busy }) {
+  const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
+  return (
+    <View style={[styles.card, value && local.selected]}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!value }}
+        disabled={busy} style={local.choice}
+        onPress={() => onChange(value ? null : { helperId: offer.helperId, stars: null, comment: "" })}>
+        <Text style={[styles.text, styles.bold]}>{value ? "☑" : "☐"}  {name}</Text>
+        <Text style={[styles.text, styles.muted]}>{assistanceTypes[offer.assistanceType]}</Text>
+      </Pressable>
+      {value && confirmationOnly(offer) && <Text style={[styles.text, styles.muted]}>تأكيد المساعدة دون تقييم</Text>}
+      {value && !confirmationOnly(offer) && <>
+        <Text style={styles.text}>التقييم (اختياري)</Text>
+        <View style={local.stars}>
+          {[1, 2, 3, 4, 5].map(n => (
+            <Pressable key={n} disabled={busy} accessibilityRole="button"
+              accessibilityLabel={`${n} من 5`} accessibilityState={{ selected: value.stars === n }}
+              style={local.starButton}
+              onPress={() => onChange({ ...value, stars: value.stars === n ? null : n })}>
+              <Text style={local.star}>{n <= value.stars ? "★" : "☆"}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <TextInput value={value.comment} editable={!busy} multiline maxLength={500}
+          placeholder="تعليق اختياري" placeholderTextColor={colors.muted}
+          style={[styles.input, styles.text, styles.multiline]}
+          onChangeText={comment => onChange({ ...value, comment })} />
+      </>}
+    </View>
+  );
+}
+
+export default function ReportActions({ details, uid, onResolved, children }) {
   const { changeStatus } = useContext(SOSContext);
+  const [reason, setReason] = useState(null);
+  const [closing, setClosing] = useState(false);
+  const [selected, setSelected] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const { report, id, unavailable } = details ?? {};
-  if (!id || unavailable || !canChangeStatus(report, uid, "resolved")) return null;
+  const submitting = useRef(false);
+  const [error, setError] = useState("");
+  const { report, id, unavailable, offers, offerError } = details ?? {};
+  if (!id || unavailable || !canChangeStatus(report, uid, "resolved")) return children;
+
+  const eligible = (offers ?? []).filter(offer => offer.helperId !== uid);
+  const choices = new Map(selected.map(item => [item.helperId, item]));
+  const helpers = eligible.map(offer => selectionForOffer(offer, choices.get(offer.helperId))).filter(Boolean);
+  const tooMany = !withinClosureBudget(helpers);
 
   async function update(next) {
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
-    setError(false);
+    setError("");
     try {
-      await changeStatus(id, next);
+      await changeStatus(id, next, next === "resolved" ? helpers : [], reason);
       if (next === "resolved") onResolved();
-    } catch {
-      setError(true);
+    } catch (failure) {
+      const legacyFeedback = helpers.some(item => item.legacyOffer && (item.stars || item.comment?.trim()));
+      setError(next === "resolved" && legacyFeedback && failure?.code === "permission-denied"
+        ? "قد يكون العرض القديم لطبيب بيطري. أزل النجوم والتعليق عن العرض وأعد تأكيد المساعدة."
+        : "تعذّر تحديث البلاغ. تحقّق من الاتصال وعروض المساعدة وحاول مجددًا.");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
 
-  function confirmClosure() {
-    const message = "هل تم الإنقاذ؟ سيُغلق البلاغ نهائيًا وسيبقى مع عروض المساعدة في بلاغاتي.";
-    const close = () => update("resolved");
-    if (Platform.OS === "web") {
-      if (window.confirm(message)) close();
-      return;
-    }
-    Alert.alert("تأكيد إغلاق البلاغ", message, [
-      { text: "إلغاء", style: "cancel" },
-      { text: "إغلاق البلاغ", onPress: close },
-    ]);
+  function toggleClosure() {
+    setSelected([]);
+    setError("");
+    setReason(null);
+    setClosing(!closing);
   }
 
   return (
-    <View style={[styles.stack, busy && styles.disabled]}>
-      {canChangeStatus(report, uid, "in_progress") && (
-        <Pressable accessibilityRole="button" disabled={busy} style={styles.button}
-          onPress={() => update("in_progress")}>
-          <Text style={[styles.text, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
+    <View style={styles.stack}>
+      {closing ? <>
+        <OutcomeChoice value={reason} select={setReason} disabled={busy} />
+        <Text style={[styles.text, styles.bold]}>من ساعد فعلاً في الإنقاذ؟</Text>
+        <Text style={styles.text}>اختر من ساعدك حتى لو لم ترغب في تقييمه. سيُغلق البلاغ نهائيًا ويبقى في بلاغاتي.</Text>
+        {!offers && !offerError && <Text style={styles.text}>جارٍ تحميل العروض…</Text>}
+        {offerError && <Text style={[styles.text, styles.error]}>تعذّر تحميل العروض. أعد فتح البلاغ للمحاولة مجددًا.</Text>}
+        {offers?.length === 0 && !offerError && <Text style={styles.text}>لم يتقدّم أحد للمساعدة بعد.</Text>}
+        {eligible.map(offer => (
+          <HelperChoice key={offer.helperId} offer={offer} busy={busy}
+            value={choices.get(offer.helperId)}
+            onChange={value => setSelected(previous => {
+              const rest = previous.filter(item => item.helperId !== offer.helperId);
+              return value ? [...rest, value] : rest;
+            })} />
+        ))}
+        {selected.length !== helpers.length && (
+          <Text style={[styles.text, styles.error]}>سُحب أحد العروض المحددة ولن يُحتسب.</Text>
+        )}
+        {tooMany && <Text style={[styles.text, styles.error]}>تجاوزت حد الإغلاق الآمن. قلّل عدد التعليقات أو المساعدين المحددين.</Text>}
+        <Button disabled={busy || !reason || tooMany || !offers || offerError} onPress={() => update("resolved")}
+          label={busy ? "جارٍ الإغلاق…" : helpers.length ? "تأكيد المساعدة وإغلاق البلاغ" : "إغلاق البلاغ دون مساعدة"} />
+        <Button label="إلغاء" tone="gold" disabled={busy} onPress={toggleClosure} />
+      </> : <>
+        {!report.hidden && canChangeStatus(report, uid, "in_progress") && (
+          <Pressable accessibilityRole="button" disabled={busy} style={styles.button}
+            onPress={() => update("in_progress")}>
+            <Text style={[styles.text, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
+          </Pressable>
+        )}
+        <Pressable accessibilityRole="button" disabled={busy} style={styles.card} onPress={toggleClosure}>
+          <Text style={[styles.text, styles.bold]}>إغلاق البلاغ وتحديد النتيجة</Text>
         </Pressable>
-      )}
-      <Pressable accessibilityRole="button" disabled={busy} style={styles.card} onPress={confirmClosure}>
-        <Text style={[styles.text, styles.bold, styles.center]}>تم الإنقاذ وإغلاق البلاغ</Text>
-      </Pressable>
-      {error && <Text style={[styles.text, styles.error]}>تعذّر تحديث حالة البلاغ. حاول مجددًا.</Text>}
+      </>}
+      {!!error && <Text style={[styles.text, styles.error]}>{error}</Text>}
+      {!closing && children}
     </View>
   );
 }
+
+const local = StyleSheet.create({
+  selected: { backgroundColor: colors.sageTint, borderColor: colors.green },
+  choice: { minHeight: 48, justifyContent: "center" },
+  stars: { flexDirection: "row-reverse", justifyContent: "center" },
+  starButton: { flex: 1, maxWidth: 52, minHeight: 44, justifyContent: "center", alignItems: "center" },
+  star: { fontSize: 27, color: "#916000" },
+});

@@ -33,25 +33,16 @@ const [loading, setLoading] = useState(false);
   }
 
   async function handleConfirmDelete() {
-   try{
-    setLoading(true);
-    
-
-     const deleted = await deletepet(petId);
-
-    if (deleted) {
-        setConfirm(false);
-        navigation.pop(2);
+    try {
+      setLoading(true);
+      const deleted = await deletepet(petId);
+      setConfirm(false);
+      if (deleted) navigation.pop(2);
+      else Alert.alert("حدث خطأ أثناء حذف الحيوان. أعد محاولة الحذف لإكمال إزالة السجلات.");
+    } finally {
+      setLoading(false);
     }
   }
-    catch (err){
-        setConfirm(false);
-        Alert.alert("حدث خطأ أثناء حذف الحيوان. يرجى المحاولة مرة أخرى.");
-    }
-    finally {
-        setLoading(false);
-    }
-}
   return (
     <PetPage title="تعديل حيوان" onBack={navigation.goBack}>
       {pet ? (
@@ -60,7 +51,7 @@ const [loading, setLoading] = useState(false);
             onDelete={() => setConfirm(true)} />
         </BaseCard>
       ) : <EmptyState message="هذا الحيوان غير موجود." />}
-      <ConfirmModal visible={confirm} title="هل أنت متأكد؟" message="سيُحذف الحيوان وسجله الصحي وتطعيماته."
+      <ConfirmModal visible={confirm} title="هل أنت متأكد؟" message="سيُحذف الحيوان وسجله الصحي وتطعيماته ومواعيده."
         busy={loading} onConfirm={handleConfirmDelete} onCancel={() => setConfirm(false)} />
     </PetPage>
   );
@@ -71,8 +62,8 @@ function ConfirmModal({ visible, title, message, busy, error, onConfirm, onCance
     <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onCancel}>
       <View style={styles.overlay}>
         <BaseCard style={styles.dialog}>
-          <Copy bold style={[styles.heading, styles.center]}>{title}</Copy>
-          <Copy style={styles.center}>{message}</Copy>
+          <Copy bold style={styles.heading}>{title}</Copy>
+          <Copy>{message}</Copy>
           {error && <Copy style={styles.error}>{error}</Copy>}
           <Button label={busy ? "جارٍ الحذف…" : "نعم، حذف"} tone="red" onPress={onConfirm} disabled={busy} />
           <Button label="إلغاء" onPress={onCancel} disabled={busy} />

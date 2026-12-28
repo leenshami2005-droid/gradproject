@@ -227,6 +227,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   forgotPassword: {
+    textAlign: "right",
     color: "#f6c650",
     fontSize: 15,
     fontWeight: "700",
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
   signupPrompt: {
     color: "#fff8ec",
     fontSize: 15,
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
     marginTop: 4,
   },

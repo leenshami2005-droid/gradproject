@@ -24,7 +24,7 @@ export default function LostFoundPage({ title, onBack, children }) {
 
 const styles = StyleSheet.create({
   page: { backgroundColor: "#f5f0e7" },
-  content: { maxWidth: 680, direction: "rtl" },
+  content: { maxWidth: 680, ...theme.rtl },
   back: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: "#e9d9cf",
     alignItems: "center", justifyContent: "center",

@@ -1,3 +1,4 @@
+import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
   Animated, Keyboard, Modal, PanResponder, StyleSheet, Text, TextInput, TouchableOpacity, View,
@@ -123,7 +124,11 @@ const pinColor = selectedLocation
         caseType,
         description: trimmedDescription,
         location: selectedLocation,
-        address: selectedAddress,
+        address: selectedAddress && {
+          city: selectedAddress.city ?? null,
+          street: selectedAddress.street ?? null,
+          name: selectedAddress.name ?? null,
+        },
         whatsappNumber,
         ...image,
       });
@@ -239,6 +244,7 @@ const pinColor = selectedLocation
         placeholder="اكتب تفاصيل الحالة..."
         placeholderTextColor="#716963"
         style={[styles.field, styles.fieldText, styles.description]}
+        maxLength={1000}
         value={description}
       />
       {attemptedSubmit && !trimmedDescription && (
@@ -303,7 +309,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 17,
     fontWeight: "700",
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
   },
   fieldLabel: {
@@ -338,7 +344,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   locationField: {
-    direction: "rtl",
+    ...rtl,
     flexDirection: "row",
     alignItems: "center",
     minHeight: 72,
@@ -354,6 +360,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   locationSubtitle: {
+    textAlign: "right",
+    writingDirection: "rtl",
     fontSize: 12,
   },
   fieldText: {
@@ -377,7 +385,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 18,
     fontWeight: "800",
-    textAlign: "center",
+    textAlign: "right",
     writingDirection: "rtl",
   },
   selector: {
@@ -391,7 +399,7 @@ const styles = StyleSheet.create({
   },
   phone: {
     writingDirection: "ltr",
-    textAlign: "left",
+    textAlign: "right",
   },
   notice: {
     marginBottom: 12,

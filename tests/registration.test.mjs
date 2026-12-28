@@ -54,24 +54,24 @@ test("personal registration has null specialty and no professional data", () => 
   });
 });
 
-test("veterinarian profiles always start pending even when the caller requests verification", () => {
+test("veterinarian profiles always start unverified even when the caller requests verification", () => {
   const veterinarian = profileFields({ uid: "vet", email: "vet@example.com" }, {
     name: "ليلى", accountType: "professional", specialty: "veterinarian", clinic, verificationStatus: "verified",
   }, () => "time");
   assert.deepEqual(veterinarian, {
     uid: "vet", name: "ليلى", email: "vet@example.com", accountType: "professional",
-    specialty: "veterinarian", verificationStatus: "pending", clinic,
+    specialty: "veterinarian", verificationStatus: "unverified", clinic,
     createdAt: "time", updatedAt: "time",
   });
 });
 
-test("only personal and the three supported professional specialties can register", async () => {
+test("only personal and the two supported professional specialties can register", async () => {
   assert.deepEqual(Object.keys(accountTypes), ["personal", "professional"]);
   const { service, calls } = fakeService();
   assert.deepEqual(professionalSpecialties.map(({ id }) => [id, specialtyLabel(id)]), [
-    ["veterinarian", "طبيب بيطري"], ["rescuer", "منقذ حيوانات"], ["pet_shop", "صاحب متجر حيوانات"],
+    ["veterinarian", "طبيب بيطري"], ["rescuer", "منقذ حيوانات"],
   ]);
-  for (const specialty of ["dangerous_animal_specialist", null, undefined, ""]) {
+  for (const specialty of ["pet_shop", "dangerous_animal_specialist", null, undefined, ""]) {
     const input = {
       name: "ليلى", accountType: "professional", specialty, clinic,
       email: "user@example.com", password: "test-password",
@@ -92,14 +92,14 @@ test("only personal and the three supported professional specialties can registe
 test("profile rules require clinic data only for vets and protect identity and verification", () => {
   const rules = readFileSync(new URL("../docs/registration-profile.rules", import.meta.url), "utf8");
   assert.match(rules, /data\.specialty == 'veterinarian' && validClinic\(data\)/);
-  assert.match(rules, /data\.specialty in \['rescuer', 'pet_shop'\] && !\('clinic' in data\)/);
+  assert.match(rules, /data\.specialty == 'rescuer' && !\('clinic' in data\)/);
   assert.match(rules, /request\.resource\.data\.verificationStatus == resource\.data\.verificationStatus/);
-  for (const removed of ["dangerous_animal_specialist", "'admin'", "'shelter'", "'association'"]) {
+  for (const removed of ["pet_shop", "dangerous_animal_specialist", "'admin'", "'shelter'", "'association'"]) {
     assert.equal(rules.includes(removed), false);
   }
   assert.match(rules, /request\.auth\.uid == uid/);
   assert.match(rules, /data\.email == request\.auth\.token\.email/);
-  assert.match(rules, /data\.verificationStatus == 'pending'/);
+  assert.match(rules, /data\.verificationStatus == 'unverified'/);
   assert.match(rules, /data\.verificationStatus == 'not_required'/);
   assert.match(rules, /data\.clinic\.location\.latitude >= -90/);
   assert.match(rules, /data\.clinic\.location\.longitude <= 180/);
@@ -213,7 +213,7 @@ test("existing profile is preserved instead of being replaced on retry", async (
   assert.equal(state.calls.writeProfile, 0);
 });
 
-for (const specialty of [null, "veterinarian", "rescuer", "pet_shop"]) {
+for (const specialty of [null, "veterinarian", "rescuer"]) {
   test("successful registration redirects to main for " + (specialty || "personal"), async () => {
     const { service, auth, calls, entries } = fakeService();
     const profile = await service.register({
@@ -223,7 +223,7 @@ for (const specialty of [null, "veterinarian", "rescuer", "pet_shop"]) {
     });
     assert.equal(profile.specialty, specialty);
     assert.equal("clinic" in profile, specialty === "veterinarian");
-    assert.equal(profile.verificationStatus, specialty ? "pending" : "not_required");
+    assert.equal(profile.verificationStatus, specialty ? "unverified" : "not_required");
     assert.equal(registrationRoute({ user: auth.currentUser, profileStatus: "ready", profile }), "main");
     assert.equal(calls.createUser, 1);
     assert.equal(calls.writeProfile, 1);
@@ -280,7 +280,7 @@ test("sign-out during preflight cancels the write and preserves the draft", asyn
 });
 
 test("retired drafts keep the name and require an explicit new choice on the existing UID", async () => {
-  for (const specialty of ["dangerous_animal_specialist", "unsupported"]) {
+  for (const specialty of ["pet_shop", "dangerous_animal_specialist", "unsupported"]) {
     const { service, auth, calls, entries } = fakeService();
     const user = { uid: "user-1", email: "person@example.com" };
     auth.currentUser = user;
@@ -301,7 +301,7 @@ test("retired drafts keep the name and require an explicit new choice on the exi
   }
 });
 
-for (const specialty of ["rescuer", "pet_shop"]) {
+for (const specialty of ["rescuer"]) {
   test(specialty + " drafts restore and retry without clinic or client-supplied privileges", async () => {
     const { service, auth, calls, entries } = fakeService();
     auth.currentUser = { uid: "user-1", email: "person@example.com" };
@@ -311,7 +311,7 @@ for (const specialty of ["rescuer", "pet_shop"]) {
     assert.deepEqual(await service.loadPending("user-1"), draft);
     const profile = await service.retry();
     assert.equal(profile.specialty, specialty);
-    assert.equal(profile.verificationStatus, "pending");
+    assert.equal(profile.verificationStatus, "unverified");
     assert.equal("clinic" in profile, false);
     assert.equal("role" in profile, false);
     assert.equal(calls.createUser, 0);
