@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
   id-token: write
-concurrency: production-impact
+concurrency: production-outcomes-v2
 jobs:
   publish:
     if: github.repository_id == '1471532229' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
