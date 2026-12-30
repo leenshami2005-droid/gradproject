@@ -4,7 +4,7 @@ const stamp = (value) => Number.isFinite(value) && value > 0;
 const unique = (docs) => new Map(docs.map((d) => [d.id, d]));
 const kinds = new Set(["transport", "rescue", "veterinary", "supplies", "shelter", "other"]);
 
-// Decisions come from a trusted local reviewer, never from report fields.
+// Only bound, independently recorded answers qualify.
 export function compile(source, review) {
   const rows = [],
     members = new Map(),
@@ -29,7 +29,7 @@ export function compile(source, review) {
       continue;
     const closed = r.status === "resolved" && stamp(r.resolvedAt) && r.resolvedAt >= r.createdAt;
     const decision = Object.hasOwn(review.sos, id) ? review.sos[id] : null;
-    const saved = closed && r.outcome === "rescued" && decision?.rescued === true;
+    const approved = closed && r.outcome === "rescued" && decision?.rescued === true;
     const valid = [...unique(r.offers).values()].filter(
       (o) =>
         o.helperId &&
@@ -41,6 +41,7 @@ export function compile(source, review) {
         (!closed || o.createdAt <= r.resolvedAt) &&
         !exclude.has("sos/" + id + "/offers/" + o.id),
     );
+    const saved = approved && valid.some(o => o.confirmed && decision.helpers.includes(o.id));
     const first = valid.reduce((t, o) => Math.min(t, o.createdAt), Infinity);
     rows.push({
       type: "sos",
@@ -51,7 +52,7 @@ export function compile(source, review) {
     if (!closed) continue;
     const helpers = [];
     for (const { id: uid, confirmed } of valid) {
-      if (!confirmed || !decision?.helpers?.includes(uid)) continue;
+      if (!saved || !confirmed || !decision?.helpers?.includes(uid)) continue;
       if (!tokens.has(uid)) tokens.set(uid, tokens.size + 1);
       helpers.push(tokens.get(uid));
       credit(uid, "cases");
@@ -62,7 +63,7 @@ export function compile(source, review) {
       type: "closure",
       date: day(r.resolvedAt),
       helpers,
-      result: saved ? "successful" : r.outcome === "resolved" ? "unsuccessful" : "unknown",
+      result: saved ? "successful" : decision?.failed ? "unsuccessful" : "unknown",
     });
   }
   const requests = unique(source.adoptionRequests);

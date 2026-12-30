@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
   id-token: write
-concurrency: production-outcomes-v2
+concurrency: verified-impact
 jobs:
   publish:
     if: github.repository_id == '1471532229' && github.ref == 'refs/heads/main'

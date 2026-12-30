@@ -1,3 +1,4 @@
+import { evidence } from "./outcomes.mjs";
 import { accessToken } from "./token.mjs";
 import { compile } from "./impact-source.mjs";
 import { publicSummary, parseImpact } from "./metrics.mjs";
@@ -44,20 +45,9 @@ async function list(collectionId, parent = "") {
     startAt = { values: [{ referenceValue: page.at(-1).name }], before: false };
   }
 }
-// Only trusted server attestations may supplement verifiable in-app outcomes.
- // Neither owner selections nor applicant requests prove a handover.
-const [attestation] = await post(":batchGet", {
-  readTime, documents: [root + "/impactVerifications/current"],
-});
-const review = attestation.found
-  ? JSON.parse(attestation.found.fields.payload.stringValue)
-  : { sos: {}, adoptions: [], reunions: [], exclude: [] };
-if (!review.sos || ![review.adoptions, review.reunions, review.exclude].every(Array.isArray)
-    || !Object.values(review.sos).every(v => Array.isArray(v.helpers)))
-  throw Error("Invalid verification data");
 const source = {};
 for (const name of [
-  "sos",
+  "sos", "sosVotes", "reunionVotes",
   "adoptionRequests",
   "adoptionListings",
   "veterinaryAppointments",
@@ -69,6 +59,7 @@ for (const r of source.sos) {
   r.offers = await list("offers", "/sos/" + encodeURIComponent(r.id));
   const c = closures.get(r.id);
   if (!c || c.ownerId !== r.ownerId) continue;
+  r.closureKey = c.id;
   for (const o of r.offers) {
     const [result] = await post(":batchGet", {
       readTime,
@@ -77,7 +68,7 @@ for (const r of source.sos) {
     o.confirmed = !!result.found;
   }
 }
-const { rows, members } = compile(source, review);
+const { rows, members } = compile(source, evidence(source));
 const summary = publicSummary(rows);
 // Explicit zero totals for actual participants and revoked credits.
 const participants = new Set((await list("impactMembers")).map(v => v.id));
