@@ -109,5 +109,16 @@ add("impact/public", summary, prior.found ? { updateTime: prior.found.updateTime
 add("impact/admin", rows);
 for (const [uid, data] of members) add("impactMembers/" + uid, data);
 if (writes.length > 500) throw Error("Snapshot exceeds atomic budget");
-await post(":commit", { writes });
-console.log("Impact publication committed");
+const { commitTime } = await post(":commit", { writes });
+// Check the exact committed version without exposing private data in public logs.
+const expected = new Map(writes.map(({ update }) => [update.name, update.fields.payload.stringValue]));
+const stored = await post(":batchGet", { readTime: commitTime, documents: [...expected.keys()] });
+for (const { found } of stored) {
+  if (!found || !expected.has(found.name) ||
+      found.fields.payload.stringValue !== expected.get(found.name) ||
+      Date.parse(found.fields.asOf.timestampValue) !== Date.parse(readTime))
+    throw Error("Impact document verification failed");
+  expected.delete(found.name);
+}
+if (expected.size) throw Error("Missing impact documents");
+console.log("Verified public, admin and participant snapshots");
