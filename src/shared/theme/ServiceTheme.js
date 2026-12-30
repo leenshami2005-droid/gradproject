@@ -1,10 +1,7 @@
 import { createContext, useContext } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  AtmosphericBackground,
-  design,
-  tone,
-} from "../../features/home/components/Surfaces";
+import { AtmosphericBackground } from "../components/SageSurfaces";
+import { controls, design, tone } from "./sage";
 
 // Only personal service routes opt in. Lists use translucent fills over a
 // diffused backdrop so long feeds don't allocate a native blur per row.
@@ -16,13 +13,9 @@ const glass = {
     borderRadius: design.radius,
     boxShadow: design.shadow,
   },
-  field: {
-    backgroundColor: "#FFFCF8AB",
-    borderRadius: 15,
-    borderColor: "transparent",
-  },
+  field: controls.field,
   control: { backgroundColor: tone.fallback },
-  primary: { backgroundColor: tone.forest },
+  primary: controls.primary,
   warning: { backgroundColor: tone.warning },
   urgent: { backgroundColor: tone.sos },
   active: { backgroundColor: tone.sage },

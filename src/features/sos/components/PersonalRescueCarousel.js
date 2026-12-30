@@ -1,3 +1,4 @@
+import { controls } from "../../../shared/theme/sage";
 import { ltr } from "../../../shared/theme/direction";
 import React, {
   useCallback,
@@ -606,21 +607,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     width: "72%",
     maxWidth: 300,
-    minHeight: 54,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 25,
+    ...controls.pill,
     backgroundColor: tone.sos,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  sosText: {
-    textAlign: "center",
-    color: tone.light,
-    fontFamily: "RifqBold",
-    fontSize: 16,
-    writingDirection: "rtl",
-  },
+  sosText: controls.pillLabel,
   rest: {
     width: "78%",
     maxWidth: 320,

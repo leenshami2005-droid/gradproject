@@ -1,9 +1,10 @@
+import { tone } from "../../../shared/theme/sage";
+import { authStyles as styles } from "../components/authStyles";
 import { useState } from "react";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import {
   ActivityIndicator,
   Alert,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -110,6 +111,7 @@ const LoginScreen = ({ navigation }) => {
 
   return (
     <AuthPage formStyle={styles.form}>
+      <Text accessibilityRole="header" style={styles.title}>تسجيل الدخول</Text>
       <Text style={styles.label}>البريد الإلكتروني</Text>
       <View style={styles.inputContainer}>
         <TextInput
@@ -119,7 +121,7 @@ const LoginScreen = ({ navigation }) => {
           keyboardType="email-address"
           onChangeText={setEmail}
           placeholder="example@rifq.sa"
-          placeholderTextColor="#a99c8b"
+          placeholderTextColor={tone.placeholder} selectionColor={tone.forest}
           returnKeyType="next"
           style={styles.input}
           textAlign="right"
@@ -131,6 +133,7 @@ const LoginScreen = ({ navigation }) => {
       <View style={styles.passwordLabelRow}>
         <Text
           disabled={loading || resetLoading}
+          accessibilityRole="button"
           onPress={handleForgotPassword}
           style={styles.forgotPassword}
         >
@@ -148,7 +151,7 @@ const LoginScreen = ({ navigation }) => {
           autoComplete="current-password"
           onChangeText={setPassword}
           placeholder="••••••••"
-          placeholderTextColor="#a99c8b"
+          placeholderTextColor={tone.placeholder} selectionColor={tone.forest}
           returnKeyType="done"
           secureTextEntry={!passwordVisible}
           style={styles.input}
@@ -158,23 +161,25 @@ const LoginScreen = ({ navigation }) => {
         />
       </View>
 
-      {error ? <Text style={styles.loginError}>{error}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
       <TouchableOpacity
         onPress={handleLogin}
         disabled={loading || resetLoading}
-        style={styles.loginButton}
+        accessibilityRole="button"
+        style={[styles.primary, (loading || resetLoading) && styles.disabled]}
       >
         {loading ? (
-          <ActivityIndicator size="small" color="#50382e" />
+          <ActivityIndicator size="small" color={tone.light} />
         ) : (
-          <Text style={styles.loginButtonText}>تسجيل الدخول</Text>
+          <Text style={styles.primaryText}>تسجيل الدخول</Text>
         )}
       </TouchableOpacity>
-      <Text style={styles.signupPrompt}>
+      <Text style={styles.prompt}>
         ليس لديك حساب؟{" "}
         <Text
+          accessibilityRole="link"
           onPress={() => navigation.navigate("accountType")}
-          style={styles.signupAction}
+          style={styles.link}
         >
           إنشاء حساب
         </Text>
@@ -182,89 +187,5 @@ const LoginScreen = ({ navigation }) => {
     </AuthPage>
   );
 };
-
-const styles = StyleSheet.create({
-  form: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingTop: 42,
-    paddingBottom: 28,
-    gap: 16,
-  },
-  label: {
-    color: "#fff8ec",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  inputContainer: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgb(248, 239, 207)",
-    borderRadius: 27,
-    paddingHorizontal: 24,
-  },
-  input: {
-    flex: 1,
-    minHeight: 68,
-    color: "rgb(80, 56, 46)",
-    fontSize: 18,
-    paddingHorizontal: 12,
-    writingDirection: "rtl",
-  },
-  inputIcon: {
-    color: "#9b8b76",
-    fontSize: 25,
-    marginLeft: 3,
-  },
-  passwordLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-  forgotPassword: {
-    textAlign: "right",
-    color: "#f6c650",
-    fontSize: 15,
-    fontWeight: "700",
-    writingDirection: "rtl",
-  },
-  loginError: {
-    color: "#ffc7c0",
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  loginButton: {
-    minHeight: 80,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f6c650",
-    borderRadius: 28,
-    gap: 16,
-    marginTop: 32,
-  },
-  loginButtonText: {
-    color: "rgb(80, 56, 46)",
-    fontSize: 25,
-    fontWeight: "800",
-    writingDirection: "rtl",
-  },
-  signupPrompt: {
-    color: "#fff8ec",
-    fontSize: 15,
-    textAlign: "right",
-    writingDirection: "rtl",
-    marginTop: 4,
-  },
-  signupAction: {
-    color: "#f6c650",
-    fontWeight: "800",
-  },
-});
 
 export default LoginScreen;
