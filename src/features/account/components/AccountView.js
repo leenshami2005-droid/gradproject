@@ -1,0 +1,121 @@
+import LogoutButton from "../../../shared/components/LogoutButton";
+import CommunitySettings from "../../community/components/CommunitySettings";
+import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
+import LineIcon from "../../../shared/components/LineIcon";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { styles, colors } from "../../../shared/theme/rifqTheme";
+import Button from "../../../shared/components/Button";
+import Copy from "../../../shared/components/Copy";
+import FormInput from "../../../shared/components/FormInput";
+import SectionAction from "../../veterinarian/components/SectionAction";
+import { statusLabels } from "../../verification/utils/verification";
+import useRejectionReason from "../../verification/services/useRejectionReason";
+
+export function Option({ icon, label, onPress }) {
+  return <Pressable accessibilityRole="button" onPress={onPress}
+    style={({ pressed }) => [styles.row, local.option, pressed && styles.disabled]}>
+    <LineIcon name={icon} size={21} />
+    <View style={local.optionLabel}>
+      <Copy>{label}</Copy>
+    </View>
+    <LineIcon name="more" size={17} color={colors.muted} />
+  </Pressable>;
+}
+
+export default function AccountView({
+  profile, photoURL, draft, setDraft, saving, nameError,
+  editName, saveName, role, pawClearance, children, openVerification, confirmLogout,
+}) {
+  const status = openVerification && (profile.verificationStatus || "unverified");
+  const reason = useRejectionReason(status ? profile : {});
+  const tone = {
+    verified: { color: colors.green, backgroundColor: colors.sageTint },
+    pending: { color: colors.ink, backgroundColor: colors.goldTint },
+    revoked: { color: colors.red, backgroundColor: colors.paper },
+    rejected: { color: colors.red, backgroundColor: "#f8e9e5" },
+    unverified: { color: colors.muted, backgroundColor: colors.paper },
+  }[status] || { color: colors.muted, backgroundColor: colors.paper };
+  const action = status === "unverified" ? "توثيق الحساب" :
+    status === "pending" ? "تعديل طلب التوثيق" :
+    status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
+
+  return <SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingBottom: 76 }]}>
+      <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>
+      <View style={local.profile}>
+        <View style={local.avatar}>
+          <ProfilePhoto uri={photoURL} name={profile.name} size={82} />
+        </View>
+        <View style={local.nameRow}>
+          {draft === null && <View style={local.edit} />}
+          <Copy bold style={[styles.center, local.name]}>{profile.name}</Copy>
+          {draft === null && <Pressable accessibilityRole="button" accessibilityLabel="تعديل الاسم"
+            onPress={editName} style={local.edit}>
+            <LineIcon name="edit" size={17} />
+          </Pressable>}
+        </View>
+        <Copy selectable style={[local.caption, local.email]}>{profile.email}</Copy>
+        <View style={[styles.row, local.role]}>
+          <Copy>{role}</Copy>
+          {status && <View style={[local.badge, { backgroundColor: tone.backgroundColor }]}>
+            {status === "verified" && !profile.clinicDisabled && <LineIcon name="shield" size={15} />}
+            <Copy style={{ color: tone.color, fontSize: 13 }}>{statusLabels[status]}</Copy>
+          </View>}
+        </View>
+        {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}
+        {status === "pending" && <Copy style={local.caption}>طلب التوثيق قيد المراجعة</Copy>}
+        {profile.clinicDisabled && <Copy style={styles.error}>العيادة غير متاحة للحجز بقرار الإدارة</Copy>}
+        {!!reason && <Copy style={local.caption}>{reason}</Copy>}
+      </View>
+      {draft !== null && <View style={styles.stack}>
+        <FormInput label="الاسم" autoComplete="name" maxLength={80} value={draft}
+          editable={!saving} onChangeText={setDraft} error={nameError} placeholder="اكتب اسمك" />
+        <Copy style={styles.muted}>يظهر اسمك لصاحب البلاغ عند تقديم المساعدة.</Copy>
+        <View style={styles.row}>
+          <Button style={[styles.fill, { borderRadius: 8 }]} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
+            disabled={saving} onPress={saveName} />
+          <SectionAction label="إلغاء" style={{ paddingHorizontal: 16 }} disabled={saving} onPress={() => setDraft(null)} />
+        </View>
+      </View>}
+      {children}
+      {status && <AccountCard title="التوثيق">
+        <Option icon="shield" label={action} onPress={openVerification} />
+      </AccountCard>}
+      <AccountCard title="الإعدادات">
+        <CommunitySettings uid={profile.uid} />
+      </AccountCard>
+      <LogoutButton onPress={confirmLogout} />
+      <View style={local.footer}>
+        <Copy style={local.caption}>رفق · منصة رعاية وإنقاذ الحيوانات</Copy>
+        <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
+      </View>
+    </ScrollView>
+  </SafeAreaView>;
+}
+
+export function AccountCard({ title, children }) {
+  return <View style={{ gap: 6 }}>
+    <Copy bold>{title}</Copy>
+    <View style={local.options}>{children}</View>
+  </View>;
+}
+
+const local = StyleSheet.create({
+  page: { backgroundColor: "#f5f0e7" },
+  content: { ...styles.rtl, flexGrow: 1, gap: 16, paddingBottom: 16 },
+  title: { alignSelf: "flex-start", textAlign: "right" },
+  profile: { alignItems: "center", gap: 3 },
+  avatar: { borderWidth: 3, borderColor: colors.white, borderRadius: 44 },
+  nameRow: { width: "100%", flexDirection: "row", justifyContent: "center", alignItems: "center" },
+  name: { fontSize: 22, lineHeight: 30, flexShrink: 1 },
+  edit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  caption: { fontSize: 13, lineHeight: 20, color: colors.muted, textAlign: "center" },
+  email: { writingDirection: "ltr", fontSize: 14 },
+  role: { marginVertical: 4, flexWrap: "wrap", justifyContent: "center" },
+  badge: { ...styles.row, gap: 4, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 14 },
+  options: { borderRadius: 16, backgroundColor: colors.white, paddingHorizontal: 16 },
+  option: { ...styles.rtl, minHeight: 56, paddingVertical: 12, gap: 12 },
+  optionLabel: { ...styles.fill, alignItems: "flex-start" },
+  footer: { marginTop: "auto", paddingTop: 8 },
+});

@@ -1,0 +1,32 @@
+name: Pilot impact
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: pilot-impact
+jobs:
+  refresh:
+    if: vars.PILOT_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/operator" --ignore-scripts --no-audit --no-fund firebase-admin@13.10.0
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.PILOT_PROVIDER }}
+          service_account: ${{ vars.PILOT_SERVICE_ACCOUNT }}
+      - run: node scripts/pilot/refresh.mjs "$MODE"
+        env:
+          NODE_PATH: ${{ runner.temp }}/operator/node_modules
+          PILOT_PROJECT: ${{ vars.PILOT_PROJECT }}
+          PILOT_RUN: ${{ vars.PILOT_RUN }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && 'live' || 'once' }}
