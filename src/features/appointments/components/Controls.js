@@ -9,11 +9,11 @@ import SectionAction from "../../veterinarian/components/SectionAction";
 export function Feedback({ source, empty }) {
   if (source.loading) return <ActivityIndicator accessibilityLabel="جارٍ التحميل" color={colors.green} />;
   if (source.missing) return <Copy style={styles.muted}>لم يعد هذا العنصر متاحاً.</Copy>;
-  if (source.error) return <View>
+  if (source.error) return <View style={{ gap: 8 }}>
     <Copy style={styles.error}>تعذّر تحميل البيانات. تحقّق من الاتصال.</Copy>
     <SectionAction label="إعادة المحاولة" onPress={source.retry} />
   </View>;
-  return empty ? <Copy style={[styles.muted, { paddingVertical: 12 }]}>{empty}</Copy> : null;
+  return empty ? <Copy style={[styles.muted, { paddingVertical: 16 }]}>{empty}</Copy> : null;
 }
 
 export function Photo({ uri, pet, cover, fallback = "clinic" }) {
@@ -37,7 +37,7 @@ export function Chip({ selected, label, onPress }) {
 
 export function Strip({ children }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-    style={styles.rtl} contentContainerStyle={{ gap: 7, flexGrow: 1, ...styles.rtl }}>
+    style={[styles.rtl, { flexGrow: 0 }]} contentContainerStyle={{ gap: 7, flexGrow: 1, ...styles.rtl }}>
     {children}
   </ScrollView>;
 }

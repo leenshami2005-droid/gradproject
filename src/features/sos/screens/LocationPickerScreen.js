@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -35,6 +35,7 @@ export default function LocationPickerScreen({  onClose,
   hint,
   title = "تحديد موقع الحيوان",
   markerTitle = "موقع الحيوان"}) {
+  const surface = useServiceTheme();
   const admin = React.useContext(AdminLayout);
   const [location, setLocation] = useState(initialLocation);
   const [address, setAddress] = useState(null);
@@ -130,12 +131,12 @@ export default function LocationPickerScreen({  onClose,
       </View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={[styles.title,admin && adminText]}>{title}</Text>
-          <Text style={[styles.secondary,admin && adminText]}>{hint || (initialLocation ? "اختر موقع العيادة على الخريطة." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
+          <Text style={[styles.title,(admin || surface.card) && adminText]}>{title}</Text>
+          <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{hint || (initialLocation ? "اختر موقع العيادة على الخريطة." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
         </View>
         <TouchableOpacity
           accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose}
-          style={styles.closeButton}
+          style={[styles.closeButton, surface.control]}
         >
           <Text style={styles.closeText}>×</Text>
         </TouchableOpacity>
@@ -162,26 +163,26 @@ export default function LocationPickerScreen({  onClose,
             <Circle cx={12} cy={12} r={3} fill={colors.success} />
             <Path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke={colors.success} strokeWidth={2} />
           </Svg>
-          <Text style={[styles.gpsText,admin && adminText]}>استخدام موقعي الحالي</Text>
+          <Text style={[styles.gpsText,(admin || surface.card) && adminText]}>استخدام موقعي الحالي</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.addressCard}>
+      <View style={[styles.addressCard, surface.card]}>
         <View style={styles.addressHeader}>
-          <Text style={[styles.addressTitle,admin && adminText]}>العنوان المحدد</Text>
+          <Text style={[styles.addressTitle,(admin || surface.card) && adminText]}>العنوان المحدد</Text>
           {loading && <ActivityIndicator size="small" color={colors.success} />}
         </View>
-        <Text style={[styles.secondary,admin && adminText]}>{addressStatus}</Text>
-        {!!error && <Text style={[styles.error,admin && adminText]}>{error}</Text>}
+        <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{addressStatus}</Text>
+        {!!error && <Text style={[styles.error,(admin || surface.card) && adminText]}>{error}</Text>}
       </View>
 
       <TouchableOpacity
         disabled={!canConfirm}
         onPress={() => onConfirm(location, address)}
         accessibilityRole="button"
-        style={[styles.confirmButton, !canConfirm && styles.confirmDisabled]}
+        style={[styles.confirmButton, surface.primary, !canConfirm && styles.confirmDisabled]}
       >
-        <Text style={[styles.confirmText, !canConfirm && styles.confirmDisabledText]}>
+        <Text style={[styles.confirmText, surface.primary && {color:"#fff"}, !canConfirm && styles.confirmDisabledText]}>
           تأكيد الموقع
         </Text>
       </TouchableOpacity>

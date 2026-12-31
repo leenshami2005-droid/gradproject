@@ -1,3 +1,5 @@
+import { useMotion } from "../../../shared/hooks/useMotion";
+import { adminText } from "../../../shared/theme/AdminLayout";
 import { PersonalServices } from "../../../shared/theme/ServiceTheme";
 import { AtmosphericBackground, tone, design } from "../../home/components/Surfaces";
 import { ltr } from "../../../shared/theme/direction";
@@ -19,6 +21,7 @@ import { rescueStatuses as statuses } from "../utils/rescueLifecycle";
 import ReportActions from "./ReportActions";
 
 export default function RescueDetailsModal({ report, visible, onClose }) {
+  const reduce = useMotion();
   const personal = useContext(PersonalServices);
   const { state, watchDetails } = useContext(SOSContext);
   const { state: { user } } = useContext(AuthContext);
@@ -48,7 +51,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
   useEffect(() => {
     const transition = Animated.timing(progress, {
       toValue: open ? 1 : 0,
-      duration: open ? 260 : 175,
+      duration: reduce === false ? (open ? 260 : 175) : 0,
       easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
       useNativeDriver: Platform.OS !== "web",
     });
@@ -56,7 +59,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
       if (finished && !open) setDisplayed(null);
     });
     return () => transition.stop();
-  }, [open, progress]);
+  }, [open, progress, reduce]);
 
   if (!displayed) return null;
 
@@ -111,18 +114,18 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
             {!composing && (
               <View>
                 <RescueArt type={caseType} imageUrl={displayed.imageUrl} expanded />
-                <Text style={[styles.title, personal && {color:tone.forest}]}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
-                <Text style={styles.description}>{description || "لا يوجد وصف إضافي"}</Text>
-                <View style={styles.location}>
+                <Text style={[styles.title, adminText, personal && {color:tone.forest}]}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
+                <Text style={[styles.description, adminText]}>{description || "لا يوجد وصف إضافي"}</Text>
+                <View style={[styles.location, { flexWrap: "wrap" }]}>
                   <Svg width={18} height={20} viewBox="0 0 20 22">
                     <Path d="M10 20S3 13 3 9a7 7 0 1 1 14 0c0 4-7 11-7 11Z"
                       fill="none" stroke={colors.muted} strokeWidth={1.5} />
                     <Circle cx={10} cy={9} r={2.4} fill={colors.muted} />
                   </Svg>
-                  <Text style={styles.address}>{reportAddress(address)}</Text>
+                  <Text style={[styles.address, adminText]}>{reportAddress(address)}</Text>
                   <Text style={styles.distance}>{distanceText || "المسافة غير متاحة"}</Text>
                 </View>
-                <Text style={styles.description}>{reportDate(current.createdAt)}</Text>
+                <Text style={[styles.description, adminText]}>{reportDate(current.createdAt)}</Text>
                 {maps ? (
                   <Pressable accessibilityRole="link" style={styles.mapButton} onPress={() => {
                     setMapError(false);
@@ -130,8 +133,8 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
                   }}>
                     <Text style={styles.distance}>فتح الموقع في الخرائط ↗</Text>
                   </Pressable>
-                ) : <Text style={styles.description}>الموقع غير متاح</Text>}
-                {mapError && <Text style={styles.description}>تعذّر فتح الخرائط.</Text>}
+                ) : <Text style={[styles.description, adminText]}>الموقع غير متاح</Text>}
+                {mapError && <Text style={[styles.description, adminText]}>تعذّر فتح الخرائط.</Text>}
               </View>
             )}
             <ReportActions key={`actions-${displayed.id}`} details={details} uid={user?.uid} onResolved={onClose}>

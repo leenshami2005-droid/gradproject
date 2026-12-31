@@ -145,14 +145,14 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
 }
 
 const styles = StyleSheet.create({
-  list: { maxHeight: 360, flexShrink: 1, flexGrow: 0 },
+  list: { maxHeight: 360, minHeight: 0, flexShrink: 1, flexGrow: 0 },
   input: {
-    flex: 1, minHeight: 40, maxHeight: 100, paddingHorizontal: 12, paddingVertical: 5,
-    borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
+    flex: 1, minHeight: 46, maxHeight: 100, paddingHorizontal: 12, paddingVertical: 5,
+    borderRadius: 20, backgroundColor: "#FFFCF8DB", borderWidth: 1, borderColor: "#ADBFA077",
   },
   comment: { paddingVertical: 10, gap: 5 },
   commentHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   date: { fontSize: 12 },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-  confirmRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 },
+  confirmRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 5 },
 });

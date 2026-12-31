@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../theme/ServiceTheme";
 import { signOut } from "firebase/auth";
 import { auth } from "../../config/firebase";
 import { Alert, Pressable, View } from "react-native";
@@ -7,6 +8,7 @@ import Copy from "./Copy";
 import LineIcon from "./LineIcon";
 
 export default function LogoutButton({ onPress, darkPanel = false }) {
+  const surface = useServiceTheme();
   return (
     <View style={[ltr, { alignSelf: "stretch", alignItems: "flex-start" }]}>
       <Pressable
@@ -16,6 +18,7 @@ export default function LogoutButton({ onPress, darkPanel = false }) {
           styles.row,
           rtl,
           { minHeight: 44, paddingHorizontal: 6 },
+          surface.card && { paddingHorizontal: 14, backgroundColor: "#F7D9CF99", borderRadius: 18 },
           darkPanel && { backgroundColor: colors.paper, borderRadius: 12 },
           pressed && styles.disabled,
         ]}

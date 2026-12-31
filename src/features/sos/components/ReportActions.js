@@ -114,11 +114,11 @@ export default function ReportActions({ details, uid, onResolved, children }) {
         {!report.hidden && canChangeStatus(report, uid, "in_progress") && (
           <Pressable accessibilityRole="button" disabled={busy} style={styles.button}
             onPress={() => update("in_progress")}>
-            <Text style={[styles.text, adminText, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
+            <Text style={[styles.text, adminText, styles.bold, styles.white, styles.center]}>الإنقاذ جارٍ</Text>
           </Pressable>
         )}
         <Pressable accessibilityRole="button" disabled={busy} style={[styles.card, surface.card]} onPress={toggleClosure}>
-          <Text style={[styles.text, adminText, styles.bold]}>إغلاق البلاغ وتحديد النتيجة</Text>
+          <Text style={[styles.text, adminText, styles.bold, styles.center]}>إغلاق البلاغ وتحديد النتيجة</Text>
         </Pressable>
       </>}
       {!!error && <Text style={[styles.text, adminText, styles.error]}>{error}</Text>}

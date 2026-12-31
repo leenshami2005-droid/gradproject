@@ -46,10 +46,8 @@ const [loading, setLoading] = useState(false);
   return (
     <PetPage title="تعديل حيوان" onBack={navigation.goBack}>
       {pet ? (
-        <BaseCard style={styles.elevated}>
           <PetForm key={pet.id} pet={pet} onSubmit={handleSubmit}
             onDelete={() => setConfirm(true)} />
-        </BaseCard>
       ) : <EmptyState message="هذا الحيوان غير موجود." />}
       <ConfirmModal visible={confirm} title="هل أنت متأكد؟" message="سيُحذف الحيوان وسجله الصحي وتطعيماته ومواعيده."
         busy={loading} onConfirm={handleConfirmDelete} onCancel={() => setConfirm(false)} />

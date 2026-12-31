@@ -44,7 +44,7 @@ function Vote({ group, item, first = false, title, children }) {
       wait(false);
     }
   }
-  return <View style={styles.card}>
+  return <View style={[styles.card, styles.rtl]}>
     {!!title && <Copy bold>{title}</Copy>}
     {!first && <Copy>{labels[status(item)]}</Copy>}
     {!(mine in item) && (open ? <>

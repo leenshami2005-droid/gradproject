@@ -62,7 +62,7 @@ export default function CommunityReportModal({ visible, post, service, onClose }
                 onPress={() => setReason(item)}
                 style={[styles.reason, reason === item && styles.selectedReason]}>
                 <View style={[styles.radio, reason === item && styles.selectedRadio]} />
-                <Copy bold={reason === item}>{item}</Copy>
+                <Copy style={theme.fill} bold={reason === item}>{item}</Copy>
               </Pressable>
             ))}
           </View>
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   reason: {
     minHeight: 45, flexDirection: "row", alignItems: "center", gap: 10,
     paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFCF8AB",
   },
   selectedReason: { borderColor: colors.green, backgroundColor: colors.sageTint },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.muted },

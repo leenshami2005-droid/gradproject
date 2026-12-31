@@ -70,7 +70,7 @@ export default function CommunityImageSlot({
 const styles = StyleSheet.create({
   container: { width: 138, gap: 5 },
   preview: {
-    width: 138, height: 96, borderRadius: 12, overflow: "hidden",
+    width: 138, height: 102, borderRadius: 18, overflow: "hidden",
     alignItems: "center", justifyContent: "center", backgroundColor: colors.sageTint,
   },
   emptyPreview: { borderWidth: 1, borderColor: colors.line },
@@ -82,8 +82,8 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 4 },
   action: {
-    minHeight: 28, minWidth: 42, paddingHorizontal: 5, borderRadius: 8,
-    justifyContent: "center", alignItems: "center", backgroundColor: colors.goldTint,
+    minHeight: 44, minWidth: 44, paddingHorizontal: 8, borderRadius: 15,
+    justifyContent: "center", alignItems: "center", backgroundColor: "#ADBFA04D",
   },
   actionText: { color: colors.green, fontSize: 12 },
   error: { color: colors.red, fontSize: 12 },

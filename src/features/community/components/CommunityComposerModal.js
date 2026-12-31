@@ -1,4 +1,3 @@
-import { ltr } from "../../../shared/theme/direction";
 import { useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import Button from "../../../shared/components/Button";
@@ -110,6 +109,6 @@ export default function CommunityComposerModal({
 const styles = StyleSheet.create({
   content: { ...theme.rtl, gap: 14, paddingBottom: 4 },
   imageHeader: { gap: 3 },
-  imageScroll: { ...ltr, flexGrow: 0 },
-  images: { flexDirection: "row", gap: 10, paddingVertical: 2 },
+  imageScroll: { ...theme.rtl, flexGrow: 0 },
+  images: { ...theme.rtl, flexGrow: 1, flexDirection: "row", gap: 10, paddingVertical: 2 },
 });

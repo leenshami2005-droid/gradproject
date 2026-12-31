@@ -70,9 +70,9 @@ export default function HealthModal({ petId, kind, record, mode: initial, close 
 
   return <Modal transparent visible animationType="fade" onRequestClose={() => { if (!lock.current) close(); }}>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.overlay, { padding: 14 }]}>
-      <BaseCard style={[styles.dialog, { maxHeight: "88%", maxWidth: 390, padding: 14 }]}>
+      <BaseCard style={[styles.dialog, { maxHeight: "92%", maxWidth: 390, padding: 14 }]}>
         <Copy bold style={styles.heading}>{title}</Copy>
-        <ScrollView key={mode} style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.stack}>
+        <ScrollView key={mode} style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.stack}>
           {confirm ? <Copy>{mode === "delete" ? "هل تريد حذف السجل وأي تذكير مرتبط به؟" : "هل تم هذا الموعد؟"} {record[spec.name]}</Copy>
             : Object.entries(labels(kind)).map(field)}
           {mode === "view" && <View style={styles.row}>
