@@ -1,3 +1,4 @@
+import { tone } from "../../shared/theme/sage";
 import { AdminMetricRows, metricCard, FadeSection, ImpactGroup, MetricGrid } from "../admin/components/StatisticsScroll";
 import { useMemo, useState } from "react";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
@@ -140,6 +141,7 @@ function Analysis({ rows, from, to }) {
 }
 
 export function Filtered({ rows }) {
+  const { width, fontScale } = useWindowDimensions();
   const [today] = useState(() => day(Date.now()));
   const [period, choose] = useState(0);
   const [start, setStart] = useState(shift(today, -29));
@@ -163,7 +165,7 @@ export function Filtered({ rows }) {
             accessibilityState={{ selected: period === id }}
             key={id}
             onPress={() => choose(id)}
-            style={[s.button, { backgroundColor: period === id ? colors.green : colors.goldTint }]}
+            style={[s.tab, period === id && { backgroundColor: tone.forest }]}
           >
             <Copy style={period === id && s.white}>{label}</Copy>
           </Pressable>
@@ -172,17 +174,17 @@ export function Filtered({ rows }) {
       {period === -1 && (
         <>
           <Copy>من / إلى بتوقيت الأردن (YYYY-MM-DD)</Copy>
-          <View style={s.row}>
+          <View style={width / fontScale < 345 ? s.stack : s.row}>
             <TextInput
               accessibilityLabel="من"
-              style={[s.input, s.fill, { direction: "ltr", writingDirection: "ltr", textAlign: "right" }]}
+              style={[s.input, width / fontScale >= 345 && s.fill, { direction: "ltr", writingDirection: "ltr", textAlign: "right" }]}
               maxLength={10}
               value={start}
               onChangeText={setStart}
             />
             <TextInput
               accessibilityLabel="إلى"
-              style={[s.input, s.fill, { direction: "ltr", writingDirection: "ltr", textAlign: "right" }]}
+              style={[s.input, width / fontScale >= 345 && s.fill, { direction: "ltr", writingDirection: "ltr", textAlign: "right" }]}
               maxLength={10}
               value={end}
               onChangeText={setEnd}

@@ -2,6 +2,8 @@ import Svg, { Ellipse, Path } from "react-native-svg";
 import { colors } from "../theme/rifqTheme";
 
 const paths = {
+  history: "M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l4 2",
+  users: "M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M18 4q5 4 0 7m1 3q4 1 3 7",
   send: "M2 12 22 3l-4 9 4 9L2 12Zm0 0h16",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
   sparkles: "M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 1V8M15.5 4.5H22.5",

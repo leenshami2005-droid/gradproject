@@ -36,7 +36,7 @@ export function AdminMember({ route, navigation }) {
       <View style={styles.card}>
         <Copy bold style={styles.heading}>{p.name}</Copy>
         <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
-        <Copy selectable style={[styles.muted,{writingDirection:"ltr"}]}>{id}</Copy>
+        <Copy selectable style={[styles.muted,{direction:"ltr",writingDirection:"ltr",textAlign:"right"}]}>{id}</Copy>
         <Copy style={styles.muted}>تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
       </View>
       {vet && <Clinic clinic={p.clinic} />}
@@ -49,7 +49,7 @@ export function AdminMember({ route, navigation }) {
         {!!r.rejectionReason && <Copy style={styles.error}>{r.rejectionReason}</Copy>}
       </View>}
       {review && !r && <Copy style={styles.muted}>لا يوجد طلب توثيق مسجّل.</Copy>}
-      {(vet || p.specialty==="rescuer") && !review && <Row title="مراجعة طلب التوثيق" onPress={() => navigation.push("Member",{id,review:true})} />}
+      {(vet || p.specialty==="rescuer") && !review && <Row icon="shield" title="مراجعة طلب التوثيق" onPress={() => navigation.push("Member",{id,review:true})} />}
       {vet && <>
         <Copy bold>الحجز · {p.clinicDisabled ? "معطّل بقرار الإدارة" : available ? "متاح" : "غير متاح"}</Copy>
         <Decision options={[
@@ -63,13 +63,13 @@ export function AdminMember({ route, navigation }) {
       {activeRestriction(restriction) && <Copy>{restriction.reason} · {expiration(restriction)}</Copy>}
       <Decision options={[{action:activeRestriction(restriction) ? "lift" : "restrict", id,expected:restriction?.auditId}]}
         reload={source.reload} />
-      <Row title="سجل قرارات الحساب" onPress={() => navigation.navigate("History",{id})} />
+      <Row icon="history" title="سجل قرارات الحساب" onPress={() => navigation.navigate("History",{id})} />
     </>}
   </Page>;
 }
 
 function Evidence({ uri }) {
-  return <Image source={{uri}} resizeMode="contain" style={{ width:"100%",height:235,borderRadius:12 }} />;
+  return <Image source={{uri}} resizeMode="contain" style={{ width:"100%",height:235,borderRadius:20 }} />;
 }
 
 export function AdminReport({ route,navigation }) {
@@ -88,7 +88,7 @@ export function AdminReport({ route,navigation }) {
         <Copy bold style={styles.heading}>{flagReasons[report.reason] || report.reason}</Copy>
         {!!report.explanation && <Copy>{report.explanation}</Copy>}
         <Copy style={styles.muted}>{reportStatus[report.status]} · {formatted(report.createdAt)}</Copy>
-        <Copy selectable style={{writingDirection:"ltr"}}>{id}</Copy>
+        <Copy selectable style={{direction:"ltr",writingDirection:"ltr",textAlign:"right"}}>{id}</Copy>
       </View>
       {evidence && (!content || !content.updatedAt.isEqual(evidence.updatedAt)) && <View style={styles.card}>
         <Copy bold>النسخة وقت تقديم الشكوى</Copy>

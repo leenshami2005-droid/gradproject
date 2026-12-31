@@ -1,3 +1,4 @@
+import { styles } from "../../shared/theme/rifqTheme";
 import { useMemo, useState } from "react";
 import { Alert, Modal } from "react-native";
 import { doc } from "firebase/firestore";
@@ -35,13 +36,13 @@ function Form({store,close}) {
   return <>
     {field("name","اسم المتجر",100)}
     {field("area","المدينة أو المنطقة",80)}
-    <Copy bold>موقع المتجر</Copy>
+    <Copy bold style={styles.heading}>موقع المتجر</Copy>
     <Button label={data.location?"تغيير الموقع على الخريطة":"تحديد الموقع على الخريطة"} tone="gold" onPress={()=>pick(true)} />
     {data.location && <Copy style={{writingDirection:"ltr",direction:"ltr",textAlign:"right"}}>{data.location.latitude.toFixed(5)} ، {data.location.longitude.toFixed(5)}</Copy>}
     {field("address","العنوان",250)}
-    <Copy bold>الفئات</Copy>
+    <Copy bold style={styles.heading}>الفئات</Copy>
     <Options multiple values={categories} value={data.categories} onChange={categories=>change({categories})} />
-    <Copy bold>معلومات اختيارية</Copy>
+    <Copy bold style={styles.heading}>معلومات اختيارية</Copy>
     {field("description","الوصف",500,{multiline:true})}
     {field("hours","ساعات العمل",150)}
     {field("phone","الهاتف",25,{keyboardType:"phone-pad"})}
@@ -52,7 +53,7 @@ function Form({store,close}) {
     <ImagePickerField value={data.imageUrl} onChange={imageUrl=>change({imageUrl,imagePublicId:null})}>
       <Copy>إضافة صورة المتجر</Copy>
     </ImagePickerField>
-    <Copy bold>الظهور في الدليل</Copy>
+    <Copy bold style={styles.heading}>الظهور في الدليل</Copy>
     <Choices values={{yes:"منشور",no:"غير منشور"}} selected={data.active?"yes":"no"} onChange={v=>change({active:v==="yes"})} />
     <Submit revision={data} label="حفظ المتجر" run={save} />
     {picking && <Modal onRequestClose={()=>pick(false)}>

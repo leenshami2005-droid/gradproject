@@ -1,5 +1,6 @@
+import SageScroll from "../../../shared/components/SageScroll";
 import { Children, createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { styles } from "../../../shared/theme/rifqTheme";
 import { useMotion, useProgress } from "../../impact/Charts";
@@ -13,24 +14,25 @@ export default function StatisticsScroll({ children }) {
   const [height, resize] = useState(0);
   const focused = useIsFocused();
   const reduce = useMotion();
+  const track = useMemo(() => event => tracker.update(event.nativeEvent.contentOffset.y), [tracker]);
   const viewport = useMemo(
     () => ({ height, tracker, reduce, focused }),
     [height, tracker, reduce, focused],
   );
   return (
-    <ScrollView
+    <SageScroll
       keyboardShouldPersistTaps="handled"
       style={styles.fill}
       removeClippedSubviews={false}
       contentInsetAdjustmentBehavior="never"
       onLayout={(e) => resize(e.nativeEvent.layout.height)}
-      onScroll={e => tracker.update(e.nativeEvent.contentOffset.y)}
+      onScroll={track}
       scrollEventThrottle={16}
     >
       <Viewport.Provider value={viewport}>
         <View collapsable={false} style={[styles.content, styles.rtl]}>{children}</View>
       </Viewport.Provider>
-    </ScrollView>
+    </SageScroll>
   );
 }
 
@@ -63,7 +65,7 @@ export function MetricGrid({ children }) {
 
 // Only the row shares animation progress. Its cards are ordinary flex siblings,
 // so the tallest label determines the height before the next row is placed.
-export const metricCard = [styles.card, styles.fill, { padding: 11, justifyContent: "center" }];
+export const metricCard = [styles.card, styles.fill, { padding: 12, minHeight: 92, justifyContent: "center" }];
 
 export function AdminMetricRows({ items, renderCell }) {
   const { width, fontScale } = useWindowDimensions();

@@ -6,7 +6,7 @@ import { db } from "../../config/firebase";
 import { LocationContext } from "../../shared/context/LocationContext";
 import { colors, styles } from "../../shared/theme/rifqTheme";
 import Copy from "../../shared/components/Copy";
-import FormInput from "../../shared/components/FormInput";
+import SearchField from "../../shared/components/SearchField";
 import Button from "../../shared/components/Button";
 import VetPage from "../veterinarian/components/VetPage";
 import SectionAction from "../veterinarian/components/SectionAction";
@@ -39,16 +39,16 @@ const labels = store=>store.categories.map(k=>categories[k]).join(" · ");
 function StoreCard({store,admin,navigation}) {
   const surface = useServiceTheme();
   const edit = ()=>navigation.navigate("StoreEditor",{id:store.id});
-  if (admin) return <Row title={store.name} subtitle={store.area+" · "+labels(store)}
+  if (admin) return <Row icon="store" title={store.name} subtitle={store.area+" · "+labels(store)}
     note={store.active?"منشور":"غير منشور"} onPress={edit} />;
   return <View style={[styles.card, surface.card]}>
     <View style={styles.row}>
+      <Photo uri={store.imageUrl} fallback="store" />
       <View style={styles.fill}>
         <Copy bold style={styles.heading}>{store.name}</Copy>
         <Copy style={styles.muted}>{store.area}</Copy>
         {Number.isFinite(store.distance) && <Copy style={{color:colors.green}}>{distanceLabel(store.distance)}</Copy>}
       </View>
-      <Photo uri={store.imageUrl} fallback="store" />
     </View>
     <Copy>{labels(store)}</Copy>
     <View style={[styles.row,{justifyContent:"space-between",flexWrap:"wrap"}]}>
@@ -77,7 +77,7 @@ export default function Stores({navigation,route}) {
       <Button label="إضافة متجر" onPress={()=>navigation.navigate("StoreEditor")} />
       <Choices values={{all:"الكل",active:"منشور",inactive:"غير منشور"}} selected={status} onChange={filter} />
     </>}
-    <FormInput label="البحث" placeholder="اسم المتجر أو المنطقة أو الفئة" value={search} onChangeText={setSearch} />
+    <SearchField label="البحث" placeholder="اسم المتجر أو المنطقة أو الفئة" value={search} onChangeText={setSearch} />
     <Strip>{Object.entries({"":"كل الفئات",...categories}).map(([key,label])=>
       <Chip key={key} label={label} selected={category===key} onPress={()=>select(key)} />)}</Strip>
     {!admin && <>
@@ -103,7 +103,7 @@ export function StoreDetails({route,navigation}) {
       <Copy bold style={styles.title}>{store.name}</Copy>
       <Copy>{store.area} · {store.address}</Copy>
       {!!store.description && <Copy>{store.description}</Copy>}
-      <Copy bold>المنتجات والخدمات</Copy>
+      <Copy bold style={styles.heading}>المنتجات والخدمات</Copy>
       <Copy>{labels(store)}</Copy>
       {!!store.hours && <Copy>ساعات العمل · {store.hours}</Copy>}
       <Actions store={store} details />

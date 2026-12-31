@@ -8,7 +8,7 @@ import { Pressable, View } from "react-native";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
 import { auth, isPilot } from "../../../config/firebase";
 import Copy from "../../../shared/components/Copy";
-import FormInput from "../../../shared/components/FormInput";
+import SearchField from "../../../shared/components/SearchField";
 import Button from "../../../shared/components/Button";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { statusLabels } from "../../verification/utils/verification";
@@ -59,7 +59,7 @@ function Operational({ navigation, data }) {
   return <>
     <Copy style={styles.muted}>المؤشرات التشغيلية · الطلبات والشكاوى المعلّقة</Copy>
     <AdminMetricRows key={String(Boolean(data))} items={stats} renderCell={([label, route, params], i, p) => (
-      <Pressable accessibilityRole="button" style={metricCard}
+      <Pressable accessibilityRole="button" style={({ pressed }) => [metricCard, pressed && styles.disabled]}
         onPress={() => navigation.navigate(route, params ? { ...params, reset: Date.now() } : undefined)}>
         <Counter value={data?.[i]} p={p} size={25} />
         <Copy style={[styles.center, { fontSize: 15 }]}>{label}</Copy>
@@ -74,12 +74,11 @@ export function AdminHome({ navigation }) {
       <ProfilePhoto name="مسؤول رفق" uri={auth.currentUser?.photoURL} size={44} />
     </Pressable>
   }>
-    <Copy bold style={styles.heading}>الإدارة</Copy>
     <Row icon="shield" title="الشكاوى" subtitle="مراجعة شكاوى المنشورات وحالات الإنقاذ" onPress={() => navigation.navigate("Reports")} />
-    <Row title="إدارة المستخدمين" subtitle="البحث والحسابات المقيّدة" onPress={() => navigation.navigate("Users")} />
-    <Row title="إدارة متاجر الحيوانات" onPress={() => navigation.navigate("AdminStores")} />
-    <Row title="إدارة العيادات" subtitle="التوثيق وتوفّر الحجز" onPress={() => navigation.navigate("Clinics")} />
-    <Row title="سجل القرارات" onPress={() => navigation.navigate("History")} />
+    <Row icon="users" title="إدارة المستخدمين" subtitle="البحث والحسابات المقيّدة" onPress={() => navigation.navigate("Users")} />
+    <Row icon="store" title="إدارة متاجر الحيوانات" onPress={() => navigation.navigate("AdminStores")} />
+    <Row icon="clinic" title="إدارة العيادات" subtitle="التوثيق وتوفّر الحجز" onPress={() => navigation.navigate("Clinics")} />
+    <Row icon="history" title="سجل القرارات" onPress={() => navigation.navigate("History")} />
     <Row icon="sparkles" title="المساعد الذكي" subtitle="قريباً" onPress={() => navigation.navigate("Assistant")} />
   </Page>;
 }
@@ -94,7 +93,7 @@ export function AdminAccount({ navigation }) {
       <Copy selectable style={[styles.center,styles.muted,{writingDirection:"ltr",fontSize:14}]}>{auth.currentUser?.email}</Copy>
       {!!auth.currentUser?.displayName && <Copy>مسؤول رفق</Copy>}
     </View>
-    <Row title="سجل القرارات" onPress={() => navigation.navigate("History")} />
+    <Row icon="history" title="سجل القرارات" onPress={() => navigation.navigate("History")} />
     <LogoutButton onPress={confirmLogout} />
   </Page>;
 }
@@ -153,7 +152,7 @@ function List({ navigation, route }) {
       {clinics && <Choices selected={field} values={{clinic:"اسم العيادة",name:"اسم الطبيب"}}
         onChange={key => reset(setField,key)} />}
       <View style={styles.row}>
-        <View style={styles.fill}><FormInput label="البحث ببداية الاسم" value={term} onChangeText={setTerm}
+        <View style={styles.fill}><SearchField label="البحث ببداية الاسم" value={term} onChangeText={setTerm}
           onSubmitEditing={() => reset(setSearch,term.trim())} returnKeyType="search" /></View>
         <Button label="بحث" onPress={() => reset(setSearch,term.trim())} />
       </View>
