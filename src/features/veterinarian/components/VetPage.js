@@ -20,7 +20,7 @@ export default function VetPage({ title, onBack, children, rightAligned = false,
       <View style={{ width: 44 }} />
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, admin && styles.rtl, rightAligned && !admin && ltr, { paddingHorizontal: 20, gap: 16 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, (admin || arabic) && styles.rtl, rightAligned && !admin && ltr, { paddingHorizontal: 20, gap: 16 }]}>
         {children}
       </ScrollView>
     </KeyboardAvoidingView>

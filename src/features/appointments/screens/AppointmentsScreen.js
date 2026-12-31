@@ -17,7 +17,7 @@ export default function AppointmentsScreen({ navigation }) {
   };
   const dates = [...new Set([...calendar(now), ...source.rows.map(a => a.dateKey)])];
   const rows = groups[filter].filter(a => !day || day === a.dateKey);
-  return <VetPage title={source.vet ? "إدارة المواعيد" : "حجوزاتي"} onBack={navigation.goBack}>
+  return <VetPage arabic title={source.vet ? "إدارة المواعيد" : "حجوزاتي"} onBack={navigation.goBack}>
     {source.vet && <Strip>
       <Chip label="كل الأيام" selected={!day} onPress={() => setDay(null)} />
       {dates.map(key => <Chip key={key} label={dateLabel(key)} selected={day === key} onPress={() => setDay(key)} />)}

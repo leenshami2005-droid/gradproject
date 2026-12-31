@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendar, calendarDay, dateKey, dayMs, filterClinics, groupBookings, isOpen,
+import { calendar, calendarDay, monthGrid, clinicAddress, dateKey, dayMs, filterClinics, groupBookings, isOpen,
   petTasks, slotId, slots, startMillis, timeLabel, transitions, weekday } from "../src/features/appointments/utils/schedule.js";
 import { bookingFields } from "../src/features/appointments/services/bookings.js";
 import { publicClinic } from "../src/features/appointments/services/directory.js";
@@ -80,4 +80,19 @@ test("only a unique future confirmed pet visit is merged among existing tasks", 
   assert.deepEqual(merged.map(t => t.kind), ["appointments","clinic","appointments"]);
   assert.deepEqual(petTasks(manual, rows.slice(2), "p", now), manual);
   assert.equal(manual.length, 2);
+});
+
+test("Saturday-first month grid includes leap day and complete weeks", () => {
+  assert.equal(monthGrid(202701)[6], 20270101);
+  assert.equal(monthGrid(202802).filter(Boolean).at(-1), 20280229);
+  for (let m = 1; m <= 12; m++) assert.equal(monthGrid(202700 + m).length % 7, 0);
+});
+
+test("invalid locations stay accessible after nearby clinics without coordinate labels", () => {
+  const rows = [null, { latitude: 100, longitude: 35 }, clinic.location].map((location, id) =>
+    ({ ...clinic, id, location }));
+  assert.deepEqual(filterClinics(rows, "", "", clinic.location).map(c => c.id), [2, 0, 1]);
+  assert.deepEqual(filterClinics(rows, "", "", { latitude: NaN }).map(c => c.id), [0, 1, 2]);
+  assert.equal(clinicAddress("31.952، 35.903"), "");
+  assert.equal(clinicAddress("عمّان، شارع الجامعة"), "عمّان، شارع الجامعة");
 });

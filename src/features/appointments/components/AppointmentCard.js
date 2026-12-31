@@ -74,7 +74,7 @@ export function AppointmentInfo({ item, vet, now }) {
 export default function AppointmentCard({ item, source, now, compact }) {
   const surface = useServiceTheme();
   const navigation = useNavigation();
-  return <View style={[styles.card, surface.card, { gap: 9 }]}>
+  return <View style={[styles.card, styles.rtl, surface.card, { gap: 9 }]}>
     <Pressable accessibilityRole="button" style={styles.stack}
       onPress={() => navigation.navigate("AppointmentDetails", { id: item.id })}>
       <AppointmentInfo item={item} vet={source.vet} now={now} />
