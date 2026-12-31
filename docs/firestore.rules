@@ -62,7 +62,7 @@ service cloud.firestore {
     match /impactMembers/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
 
     match /administrators/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
+      allow get: if request.auth != null && (request.auth.uid == uid || admin());
     }
     function unrestricted() {
       let path = /databases/$(database)/documents/restrictions/$(request.auth.uid);
@@ -442,7 +442,8 @@ service cloud.firestore {
         && (before.verificationStatus!='verified' || (!existsAfter(/databases/$(database)/documents/publicClinics/$(uid))
           && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked))
         && (!exists(path) || get(path).data.status == before.verificationStatus)
-        && getAfter(path).data.status == after.verificationStatus;
+        && getAfter(path).data.status == after.verificationStatus
+        && managedClinic(getAfter(path).data) && completeClinic(getAfter(path).data);
     }
 
     match /verificationRequests/{uid} {
@@ -468,7 +469,7 @@ service cloud.firestore {
           && d.keys().hasOnly(['ownerId', 'specialty', 'practiceLicenseNumber', 'clinicLicenseNumber','clinic',
               'status', 'submittedAt', 'updatedAt', 'rejectionReason'])
           && d.ownerId == uid && d.specialty == 'veterinarian'
-          && managedClinic(d) && completeClinic(d) && validNumber(d.practiceLicenseNumber) && validNumber(d.clinicLicenseNumber)
+          && validNumber(d.practiceLicenseNumber) && validNumber(d.clinicLicenseNumber)
           && d.status == 'pending' && d.rejectionReason == null
           && d.submittedAt == request.time && d.updatedAt == request.time;
       }
@@ -476,7 +477,7 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list, delete: if false;
       allow create: if submission() && paired(get(/databases/$(database)/documents/users/$(uid)).data.verificationStatus,'pending');
-      allow update: if pendingEdit(uid,resource.data,request.resource.data,'veterinarian',
+      allow update: if resource.data.status=='pending' && pendingEdit(uid,resource.data,request.resource.data,'veterinarian',
           ['practiceLicenseNumber','clinicLicenseNumber','clinic']) && managedClinic(request.resource.data) && completeClinic(request.resource.data)
         && validNumber(request.resource.data.practiceLicenseNumber)
         && validNumber(request.resource.data.clinicLicenseNumber);

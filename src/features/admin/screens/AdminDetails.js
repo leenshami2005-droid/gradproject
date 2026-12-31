@@ -1,7 +1,8 @@
+import {completeClinic} from "../../veterinarian/utils/clinic";
+import {permissions,completeRescuer} from "../../rescuer/cases";
 import { RescuerReview } from "../../rescuer/Profile";
 import { Image, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
-import Button from "../../../shared/components/Button";
 import { styles } from "../../../shared/theme/rifqTheme";
 import { accountTypes, specialtyLabel } from "../../auth/utils/registration";
 import { statusLabels } from "../../verification/utils/verification";
@@ -21,6 +22,7 @@ function Clinic({ clinic }) {
     {!!clinic.services?.length && <Copy>{clinic.services.join(" · ")}</Copy>}
     {!!clinic.workingDays?.length && <Copy>{clinic.workingDays.join("، ")}</Copy>}
     {!!clinic.openingTime && <Copy>{clinic.openingTime} – {clinic.closingTime}</Copy>}
+    {!!clinic.whatsappNumber && <Copy selectable>واتساب · {clinic.whatsappNumber}</Copy>}
     <ClinicLocation clinic={{location:{latitude,longitude},address:clinic.address}} />
   </View>;
 }
@@ -30,17 +32,23 @@ export function AdminMember({ route, navigation }) {
   const { id,review } = route.params;
   const { profile:p,request:r,restriction,available } = source.data || {};
   const vet = p?.specialty === "veterinarian";
+  const clinic=review && r?.status==="pending"?r.clinic:p?.clinic;
+  const restricted=activeRestriction(restriction);
   const decision = (action) => ({ action,id,expected:p.updatedAt,submittedAt:r?.submittedAt,requestUpdatedAt:r?.updatedAt });
   return <Page title={review ? "مراجعة التوثيق" : "تفاصيل الحساب"} source={source} back>
     {p && <>
       <View style={styles.card}>
         <Copy bold style={styles.heading}>{p.name}</Copy>
         <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
-        <Copy selectable style={[styles.muted,{direction:"ltr",writingDirection:"ltr",textAlign:"right"}]}>{id}</Copy>
         <Copy style={styles.muted}>تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
       </View>
-      {vet && <Clinic clinic={p.clinic} />}
-      {review && r?.specialty==="rescuer" && <RescuerReview key={r.updatedAt.toMillis()} request={r} decision={decision} reload={source.reload} />}
+      {vet && clinic && <Clinic clinic={clinic} />}
+      {vet && <Copy>بيانات العيادة · {completeClinic(clinic)?"مكتملة":"غير مكتملة"}</Copy>}
+      {p.specialty==="rescuer" && <>
+        <Copy>الملف المهني · {completeRescuer(r)?"مكتمل":"غير مكتمل"}</Copy>
+        <Copy>البلاغات الخطرة · {restricted?"الحساب مقيّد":permissions(p,r).length?"متاحة ضمن التخصصات المعتمدة":p.verificationStatus==="verified"?"راجع التخصصات لتصحيح صلاحيات المنقذ":"تتطلب التوثيق"}</Copy>
+      </>}
+      {r?.specialty==="rescuer" && <RescuerReview key={r.updatedAt.toMillis()} request={r} decision={decision} reload={source.reload} />}
       {review && vet && r && <View style={styles.card}>
         <Copy bold>رقم مزاولة المهنة</Copy><Copy selectable>{r.practiceLicenseNumber}</Copy>
         <Copy bold>رقم ترخيص العيادة</Copy><Copy selectable>{r.clinicLicenseNumber}</Copy>
@@ -49,21 +57,20 @@ export function AdminMember({ route, navigation }) {
         {!!r.rejectionReason && <Copy style={styles.error}>{r.rejectionReason}</Copy>}
       </View>}
       {review && !r && <Copy style={styles.muted}>لا يوجد طلب توثيق مسجّل.</Copy>}
-      {(vet || p.specialty==="rescuer") && !review && <Row icon="shield" title="مراجعة طلب التوثيق" onPress={() => navigation.push("Member",{id,review:true})} />}
+      {vet && !review && <Row icon="shield" title="مراجعة طلب التوثيق" onPress={() => navigation.push("Member",{id,review:true})} />}
       {vet && <>
-        <Copy bold>الحجز · {p.clinicDisabled ? "معطّل بقرار الإدارة" : available ? "متاح" : "غير متاح"}</Copy>
+        <Copy bold>دليل العيادات · {p.clinicDisabled?"غير منشور · العيادة معطّلة":restricted?"غير منشور · الحساب مقيّد":available?"منشور":p.verificationStatus!=="verified"?"غير منشور · يتطلب التوثيق":!completeClinic(p.clinic)?"غير منشور · بيانات ناقصة":"بانتظار مزامنة الدليل"}</Copy>
         <Decision options={[
-          ...(p.verificationStatus === "pending" && r?.status === "pending" ? [decision("approve"),decision("reject")] : []),
+          ...(review && p.verificationStatus === "pending" && r?.status === "pending" ? [...(completeClinic(r.clinic)?[decision("approve")]:[]),decision("reject")] : []),
           ...(p.verificationStatus === "verified" ? [decision("revoke")] : []),
-          ...(p.verificationStatus === "revoked" ? [decision("restore")] : []),
+          ...(review && r && completeClinic(p.clinic) && p.verificationStatus === "revoked" ? [decision("restore")] : []),
           decision(p.clinicDisabled ? "enable" : "disable"),
         ]} reload={source.reload} />
       </>}
-      <Copy bold>حالة النشر · {activeRestriction(restriction) ? "مقيّد" : "متاح"}</Copy>
+      <Copy bold>حالة الحساب · {activeRestriction(restriction) ? "مقيّد" : "متاح"}</Copy>
       {activeRestriction(restriction) && <Copy>{restriction.reason} · {expiration(restriction)}</Copy>}
       <Decision options={[{action:activeRestriction(restriction) ? "lift" : "restrict", id,expected:restriction?.auditId}]}
         reload={source.reload} />
-      <Row icon="history" title="سجل قرارات الحساب" onPress={() => navigation.navigate("History",{id})} />
     </>}
   </Page>;
 }
@@ -85,10 +92,9 @@ export function AdminReport({ route,navigation }) {
   return <Page title={social ? "شكوى على منشور" : "شكوى على حالة إنقاذ"} source={source} back>
     {report && <>
       <View style={styles.card}>
-        <Copy bold style={styles.heading}>{flagReasons[report.reason] || report.reason}</Copy>
+        <Copy bold style={styles.heading}>{flagReasons[report.reason] || "شكوى أخرى"}</Copy>
         {!!report.explanation && <Copy>{report.explanation}</Copy>}
         <Copy style={styles.muted}>{reportStatus[report.status]} · {formatted(report.createdAt)}</Copy>
-        <Copy selectable style={{direction:"ltr",writingDirection:"ltr",textAlign:"right"}}>{id}</Copy>
       </View>
       {evidence && (!content || !content.updatedAt.isEqual(evidence.updatedAt)) && <View style={styles.card}>
         <Copy bold>النسخة وقت تقديم الشكوى</Copy>
@@ -118,7 +124,6 @@ export function AdminReport({ route,navigation }) {
           action:key, kind,id,reporter,
         }))} />
       </>}
-      {owner && <Button label="سجل القرارات" onPress={() => navigation.navigate("History",{id:owner})} />}
     </>}
   </Page>;
 }

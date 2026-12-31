@@ -39,6 +39,7 @@ export default function AdminNavigator() {
         <Stack.Screen name="AdminStores" component={Stores} />
         <Stack.Screen name="StoreEditor" component={StoreEditor} />
         <Stack.Screen name="Users" component={AdminList} />
+        <Stack.Screen name="Rescuers" component={AdminList} />
         <Stack.Screen name="Clinics" component={AdminList} />
         <Stack.Screen name="History" component={AdminList} />
         <Stack.Screen name="Member" component={AdminMember} />
