@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import OutcomeChoice from "../../impact/OutcomeChoice";
 import React, { useContext, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -9,9 +10,10 @@ import { confirmationOnly, selectionForOffer, withinClosureBudget } from "../uti
 import { assistanceTypes } from "../utils/rescueOffers";
 
 function HelperChoice({ offer, value, onChange, busy }) {
+  const surface = useServiceTheme();
   const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
   return (
-    <View style={[styles.card, value && local.selected]}>
+    <View style={[styles.card, surface.card, value && local.selected]}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!value }}
         disabled={busy} style={local.choice}
         onPress={() => onChange(value ? null : { helperId: offer.helperId, stars: null, comment: "" })}>
@@ -33,7 +35,7 @@ function HelperChoice({ offer, value, onChange, busy }) {
         </View>
         <TextInput value={value.comment} editable={!busy} multiline maxLength={500}
           placeholder="تعليق اختياري" placeholderTextColor={colors.muted}
-          style={[styles.input, styles.text, styles.multiline]}
+          style={[styles.input, surface.field, styles.text, styles.multiline]}
           onChangeText={comment => onChange({ ...value, comment })} />
       </>}
     </View>
@@ -41,6 +43,7 @@ function HelperChoice({ offer, value, onChange, busy }) {
 }
 
 export default function ReportActions({ details, uid, onResolved, children }) {
+  const surface = useServiceTheme();
   const { changeStatus } = useContext(SOSContext);
   const [reason, setReason] = useState(null);
   const [closing, setClosing] = useState(false);
@@ -54,7 +57,7 @@ export default function ReportActions({ details, uid, onResolved, children }) {
   const eligible = (offers ?? []).filter(offer => offer.helperId !== uid);
   const choices = new Map(selected.map(item => [item.helperId, item]));
   const helpers = eligible.map(offer => selectionForOffer(offer, choices.get(offer.helperId))).filter(Boolean);
-  const tooMany = !withinClosureBudget(helpers);
+  const tooMany = !withinClosureBudget(helpers, ["rescued", "resolved"].includes(reason));
 
   async function update(next) {
     if (submitting.current) return;
@@ -87,7 +90,7 @@ export default function ReportActions({ details, uid, onResolved, children }) {
       {closing ? <>
         <OutcomeChoice value={reason} select={setReason} disabled={busy} />
         <Text style={[styles.text, styles.bold]}>من ساعد فعلاً في الإنقاذ؟</Text>
-        <Text style={styles.text}>اختر من ساعدك حتى لو لم ترغب في تقييمه. سيُغلق البلاغ نهائيًا ويبقى في بلاغاتي.</Text>
+        <Text style={styles.text}>اختر من ساعدك حتى لو لم ترغب في تقييمه. يُحتسب الإنقاذ بعد تأكيد نجاحه منك ومن المساعد. لا يمكن تعديل إجابتك بعد الإغلاق.</Text>
         {!offers && !offerError && <Text style={styles.text}>جارٍ تحميل العروض…</Text>}
         {offerError && <Text style={[styles.text, styles.error]}>تعذّر تحميل العروض. أعد فتح البلاغ للمحاولة مجددًا.</Text>}
         {offers?.length === 0 && !offerError && <Text style={styles.text}>لم يتقدّم أحد للمساعدة بعد.</Text>}
@@ -113,7 +116,7 @@ export default function ReportActions({ details, uid, onResolved, children }) {
             <Text style={[styles.text, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" disabled={busy} style={styles.card} onPress={toggleClosure}>
+        <Pressable accessibilityRole="button" disabled={busy} style={[styles.card, surface.card]} onPress={toggleClosure}>
           <Text style={[styles.text, styles.bold]}>إغلاق البلاغ وتحديد النتيجة</Text>
         </Pressable>
       </>}

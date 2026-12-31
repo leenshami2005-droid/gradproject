@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
@@ -14,6 +15,7 @@ const caseTypes = Object.keys(caseTypeLabels);
 const dismissDistance = 100;
 
 export default function SOSForm({ onSubmit, submitDisabled = false}) {
+  const surface = useServiceTheme();
   const [caseType, setCaseType] = useState(null);
   const [whatsappInput, setWhatsappInput] = useState("");
   const [description, setDescription] = useState("");
@@ -149,7 +151,7 @@ const pinColor = selectedLocation
   }
 
   return (
-    <View style={styles.formCard}>
+    <View style={[styles.formCard, surface.card]}>
       <ImagePickerField
         value={selectedImage}
         onChange={uri => {
@@ -157,7 +159,7 @@ const pinColor = selectedLocation
           setImageError("");
         }}
         disabled={isSubmitDisabled}
-        previewStyle={styles.photoButton}
+        previewStyle={[styles.photoButton,surface.primary]}
       >
         <Text style={styles.photoButtonText}>إضافة صورة　▧</Text>
       </ImagePickerField>
@@ -167,7 +169,7 @@ const pinColor = selectedLocation
       <TouchableOpacity
         disabled={isSubmitting}
         onPress={() => setSelectorOpen(!selectorOpen)}
-        style={[styles.field, styles.selector]}
+        style={[styles.field, surface.field, styles.selector]}
       >
         <Text style={styles.fieldText}>{caseTypeLabel}</Text>
         <Text style={styles.selectorArrow}>{selectorOpen ? "▴" : "▾"}</Text>
@@ -180,7 +182,7 @@ const pinColor = selectedLocation
             setCaseType(value);
             setSelectorOpen(false);
           }}
-          style={[styles.field, caseType === value && styles.selectedOption]}
+          style={[styles.field, surface.field, caseType === value && styles.selectedOption]}
         >
           <Text style={styles.fieldText}>{caseTypeLabels[value]}</Text>
         </TouchableOpacity>
@@ -192,7 +194,7 @@ const pinColor = selectedLocation
       <Text style={styles.fieldLabel}>موقع الحالة</Text>
       <TouchableOpacity
         onPress={openLocationPicker}
-        style={[styles.field, styles.locationField]}
+        style={[styles.field, surface.field, styles.locationField]}
       >
         <Svg width={22} height={22} viewBox="0 0 24 24">
           <Path
@@ -223,7 +225,7 @@ const pinColor = selectedLocation
         onChangeText={setWhatsappInput}
         placeholder="07XXXXXXXX  /  +9627XXXXXXXX"
         placeholderTextColor="#716963"
-        style={[styles.field, styles.fieldText, styles.phone]}
+        style={[styles.field, surface.field, styles.fieldText, styles.phone]}
       />
       {attemptedSubmit && !whatsappNumber && (
         <Text style={styles.error}>
@@ -243,7 +245,7 @@ const pinColor = selectedLocation
         onChangeText={setDescription}
         placeholder="اكتب تفاصيل الحالة..."
         placeholderTextColor="#716963"
-        style={[styles.field, styles.fieldText, styles.description]}
+        style={[styles.field, surface.field, styles.fieldText, styles.description]}
         maxLength={1000}
         value={description}
       />
@@ -254,7 +256,7 @@ const pinColor = selectedLocation
       <TouchableOpacity
         disabled={isSubmitDisabled}
         onPress={handleSubmit}
-        style={styles.submitButton}
+        style={[styles.submitButton, surface.urgent]}
       >
         <Text style={styles.submitText}>
           {isSubmitting ? "جارٍ إرسال البلاغ..." : "إرسال البلاغ الآن　🐾"}

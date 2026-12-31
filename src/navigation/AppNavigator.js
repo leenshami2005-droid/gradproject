@@ -1,3 +1,7 @@
+import { PersonalServices } from "../shared/theme/ServiceTheme";
+import PersonalHomeScreen from "../features/home/screens/PersonalHomeScreen";
+import { RegularScene as PersonalScene } from "./PersonalPawMenu";
+import PersonalTabs from "./PersonalTabs";
 import AssistantScreen from "../features/assistant/AssistantScreen";
 import { RegularScene } from "./PawMenu";
 import ImpactScreen from "../features/impact/ImpactScreen";
@@ -62,9 +66,20 @@ function AdoptionNavigator() {
   );
 }
 
+function usePersonalHome() {
+  const { state: { profile, user } } = React.useContext(AuthContext);
+  return profile?.accountType === "personal" && profile.uid === user?.uid;
+}
+
+function ServiceLayout({children,route}) {
+  const personal = usePersonalHome();
+  const enabled = personal && !["inapp", "Impact", "Assistant"].includes(route.name);
+  return <PersonalServices.Provider value={enabled}>{children}</PersonalServices.Provider>;
+}
+
 const HomeNavigator = () => (
-  <HomeStack.Navigator screenOptions={{ headerShown: false }}>
-    <HomeStack.Screen name="Home" component={HomeScreen} />
+  <HomeStack.Navigator screenLayout={props => <ServiceLayout {...props} />} screenOptions={{ headerShown: false }}>
+    <HomeStack.Screen name="Home" component={usePersonalHome() ? PersonalHomeScreen : HomeScreen} />
     <HomeStack.Screen name="AnimalReport" component={AnimalReportScreen} />
     <HomeStack.Screen name="Adoption" component={AdoptionNavigator} />
     <HomeStack.Screen name="ListingRequests" component={AdoptionRequestsScreen} />
@@ -101,17 +116,21 @@ const AuthenticationStack = ({ entry }) => (
 );
 
 function MainTabBar(props) {
+  const personal = usePersonalHome();
   const route = props.state.routes[props.state.index];
   const screen = getFocusedRouteNameFromRoute(route) ?? "Home";
   if (route.name === "Homescreen" && screen !== "Home") {
     // نحافظ على مساحة مؤشر الشاشة السفلي عند إخفاء شريط التنقل.
     return <View style={{ height: props.insets.bottom, backgroundColor: "#f5f0e7" }} />;
   }
-  return <BubbleTabBar {...props} main />;
+  return personal ? <PersonalTabs {...props} /> : <BubbleTabBar {...props} main />;
 }
 
+function UserScene(props) {
+  return usePersonalHome() ? <PersonalScene {...props}/> : <RegularScene {...props}/>;
+}
 const BottomTabs = () => (
-  <Tab.Navigator screenLayout={props => <RegularScene {...props} />} initialRouteName="Homescreen"
+  <Tab.Navigator screenLayout={props => <UserScene {...props} />} initialRouteName="Homescreen"
     screenOptions={{ headerShown: false, animation: "fade" }}
     tabBar={props => <MainTabBar {...props} />}>
     <Tab.Screen name="Homescreen" component={HomeNavigator} options={{ title: "الرئيسية" }} />
@@ -132,7 +151,7 @@ export default function AppNavigator({ user, entry }) {
           state.profile?.uid === user.uid && state.profile.specialty === "rescuer" ?
           <Stack.Screen name="Rescuer" navigationKey={user.uid} component={RescuerNavigator} /> :
           vet ? <Stack.Screen name="Veterinarian" navigationKey={user.uid} component={VeterinarianNavigator} /> :
-          <Stack.Group navigationKey={user.uid}>
+          <Stack.Group navigationKey={user.uid} screenLayout={props => <ServiceLayout {...props} />}>
             <Stack.Screen name="inapp" component={BottomTabs} />
             <Stack.Screen name="Impact" component={ImpactScreen} />
             <Stack.Screen name="Assistant" component={AssistantScreen} />

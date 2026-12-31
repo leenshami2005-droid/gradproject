@@ -1,3 +1,4 @@
+import { PersonalServices } from "../../../shared/theme/ServiceTheme";
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
@@ -5,11 +6,12 @@ const offsets = { sick: "0%", accident: "-100%", injured: "-200%" };
 
 /** @param {{ type: string, imageUrl?: string | null, expanded?: boolean }} props */
 export default function RescueArt({ type, imageUrl, expanded = false }) {
+  const personal = React.useContext(PersonalServices);
   const [failedImage, setFailedImage] = React.useState(null);
 
   if (imageUrl && imageUrl !== failedImage) {
     return (
-      <View style={[styles.photo, styles.landscape, expanded ? styles.large : styles.compact]}>
+      <View style={[styles.photo, styles.landscape, expanded ? styles.large : styles.compact, personal && {alignSelf:"center",borderRadius:24,borderBottomLeftRadius:24}]}>
         <Image
           source={{ uri: imageUrl }}
           resizeMode="cover"

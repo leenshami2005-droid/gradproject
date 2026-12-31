@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useEffect, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
@@ -7,6 +8,7 @@ import { ageLabel, listingLabels } from "../utils/adoption";
 import { AnimalImage } from "./AdoptionUI";
 
 export default function AnimalCard({ item, onPress }) {
+  const surface = useServiceTheme();
   const [opacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const fade = Animated.timing(opacity, { toValue: 1, duration: 210, useNativeDriver: Platform.OS !== "web" });
@@ -17,7 +19,7 @@ export default function AnimalCard({ item, onPress }) {
   return (
     <Animated.View style={{ opacity }}>
       <Pressable accessibilityRole="button" onPress={onPress}
-        style={({ pressed }) => [theme.card, styles.card, pressed && styles.pressed]}>
+        style={({ pressed }) => [theme.card, styles.card, surface.card, pressed && styles.pressed]}>
         <AnimalImage url={item.imageUrl} />
         <View style={[theme.fill, styles.body]}>
           <View style={styles.row}>

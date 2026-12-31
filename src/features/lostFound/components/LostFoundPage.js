@@ -1,24 +1,25 @@
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import Icon from "./LostFoundIcon";
 
 export default function LostFoundPage({ title, onBack, children }) {
+  const surface = useServiceTheme();
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={[theme.page, styles.page]}>
+    <ServiceSurface edges={["top", "left", "right"]} style={[theme.page, styles.page]}>
       <KeyboardAvoidingView style={theme.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[theme.content, styles.content]}>
           <View style={theme.row}>
-            <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} style={styles.back}>
+            <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} style={[styles.back, surface.control]}>
               <Icon name="back" color={colors.ink} />
             </Pressable>
-            <Copy bold style={[theme.title, theme.fill]}>{title}</Copy>
+            <Copy bold style={[theme.title, surface.title, theme.fill]}>{title}</Copy>
           </View>
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 

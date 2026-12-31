@@ -1,8 +1,14 @@
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
+import { styles } from "../../../shared/theme/rifqTheme";
+import { caseTypeLabels } from "../constants/reportTypes";
+import { rescueStatuses } from "../utils/rescueLifecycle";
+import Copy from "../../../shared/components/Copy";
 import React, { useContext } from "react";
 import { View, Text } from "react-native";
 import { SOSContext } from "../context/SOSContext";
 
 export default function RescueDetailsScreen({ route }) {
+  const surface = useServiceTheme();
   const { reportId } = route.params;
 
   const { state } = useContext(SOSContext);
@@ -11,6 +17,20 @@ export default function RescueDetailsScreen({ route }) {
     (report) => report.id === reportId
   );
 
+  if (surface.card) return (
+    <ServiceSurface style={styles.page}>
+      <View style={styles.content}>
+        <View style={[styles.card, surface.card]}>
+          {report ? <>
+            <Copy bold style={[styles.title,surface.title]}>{caseTypeLabels[report.caseType] || report.caseType}</Copy>
+            <Copy>{report.description}</Copy>
+            <Copy>{report.address?.city}</Copy>
+            <Copy style={styles.muted}>{rescueStatuses[report.status] || report.status}</Copy>
+          </> : <Copy>البلاغ غير موجود</Copy>}
+        </View>
+      </View>
+    </ServiceSurface>
+  );
   if (!report) {
     return <Text>البلاغ غير موجود</Text>;
   }

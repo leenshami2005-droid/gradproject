@@ -51,7 +51,7 @@ const watchReports = dispatch => (feed = "public") => {
       return secondTime - firstTime;
     });
 
-    const reports = docs.map(item => ({ ...item.data(), id: item.id }));
+    const reports = docs.map(item => ({ ...item.data(), id: item.id })).filter(r => r.status !== "deleted");
     dispatch({ type: "reports", feed, reports });
   }, reportLoadError);
 };
@@ -107,7 +107,7 @@ const updateReport = () => async (id, form) => {
 };
 
 const closeReport = () => async (id, outcome) => {
-  await changeActiveReport(id, { status: "closed", outcome, closedAt: serverTimestamp() });
+  await changeActiveReport(id, { status: outcome === "deleted" ? "deleted" : "closed", outcome: outcome === "deleted" ? "other" : outcome, closedAt: serverTimestamp() });
 };
 
 export const { Context: LostFoundContext, Provider: LostFoundProvider } = createDataContext(

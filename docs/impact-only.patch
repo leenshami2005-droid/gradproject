@@ -1,0 +1,13 @@
+--- firestore.rules
++++ firestore.rules
+@@ -46,6 +46,10 @@
+     function admin() {
+       return request.auth != null && activeAdmin(request.auth.uid);
+     }
++    match /impact/public { allow get: if request.auth != null; }
++    match /impact/admin { allow get: if admin(); }
++    match /impactMembers/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
++
+     match /administrators/{uid} {
+       allow get: if request.auth != null && request.auth.uid == uid;
+     }

@@ -50,3 +50,19 @@ yarn-error.*
 firebase-debug.log
 firestore-debug.log
 gha-creds-*.json
+
+# Local web configuration contains an embedded key. Restore separately.
+src/config/firebase.js
+.env.example
+*.zip
+*.bak
+*.backup
+*.log
+.local-backups/
+backups/
+coverage/
+docs/previews/*.png
+*service-account*.json
+*firebase-adminsdk*.json
+*.pfx
+*.crt

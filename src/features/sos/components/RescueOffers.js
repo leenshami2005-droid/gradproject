@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { confirmationOnly } from "../utils/reliability";
 import ReportFlag from "./ReportFlag";
@@ -9,20 +10,22 @@ import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { assistanceTypes, canOffer, mayOfferVeterinaryHelp, noteLimit, whatsappUrl } from "../utils/rescueOffers";
 
 function Action({ label, onPress, disabled = false, secondary = false }) {
+  const surface = useServiceTheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={[styles.button, secondary && { backgroundColor: colors.sageTint }, disabled && styles.disabled]}>
+      style={[styles.button, surface.primary, secondary && { backgroundColor: colors.sageTint }, disabled && styles.disabled]}>
       <Text style={[styles.text, styles.bold, !secondary && styles.white]}>{label}</Text>
     </Pressable>
   );
 }
 
 function OfferCard({ offer, owner = false }) {
+  const surface = useServiceTheme();
   const showStats = !confirmationOnly(offer);
   const reliability = useHelperStats(showStats ? offer.helperId : null);
   const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, surface.card]}>
       <Text style={[styles.text, styles.bold]}>{owner ? name : "عرض مساعدتك"}</Text>
       {showStats && <Text style={[styles.text, styles.muted]}>{reliability.label}</Text>}
       <Text style={styles.text}>{offer.assistanceType === "veterinary" && offer.professionalRole === "veterinarian" ? "مساعدة بصفة طبيب بيطري" : assistanceTypes[offer.assistanceType]}</Text>
@@ -32,6 +35,7 @@ function OfferCard({ offer, owner = false }) {
 }
 
 export default function RescueOffers({ details, uid, editing, setEditing }) {
+  const surface = useServiceTheme();
   const { state: { profile } } = useContext(AuthContext);
   const veterinary = mayOfferVeterinaryHelp(profile);
   const { offerHelp, withdrawOffer } = useContext(SOSContext);
@@ -103,14 +107,14 @@ export default function RescueOffers({ details, uid, editing, setEditing }) {
           {Object.entries(assistanceTypes).filter(([key]) => key !== "veterinary" || veterinary).map(([key, label]) => (
             <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: key === type }}
               disabled={busy} onPress={() => setType(key)}
-              style={[styles.card, key === type && { backgroundColor: colors.sageTint, borderColor: colors.green }]}>
+              style={[styles.card, surface.card, key === type && { backgroundColor: colors.sageTint, borderColor: colors.green }]}>
               <Text style={styles.text}>{key === type ? "◉" : "○"}  {label}</Text>
             </Pressable>
           ))}
           {!veterinary && profile?.specialty === "veterinarian" && <Text style={[styles.text, styles.muted]}>تتاح المساعدة بصفة طبيب بيطري بعد توثيق الحساب.</Text>}
           <TextInput multiline maxLength={noteLimit} editable={!busy} value={note}
             onChangeText={setNote} placeholder="ملاحظة اختيارية (٢٠٠ حرف)" placeholderTextColor={colors.muted}
-            style={[styles.input, styles.text, { minHeight: 72 }]} />
+            style={[styles.input, surface.field, styles.text, { minHeight: 72 }]} />
           <Action label={busy ? "جارٍ الإرسال…" : "إرسال عرض المساعدة"} onPress={save} disabled={busy || !type || blocked} />
           <Action secondary label="عودة إلى التفاصيل" onPress={() => setEditing(false)} disabled={busy} />
         </>

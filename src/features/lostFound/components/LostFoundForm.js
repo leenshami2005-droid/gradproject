@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useContext, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PetsContext } from "../../pets/context/PetsContext";
@@ -12,6 +13,7 @@ import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { prepareReport } from "../utils/lostFound";
 
 export default function LostFoundForm({ kind, report, onSaved }) {
+  const surface = useServiceTheme();
   const { state, getPets } = useContext(PetsContext);
   const { createReport, updateReport } = useContext(LostFoundContext);
   const lost = kind === "lost";
@@ -116,7 +118,7 @@ export default function LostFoundForm({ kind, report, onSaved }) {
           const selected = selectedPetId === pet.id;
           return (
             <Pressable key={pet.id} accessibilityRole="button" accessibilityState={{ selected }}
-              style={[styles.card, styles.row, selected && picker.selected]} onPress={() => choosePet(pet)}>
+              style={[styles.card, surface.card, styles.row, selected && picker.selected]} onPress={() => choosePet(pet)}>
               <View style={styles.fill}>
                 <Copy bold>الاسم: {pet.name}</Copy>
                 <Copy bold={false} style={styles.muted}>النوع: {pet.species}</Copy>

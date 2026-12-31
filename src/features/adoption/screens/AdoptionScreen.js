@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useEffect, useContext, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -11,6 +12,7 @@ import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 
 export default function AdoptionScreen({ navigation, route }) {
+  const surface = useServiceTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 375;
   const mine = route.name === "MyAdoptions";
@@ -47,7 +49,7 @@ export default function AdoptionScreen({ navigation, route }) {
   return (
     <Page navigation={navigation} list title={mine ? "إعلاناتي" : "التبني والرعاية"}
       headerAction={mine ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="إضافة إعلان" style={[theme.row, styles.add]}
+        <Pressable accessibilityRole="button" accessibilityLabel="إضافة إعلان" style={[theme.row, styles.add, surface.primary]}
           onPress={() => navigation.navigate("AdoptionForm")}>
           {!narrow && <Icon name="plus" color={colors.white} />}
           <Copy bold style={theme.white}>إضافة إعلان</Copy>
@@ -56,13 +58,13 @@ export default function AdoptionScreen({ navigation, route }) {
       {!mine && (
         <View style={[ui.content, styles.tools]}>
           <View style={theme.row}>
-            <View style={[theme.row, theme.fill, styles.search]}>
+            <View style={[theme.row, theme.fill, styles.search, surface.field]}>
               <Icon name="search" color={colors.muted} />
               <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن اسم، نوع، أو وصف..."
                 placeholderTextColor={colors.muted} style={[theme.fill, theme.text, { minHeight: 46 }]} />
             </View>
             <Pressable accessibilityLabel="تصفية" accessibilityRole="button" onPress={() => setFilters(!filters)}
-              style={[ui.circle, !filtered && !filters && styles.white]}>
+              style={[ui.circle, surface.active, !filtered && !filters && styles.white]}>
               <Icon name="filter" color={colors.ink} />
             </Pressable>
           </View>

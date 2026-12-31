@@ -1,3 +1,5 @@
+import { PersonalServices } from "../../../shared/theme/ServiceTheme";
+import { AtmosphericBackground, tone, design } from "../../home/components/Surfaces";
 import { ltr } from "../../../shared/theme/direction";
 import React, { useContext, useEffect, useState } from "react";
 import {
@@ -17,6 +19,7 @@ import { rescueStatuses as statuses } from "../utils/rescueLifecycle";
 import ReportActions from "./ReportActions";
 
 export default function RescueDetailsModal({ report, visible, onClose }) {
+  const personal = useContext(PersonalServices);
   const { state, watchDetails } = useContext(SOSContext);
   const { state: { user } } = useContext(AuthContext);
   const [editing, setEditing] = useState(false);
@@ -77,7 +80,8 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
           <Pressable disabled={!open} onPress={onClose} style={styles.backdrop} />
         </Animated.View>
 
-        <Animated.View style={[styles.panel, { opacity: progress, transform: [{ scale }] }]}>
+        <Animated.View style={[styles.panel, personal && styles.personalPanel, { opacity: progress, transform: [{ scale }] }]}>
+          {personal ? <><AtmosphericBackground/><BlurView pointerEvents="none" intensity={design.blur} tint="light" style={[StyleSheet.absoluteFill,{backgroundColor:tone.glass}]} /></> : <>
           <BlurView intensity={54} tint="light" style={StyleSheet.absoluteFill} />
           <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
             <Defs>
@@ -88,10 +92,10 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill="url(#rescueGlass)" />
-          </Svg>
+          </Svg></>}
 
           <View style={styles.header}>
-            <Pressable disabled={!open} onPress={onClose} hitSlop={6} style={styles.close}>
+            <Pressable disabled={!open} onPress={onClose} hitSlop={6} style={[styles.close, personal && {borderWidth:0,backgroundColor:tone.fallback}]}>
               <Svg width={18} height={18} viewBox="0 0 20 20">
                 <Path d="M5 5L15 15M15 5L5 15" stroke={colors.ink} strokeWidth={1.6} strokeLinecap="round" />
               </Svg>
@@ -107,7 +111,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
             {!composing && (
               <View>
                 <RescueArt type={caseType} imageUrl={displayed.imageUrl} expanded />
-                <Text style={styles.title}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
+                <Text style={[styles.title, personal && {color:tone.forest}]}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
                 <Text style={styles.description}>{description || "لا يوجد وصف إضافي"}</Text>
                 <View style={styles.location}>
                   <Svg width={18} height={20} viewBox="0 0 20 22">
@@ -142,6 +146,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
 }
 
 const styles = StyleSheet.create({
+  personalPanel: { borderWidth:0, borderRadius:28, borderTopRightRadius:28, borderBottomLeftRadius:28, boxShadow:design.shadow },
   stage: {
     flex: 1, ...ltr, alignItems: "center", justifyContent: "center",
     paddingHorizontal: 22, paddingVertical: 24,

@@ -1,4 +1,4 @@
-import OutcomeChoice from "../../impact/OutcomeChoice";
+import { Reunion } from "../../impact/Confirmations";
 import { useCallback, useContext, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -31,7 +31,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   const loading = details?.id !== id || details.loading;
   const report = details?.report;
 
-  if (loading || !report) {
+  if (loading || !report || report.status === "deleted") {
     return (
       <LostFoundPage title="تفاصيل الإعلان" onBack={navigation.goBack}>
         {loading ? (
@@ -114,17 +114,18 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
           <Copy bold style={theme.white}>تواصل عبر واتساب</Copy>
         </Pressable>
       )}
+      <Reunion id={id} report={report} />
       {canManage && !confirming && (
         <>
           <Button label="تعديل الإعلان" onPress={() => setEditing(true)} />
-          <Button label="إغلاق الإعلان" tone="gold" onPress={() => { setReason(null); setConfirming(true); }} />
+          <Button label="إغلاق الإعلان" tone="gold" onPress={() => { setReason("unmatched"); setConfirming(true); }} />
+          <Button label="حذف الإعلان" tone="gold" onPress={() => { setReason("deleted"); setConfirming(true); }} />
         </>
       )}
       {canManage && confirming && (
         <BaseCard>
-          <Copy>هل تريد إغلاق الإعلان؟ سيختفي من القائمة العامة ويبقى في بلاغاتك.</Copy>
-          <OutcomeChoice lost value={reason} select={setReason} disabled={closing} />
-          <Button label={closing ? "جارٍ الإغلاق…" : "تأكيد الإغلاق"} disabled={closing || !reason} onPress={confirmClosure} />
+          <Copy>{reason === "deleted" ? "هل تريد حذف الإعلان؟ لن يظهر في بلاغاتك ولن يُحتسب في الإحصائيات." : "هل تريد إغلاق الإعلان دون احتساب لمّ الشمل؟ سيبقى في بلاغاتك."}</Copy>
+          <Button label={closing ? "جارٍ الإغلاق…" : reason === "deleted" ? "تأكيد الحذف" : "تأكيد الإغلاق"} disabled={closing || !reason} onPress={confirmClosure} />
           <Button label="إلغاء" tone="gold" disabled={closing} onPress={cancelClosure} />
         </BaseCard>
       )}

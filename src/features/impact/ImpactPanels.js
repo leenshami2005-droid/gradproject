@@ -47,7 +47,7 @@ function Achievements({ data }) {
   const p = useProgress(true, reduce);
   return <>
     <Tiles fields={personal} p={p} data={data} />
-    <Copy style={[s.center, s.muted]}>الإنقاذ الناجح جزء من حالات المساعدة. تُحسب عملية التبنّي للطرفين، ولمّ الشمل مرة لكل صاحب بلاغ مرتبط بالحالة بعد المراجعة.</Copy>
+    <Copy style={[s.center, s.muted]}>الإنقاذ الناجح جزء من حالات المساعدة. تُحسب عملية التبنّي للطرفين، ولمّ الشمل مرة لكل صاحب بلاغ مرتبط بالحالة بعد تأكيد الطرفين.</Copy>
   </>;
 }
 export function PersonalImpact({ uid }) {
@@ -82,7 +82,7 @@ function Analysis({ rows, from, to }) {
           <>
             <Copy bold>نتائج مكتملة خلال الفترة</Copy>
             <Columns data={data} p={p} stablePlot />
-            <Copy style={s.muted}>كل عمود يبيّن عدد النتائج المكتملة في فئته. الإنقاذ يتطلب تأكيدًا ومراجعة، والتبنّي تسليمًا نهائيًا، والرعاية موعدًا مكتملًا.</Copy>
+            <Copy style={s.muted}>كل عمود يبيّن عدد النتائج المكتملة في فئته. الإنقاذ يتطلب تأكيد الطرفين، والتبنّي تسليمًا نهائيًا، والرعاية موعدًا مكتملًا.</Copy>
           </>
         )}
       </FadeSection>

@@ -7,7 +7,7 @@ export function impactSource(path, demo, uid) {
 }
 
 export function readImpact(path, snapshot) {
-  if (!snapshot.exists()) return { empty: true };
+  if (!snapshot.exists()) return { missing: true };
   const { asOf, payload } = snapshot.data();
   return { data: parseImpact(path, payload), date: day(asOf.toMillis()) };
 }
@@ -18,22 +18,41 @@ export function watchMember(db, uid, receive) {
 }
 
 export function watchPublished(db, path, receive) {
-  const fail = () => receive({ error: true });
-  const timeout = setTimeout(fail, 15000);
+  const timeout = setTimeout(() => receive({ error: "network" }), 15000);
   const stop = onSnapshot(doc(db, path), { includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     clearTimeout(timeout);
     try {
       receive({ ...readImpact(path, snapshot), stats: snapshot.data()?.stats });
     } catch {
-      fail();
+      receive({ error: "invalid" });
     }
-  }, () => {
+  }, error => {
     clearTimeout(timeout);
-    fail();
+    receive({ error: impactError(error) });
   });
   return () => {
     clearTimeout(timeout);
     stop();
   };
 }
+
+export function impactError(error) {
+  switch (error?.code) {
+    case "permission-denied": return "permission";
+    case "unauthenticated": return "auth";
+    case "unavailable":
+    case "deadline-exceeded": return "network";
+    case "failed-precondition": return "configuration";
+    default: return "unknown";
+  }
+}
+
+export const impactMessages = {
+  permission: "لا تملك صلاحية قراءة هذه الإحصائيات.",
+  auth: "سجّل الدخول مجددًا لعرض الإحصائيات.",
+  network: "تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مجددًا.",
+  configuration: "إعدادات قاعدة البيانات غير مكتملة.",
+  invalid: "بيانات الإحصائيات المنشورة غير صالحة.",
+  unknown: "تعذّر تحميل الإحصائيات. حاول مرة أخرى.",
+};

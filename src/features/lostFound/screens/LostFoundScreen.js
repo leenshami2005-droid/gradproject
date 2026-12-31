@@ -1,7 +1,7 @@
 import { ltr } from "../../../shared/theme/direction";
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import Icon from "../components/LostFoundIcon";
@@ -20,6 +20,7 @@ function pressFeedback({ pressed }) {
 }
 
 export default function LostFoundScreen({ navigation }) {
+  const surface = useServiceTheme();
   const { fontScale } = useWindowDimensions();
   const [size, setSize] = useState({ width: 390, height: 720 });
   const availableWidth = size.width / fontScale;
@@ -59,25 +60,25 @@ export default function LostFoundScreen({ navigation }) {
   const translateX = tabProgress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth / 2] });
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.page}>
+    <ServiceSurface edges={["top", "left", "right"]} style={styles.page}>
       <View style={[styles.content, narrow && styles.narrow]}
         onLayout={measureScreen}>
         <ScrollView ref={listRef} style={theme.fill} stickyHeaderIndices={short ? [] : [0]}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-          <View style={styles.controls}>
+          <View style={[styles.controls, short ? surface.clear : surface.sticky]}>
             <View style={styles.header}>
               <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={() => navigation.goBack()}
-                style={state => [styles.circle, styles.back, pressFeedback(state)]}>
+                style={state => [styles.circle, styles.back, surface.control, pressFeedback(state)]}>
                 <Icon name="back" color={colors.ink} />
               </Pressable>
-              <Copy bold style={[theme.title, styles.title, narrow && styles.smallTitle]}>المفقود والمعثور عليه</Copy>
+              <Copy bold style={[theme.title, styles.title, surface.title, narrow && styles.smallTitle]}>المفقود والمعثور عليه</Copy>
               <Copy bold={false} style={styles.subtitle}>ساعد في إعادة الحيوانات لأهلها</Copy>
             </View>
 
             <View style={wideLandscape && styles.landscapeRow}>
-              <View style={[styles.surface, styles.segments, wideLandscape && styles.column]}>
+              <View style={[styles.surface, styles.segments, surface.control, wideLandscape && styles.column]}>
                 <View style={styles.track} onLayout={event => setTrackWidth(event.nativeEvent.layout.width)}>
-                  <Animated.View style={[styles.slider, { transform: [{ translateX }] }]} />
+                  <Animated.View style={[styles.slider, surface.active, { transform: [{ translateX }] }]} />
                   {tabs.map((item, index) => {
                     const selected = tab === index;
                     const color = selected ? colors.ink : colors.muted;
@@ -94,10 +95,10 @@ export default function LostFoundScreen({ navigation }) {
               <View style={[styles.searchRow, wideLandscape && styles.landscapeSearch]}>
                 <Pressable accessibilityRole="button" accessibilityLabel="تصفية حسب نوع الحيوان"
                   accessibilityState={{ expanded: showFilters }} onPress={() => setShowFilters(!showFilters)}
-                  style={state => [styles.surface, styles.circle, categorySelected && styles.active, pressFeedback(state)]}>
+                  style={state => [styles.surface, surface.control, styles.circle, categorySelected && styles.active, pressFeedback(state)]}>
                   <Icon name="filter" color={categorySelected ? colors.white : colors.ink} />
                 </Pressable>
-                <View style={[styles.surface, styles.search]}>
+                <View style={[styles.surface, surface.control, styles.search]}>
                   <TextInput value={search} onChangeText={setSearch} returnKeyType="search"
                     style={[theme.text, styles.input]} placeholderTextColor={colors.muted}
                     accessibilityLabel="بحث" placeholder={placeholder} />
@@ -133,7 +134,7 @@ export default function LostFoundScreen({ navigation }) {
 
         <View style={[styles.actions, short && styles.shortActions]}>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("MyLostFound")}
-            style={state => [styles.surface, styles.action, pressFeedback(state)]}>
+            style={state => [styles.surface, surface.control, styles.action, pressFeedback(state)]}>
             <Copy bold style={[styles.actionText, styles.secondary]}>بلاغاتي</Copy>
             <Icon name="reports" color={colors.ink} size={18} />
           </Pressable>
@@ -144,7 +145,7 @@ export default function LostFoundScreen({ navigation }) {
           </Pressable>
         </View>
       </View>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 

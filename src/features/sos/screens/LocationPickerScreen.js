@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -124,7 +124,7 @@ export default function LocationPickerScreen({  onClose,
   const canConfirm = Boolean(location) && !loading;
 
   return (
-    <SafeAreaView edges={admin ? ["top","bottom","left","right"] : ["bottom", "left", "right"]} style={styles.content}>
+    <ServiceSurface edges={admin ? ["top","bottom","left","right"] : ["bottom", "left", "right"]} style={styles.content}>
       <View style={styles.handleArea} {...handlePanHandlers}>
         <View style={styles.handle} />
       </View>
@@ -184,7 +184,7 @@ export default function LocationPickerScreen({  onClose,
           تأكيد الموقع
         </Text>
       </TouchableOpacity>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 

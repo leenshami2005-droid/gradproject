@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useEffect, useState } from "react";
 import { Animated, Image, Pressable, StyleSheet, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
@@ -7,6 +8,7 @@ import { reportLabel, validReportImage } from "../utils/lostFound";
 import Icon from "./LostFoundIcon";
 
 export default function LostFoundCard({ report, index, onPress, personal = false }) {
+  const surface = useServiceTheme();
   const [brokenImage, setBrokenImage] = useState("");
   let badge = "";
   if (personal) {
@@ -28,7 +30,7 @@ export default function LostFoundCard({ report, index, onPress, personal = false
   return (
     <Animated.View style={{ opacity: entrance, transform: [{ translateY }] }}>
       <Pressable accessibilityRole="button" onPress={onPress}
-        style={({ pressed }) => [theme.card, styles.card, pressed && styles.pressed]}>
+        style={({ pressed }) => [theme.card, styles.card, surface.card, pressed && styles.pressed]}>
         <View style={styles.photo}>
           {validReportImage(report.imageUrl) && report.imageUrl !== brokenImage ? (
             <Image source={{ uri: report.imageUrl }} resizeMode="cover" style={theme.image}

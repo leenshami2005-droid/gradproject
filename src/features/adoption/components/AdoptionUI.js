@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import Icon from "../../lostFound/components/LostFoundIcon";
@@ -12,14 +12,15 @@ import { validImage } from "../utils/adoption";
 export const webDirection = Platform.OS === "web" ? { dir: "rtl" } : {};
 
 export function Page({ navigation, title, subtitle = "", headerAction = null, children, list = false }) {
+  const surface = useServiceTheme();
   return (
-    <SafeAreaView {...webDirection} edges={["top", "left", "right"]} style={[Platform.OS !== "web" && theme.page, ui.pageBackground, theme.fill]}>
+    <ServiceSurface {...webDirection} edges={["top", "left", "right"]} style={[Platform.OS !== "web" && theme.page, ui.pageBackground, theme.fill]}>
       <View style={[theme.row, ui.header]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={() => navigation.goBack()} style={ui.circle}>
+        <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={() => navigation.goBack()} style={[ui.circle, surface.control]}>
           <Icon name="back" color={colors.ink} />
         </Pressable>
         <View style={[theme.fill, ui.rightAligned]}>
-          <Copy bold style={theme.title}>{title}</Copy>
+          <Copy bold style={[theme.title, surface.title]}>{title}</Copy>
           {!!subtitle && <Copy style={theme.muted}>{subtitle}</Copy>}
         </View>
         {headerAction}
@@ -31,16 +32,17 @@ export function Page({ navigation, title, subtitle = "", headerAction = null, ch
           </ScrollView>
         )}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 
 export function Choices({ options, selected, onSelect }) {
+  const surface = useServiceTheme();
   return (
     <View style={ui.wrap}>
       {options.map(option => (
         <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: option === selected }}
-          onPress={() => onSelect(option)} style={[ui.choice, selected === option && ui.gold]}>
+          onPress={() => onSelect(option)} style={[ui.choice, surface.control, selected === option && [ui.gold,surface.active]]}>
           <Copy bold={selected === option}>{option}</Copy>
         </Pressable>
       ))}
@@ -83,10 +85,11 @@ export function Contact({ number }) {
 }
 
 export function FeedNotice({ feed, empty, retry }) {
+  const surface = useServiceTheme();
   if (feed.loading) return <ActivityIndicator color={colors.green} />;
   if (feed.error) {
     return (
-      <Pressable onPress={retry} style={ui.card}>
+      <Pressable onPress={retry} style={[ui.card, surface.card]}>
         <Copy style={theme.error}>تعذر التحميل. اضغط لإعادة المحاولة</Copy>
       </Pressable>
     );

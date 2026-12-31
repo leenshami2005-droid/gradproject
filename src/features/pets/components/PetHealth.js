@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useBookings, useClock } from "../../appointments/services/useAppointments";
 import { Feedback } from "../../appointments/components/Controls";
 import { useNavigation } from "@react-navigation/native";
@@ -15,6 +16,7 @@ import HealthModal from "./HealthModal";
 const tones = { متأخر: colors.red, اليوم: colors.green, "غداً": colors.gold, قادم: colors.sageTint };
 
 export default function PetHealth({ petId }) {
+  const surface = useServiceTheme();
   const navigation = useNavigation();
   const bookings = useBookings({ petId });
   const clock = useClock();
@@ -59,7 +61,7 @@ export default function PetHealth({ petId }) {
         {kind === "appointments" && <Feedback source={bookings} />}
         {!items.length && (kind !== "appointments" || (!bookings.loading && !bookings.error)) && <BaseCard><Copy style={styles.muted}>{spec.empty}</Copy></BaseCard>}
         {items.map(item => item.kind === "clinic"
-          ? <Pressable accessibilityRole="button" key={"clinic" + item.record.id} style={styles.card}
+          ? <Pressable accessibilityRole="button" key={"clinic" + item.record.id} style={[styles.card, surface.card]}
               onPress={() => navigation.navigate("AppointmentDetails", { id: item.record.id })}>
               <Copy bold>موعد عيادة · {item.record.clinicName}</Copy>
               <Copy>{dateLabel(item.record.dateKey)} · {timeLabel(item.record.timeKey)}</Copy>

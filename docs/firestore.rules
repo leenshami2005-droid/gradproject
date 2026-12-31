@@ -624,6 +624,7 @@ service cloud.firestore {
               && verifiedVet(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
               && changes.hasOnly(['status','acceptedAt','updatedAt']))
             || (vet && a.status == 'accepted' && d.status == 'completed'
+              && verifiedVet(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
               && a.appointmentDateTime <= request.time && d.completedAt == request.time
               && changes.hasOnly(['status','completedAt','updatedAt'])));
       }
@@ -996,6 +997,61 @@ service cloud.firestore {
 
     // ==================== LOST & FOUND ====================
 
+
+    function twoYes(d) {
+      return d.get('ownerYes',false) == true && d.get('peerYes',false) == true;
+    }
+    function ownVote(old,d,peer) {
+      let field = request.auth.uid == d.ownerId ? 'ownerYes' : 'peerYes';
+      return d.ownerId != peer && request.auth.uid in [d.ownerId,peer]
+        && !(field in old) && d[field] is bool && d.votedAt == request.time
+        && d.diff(old).affectedKeys().hasOnly([field,'votedAt']);
+    }
+
+    match /sosVotes/{id} {
+      function bound(d) {
+        let report = getAfter(/databases/$(database)/documents/sos/$(d.reportId)).data;
+        return d.keys().hasOnly(['ownerId','peerId','reportId','key','ownerYes','votedAt'])
+          && d.ownerId == request.auth.uid && d.peerId != d.ownerId
+          && id == d.key + '_' + d.peerId && d.key.matches('[a-zA-Z0-9]{20}')
+          && d.reportId.matches('[^/]+') && d.peerId.matches('[^/]+')
+          && report.ownerId == d.ownerId && report.status == 'resolved'
+          && report.resolvedAt == request.time && d.votedAt == request.time
+          && report.outcome in ['rescued','resolved']
+          && d.ownerYes == (report.outcome == 'rescued')
+          && getAfter(/databases/$(database)/documents/sosClosures/$(d.key)).data.reportId == d.reportId
+          && existsAfter(/databases/$(database)/documents/helperStats/$(d.peerId)/results/$(d.key));
+      }
+      allow read: if request.auth != null && (resource.data.ownerId == request.auth.uid || resource.data.peerId == request.auth.uid);
+      allow create: if request.auth != null && bound(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == resource.data.peerId
+        && ownVote(resource.data,request.resource.data,resource.data.peerId)
+        && get(/databases/$(database)/documents/sos/$(resource.data.reportId)).data.status == 'resolved';
+    }
+
+    match /reunionVotes/{id} {
+      function pair(d) {
+        let a = /databases/$(database)/documents/lostFoundReports/$(d.lost);
+        let b = /databases/$(database)/documents/lostFoundReports/$(d.found);
+        return d.lost.matches('[a-zA-Z0-9]{20}') && d.found.matches('[a-zA-Z0-9]{20}')
+          && id == d.lost + '_' + d.found && d.ownerId != d.peerId
+          && get(a).data.kind == 'lost' && get(b).data.kind == 'found'
+          && get(a).data.ownerId == d.ownerId && get(b).data.ownerId == d.peerId
+          && get(a).data.status == 'active' && get(b).data.status == 'active'
+          && (!twoYes(d) || (getAfter(a).data.matchId == id && getAfter(b).data.matchId == id));
+      }
+      allow read: if request.auth != null && (resource.data.ownerId == request.auth.uid || resource.data.peerId == request.auth.uid);
+      allow create: if personalAccess() && unrestricted() && pair(request.resource.data)
+        && request.resource.data.keys().hasOnly(['lost','found','ownerId','peerId','ownerYes','peerYes','votedAt'])
+        && request.resource.data.votedAt == request.time
+        && ((request.auth.uid == request.resource.data.ownerId && request.resource.data.ownerYes is bool
+            && !('peerYes' in request.resource.data))
+          || (request.auth.uid == request.resource.data.peerId && request.resource.data.peerYes is bool
+            && !('ownerYes' in request.resource.data)));
+      allow update: if personalAccess() && unrestricted()
+        && ownVote(resource.data,request.resource.data,resource.data.peerId) && pair(request.resource.data);
+    }
+
     match /lostFoundReports/{reportId} {
       function owner() {
         return request.auth != null
@@ -1035,16 +1091,19 @@ service cloud.firestore {
           && validFields(data);
       }
 
-      function close() {
-        let data = request.resource.data;
-
-        return data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'closedAt', 'outcome'])
-          && data.get('outcome','other') in ['reunited','unmatched','other']
-          && data.status == 'closed'
-          && data.closedAt == request.time;
+      function finishPair(d) {
+        let v = getAfter(/databases/$(database)/documents/reunionVotes/$(d.matchId)).data;
+        return reportId in [v.lost,v.found] && twoYes(v) && v.votedAt == request.time
+          && request.auth.uid in [v.ownerId,v.peerId] && d.status == 'closed'
+          && d.closedAt == request.time && d.outcome == 'reunited'
+          && d.diff(resource.data).affectedKeys().hasOnly(['status','closedAt','outcome','matchId']);
       }
-
+      function close() {
+        let d = request.resource.data;
+        return d.diff(resource.data).affectedKeys().hasOnly(['status','closedAt','outcome'])
+          && d.status in ['closed','deleted'] && d.closedAt == request.time
+          && d.get('outcome','other') in ['unmatched','other'];
+      }
       allow get, list: if personalAccess()
         && (resource.data.status == 'active'
           || resource.data.ownerId == request.auth.uid);
@@ -1060,9 +1119,8 @@ service cloud.firestore {
         && validAnimalImage(request.resource.data)
         && validFields(request.resource.data);
 
-      allow update: if personalAccess() && owner()
-        && resource.data.status == 'active'
-        && (edit() || close());
+      allow update: if personalAccess() && resource.data.status == 'active'
+        && ((owner() && (edit() || close())) || finishPair(request.resource.data));
 
       allow delete: if false;
     }
@@ -1113,6 +1171,21 @@ service cloud.firestore {
           && getAfter(path).data.status == after;
       }
 
+      function failedReservation(id) {
+        let r = get(/databases/$(database)/documents/adoptionRequests/$(id)).data;
+        return r.ownerYes is bool && r.peerYes is bool && !twoYes(r);
+      }
+      function completed(d) {
+        let id = resource.data.acceptedRequestId;
+        let r = getAfter(/databases/$(database)/documents/adoptionRequests/$(id)).data;
+        return r.listingId == listingId && r.ownerId == resource.data.ownerId
+          && request.auth.uid in [r.ownerId,r.applicantId] && r.status == 'accepted'
+          && twoYes(r) && r.votedAt == request.time && d.updatedAt == request.time
+          && d.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+      }
+      allow update: if personalAccess() && resource.data.status == 'reserved'
+        && request.resource.data.status == 'adopted' && completed(request.resource.data);
+
       function validChange(old, d) {
         let changed = d.diff(old).affectedKeys();
 
@@ -1125,8 +1198,7 @@ service cloud.firestore {
           || (changed.hasOnly(['status','updatedAt']) && (
             (old.status == 'available'
               && d.status in ['hidden','adopted'])
-            || (old.status == 'reserved'
-              && d.status == 'adopted')))
+            ))
           || (changed.hasOnly([
               'status','acceptedRequestId','updatedAt'
             ]) && (
@@ -1140,6 +1212,7 @@ service cloud.firestore {
             || (old.status == 'reserved'
               && d.status == 'available'
               && d.acceptedRequestId == ''
+              && failedReservation(old.acceptedRequestId)
               && pairedDecision(
                 old.acceptedRequestId, 'accepted', 'cancelled'
               ))));
@@ -1248,6 +1321,15 @@ service cloud.firestore {
             && old.acceptedRequestId == requestId
             && next.status == 'available'));
       }
+
+      function confirmAdoption(old,d) {
+        let path = /databases/$(database)/documents/adoptionListings/$(old.listingId);
+        return old.status == 'accepted' && ownVote(old,d,old.applicantId)
+          && get(path).data.status == 'reserved' && get(path).data.acceptedRequestId == requestId
+          && get(path).data.ownerId == old.ownerId
+          && (!twoYes(d) || getAfter(path).data.status == 'adopted');
+      }
+      allow update: if personalAccess() && unrestricted() && confirmAdoption(resource.data,request.resource.data);
 
       function validDecision(old, d) {
         return d.diff(old).affectedKeys()

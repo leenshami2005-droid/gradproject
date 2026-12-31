@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../shared/theme/ServiceTheme";
 import { useContext, useMemo, useState } from "react";
 import { Alert, Linking, Platform, View } from "react-native";
 import { doc } from "firebase/firestore";
@@ -36,10 +37,11 @@ function Actions({store,details=false}) {
 const labels = store=>store.categories.map(k=>categories[k]).join(" · ");
 
 function StoreCard({store,admin,navigation}) {
+  const surface = useServiceTheme();
   const edit = ()=>navigation.navigate("StoreEditor",{id:store.id});
   if (admin) return <Row title={store.name} subtitle={store.area+" · "+labels(store)}
     note={store.active?"منشور":"غير منشور"} onPress={edit} />;
-  return <View style={styles.card}>
+  return <View style={[styles.card, surface.card]}>
     <View style={styles.row}>
       <View style={styles.fill}>
         <Copy bold style={styles.heading}>{store.name}</Copy>

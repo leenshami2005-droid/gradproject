@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../shared/theme/ServiceTheme";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import Copy from "../shared/components/Copy";
@@ -6,6 +7,7 @@ import { colors, styles as theme } from "../shared/theme/rifqTheme";
 const webDirection = Platform.OS === "web" ? { dir: "rtl" } : {};
 
 export default function BubbleTabBar({ state, navigation, descriptors, insets, main = false }) {
+  const surface = useServiceTheme();
   const [width, setWidth] = useState(0);
   const [tabs, setTabs] = useState({});
   const [translateX] = useState(() => new Animated.Value(0));
@@ -35,12 +37,12 @@ export default function BubbleTabBar({ state, navigation, descriptors, insets, m
   }, [active, translateX, width]);
 
   return (
-    <View {...webDirection} style={[styles.background, main && { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View {...webDirection} style={[styles.background, surface.clear, main && { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.footer}>
-        <View style={styles.track} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+        <View style={[styles.track,surface.control]} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
           {active && width > 0 && (
             <View pointerEvents="none" style={styles.layer}>
-              <Animated.View style={[styles.bubble, { width: active.width - 8, transform: [{ translateX }] }]} />
+              <Animated.View style={[styles.bubble, surface.active, { width: active.width - 8, transform: [{ translateX }] }]} />
             </View>
           )}
           {state.routes.map((route, index) => {

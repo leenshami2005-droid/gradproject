@@ -1,12 +1,13 @@
 import { rtl } from "../../../shared/theme/direction";
 import React, { useContext, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import PersonalReportsList from "../components/PersonalReportsList";
 import SOSForm from "../components/SOSForm";
 import { SOSContext } from "../context/SOSContext";
 
 export default function EmergencyScreen({ navigation }) {
+  const surface = useServiceTheme();
   const { addreport } = useContext(SOSContext);
   const [submissionResult, setSubmissionResult] = useState(null);
 
@@ -27,19 +28,19 @@ export default function EmergencyScreen({ navigation }) {
       <View style={styles.backRow}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
-          style={styles.backButton}
+          style={[styles.backButton, surface.control]}
         >
           <Text style={styles.backButtonText}>→</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.tipCard}>
+      <View style={[styles.tipCard, surface.warning]}>
         <Text style={styles.tipTitle}>تأكد من سلامتك أولاً</Text>
         <Text style={styles.tipText}>
           حافظ على مسافة آمنة قبل محاولة مساعدة أي حيوان مصاب.
         </Text>
       </View>
-      <Text style={styles.title}>طلب مساعدة طارئة - SOS</Text>
+      <Text style={[styles.title, surface.title]}>طلب مساعدة طارئة - SOS</Text>
 
       <SOSForm onSubmit={handleSubmit} />
       {submissionResult !== null && (
@@ -49,14 +50,14 @@ export default function EmergencyScreen({ navigation }) {
           {submissionResult ? "تم إرسال البلاغ بنجاح." : "تعذّر إرسال البلاغ. حاول مرة أخرى."}
         </Text>
       )}
-      <Text style={styles.reportsTitle}>بلاغاتي</Text>
+      <Text style={[styles.reportsTitle, surface.title]}>بلاغاتي</Text>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ServiceSurface style={styles.safeArea}>
       <PersonalReportsList header={header} contentStyle={styles.content} />
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 

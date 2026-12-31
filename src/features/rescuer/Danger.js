@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../shared/theme/ServiceTheme";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Modal, Platform, Pressable, View } from "react-native";
 import { collection, doc, query, where } from "firebase/firestore";
@@ -28,7 +29,8 @@ function Summary({report:r}) {
   </View>;
 }
 function History({job:j,professional=false}) {
-  return <View style={[styles.card,ltr]}>
+  const surface = useServiceTheme();
+  return <View style={[styles.card, surface.card,ltr]}>
     <Copy bold>{animals[j.category]} · {statuses[j.status]}</Copy>
     {professional && <>
       <Copy>{j.fullName} · خبرة {j.years} سنة</Copy>
@@ -147,6 +149,7 @@ export function Cases({source}) {
 }
 
 export function DangerList({mode,approved}) {
+  const surface = useServiceTheme();
   const [selected,open]=useState(null);
   const uid=auth.currentUser.uid;
   const discover=mode==="discover";
@@ -167,7 +170,7 @@ export function DangerList({mode,approved}) {
     {discover && <Copy style={styles.muted}>{located?"المسافات تقريبية من موقعك":"المسافة غير متاحة. الترتيب حسب الأحدث."}</Copy>}
     {source.error && discover && <Copy style={styles.muted}>تحقق من اعتماد تخصصاتك وعدم وجود تقييد على حسابك.</Copy>}
     <Feedback source={source} empty={!rows.length && "لا توجد بلاغات حالياً"} />
-    {rows.map(r=><Pressable key={r.id} style={styles.card} accessibilityRole="button" onPress={()=>open(r)}>
+    {rows.map(r=><Pressable key={r.id} style={[styles.card, surface.card]} accessibilityRole="button" onPress={()=>open(r)}>
       <Summary report={r} />
     </Pressable>)}
     {selected && <Details item={selected} mode={mode} close={()=>open(null)} />}

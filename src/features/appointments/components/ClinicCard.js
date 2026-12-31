@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { Pressable, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import LineIcon from "../../../shared/components/LineIcon";
@@ -30,9 +31,10 @@ export function distanceLabel(distance) {
 }
 
 export default function ClinicCard({ clinic, now, open }) {
+  const surface = useServiceTheme();
   const { latitude, longitude } = clinic.location;
   return <Pressable accessibilityRole="button" onPress={open}
-    style={({ pressed }) => [styles.card, { gap: 8 }, pressed && styles.disabled]}>
+    style={({ pressed }) => [styles.card, surface.card, { gap: 8 }, pressed && styles.disabled]}>
     <View style={styles.row}>
       <ClinicTitle clinic={clinic} />
       <Photo uri={clinic.imageUrl} />

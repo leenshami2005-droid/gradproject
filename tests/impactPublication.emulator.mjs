@@ -52,7 +52,7 @@ test("a reviewed contribution reaches a focused member in either mode and can be
       const index = results.push(null)-1;
       stops.push(watchMember(member,"helper",result=>{results[index]=result}));
     }
-    await until(()=>results.every(r=>r?.empty));
+    await until(()=>results.every(r=>r?.missing));
     const now = Date.now();
     await setDoc(doc(root,"sos/case1"), {ownerId:"reporter",status:"resolved",outcome:"rescued",
       createdAt:Timestamp.fromMillis(now-5000),resolvedAt:Timestamp.fromMillis(now)});

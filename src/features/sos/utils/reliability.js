@@ -33,17 +33,17 @@ export function selectionForOffer(offer, selection) {
 
 // Veterinary results also check that the atomic batch contains no review.
 // Count every lookup even if Firestore can cache repeated paths.
-export function withinClosureBudget(helpers) {
+export function withinClosureBudget(helpers, votes = false) {
   return helpers.reduce((cost, item) => {
     const comment = !!item.comment?.trim();
     // Legacy comment-only feedback needs both the comment check and profile lookup.
     const checks = item.legacyOffer && comment && !item.stars ? 2
       : item.legacyOffer || item.confirmationOnly ? 1 : 0;
-    return cost + 3 + checks + (comment ? 2 : 0);
+    return cost + (votes ? 6 : 3) + checks + (comment ? 2 : 0);
   }, 4) <= 20;
 }
 
-export function validSelections(helpers, ownerId) {
+export function validSelections(helpers, ownerId, votes = false) {
   if (!Array.isArray(helpers)) return false;
   const seen = new Set();
   for (const item of helpers) {
@@ -55,5 +55,5 @@ export function validSelections(helpers, ownerId) {
     if (item.confirmationOnly && (stars !== null || comment.trim())) return false;
     seen.add(helperId);
   }
-  return withinClosureBudget(helpers);
+  return withinClosureBudget(helpers, votes);
 }

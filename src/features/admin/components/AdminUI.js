@@ -1,3 +1,4 @@
+import { impactError, impactMessages } from "../../impact/impactSource";
 import StatisticsScroll from "./StatisticsScroll";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
@@ -22,13 +23,13 @@ export function useAdminData(fetcher, params) {
     setResult(null);
     fetcher(db,params).then(data => {
       if (active) setResult({ params, revision, data });
-    }).catch(() => {
-      if (active) setResult({ params, revision, error:true });
+    }).catch(error => {
+      if (active) setResult({ params, revision, error:true, reason:impactError(error) });
     });
     return () => { active = false; };
   }, [fetcher, params, revision]));
   const current = result?.params === params && result.revision === revision ? result : null;
-  return { data:current?.data, error:current?.error, loading:!current,
+  return { data:current?.data, error:current?.error, reason:current?.reason, loading:!current,
     reload:() => setRevision(value => value + 1) };
 }
 
@@ -48,7 +49,7 @@ export function Page({ title, back, source, children, statistics, headerAction }
       <Container keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content,styles.rtl]}>
         {source?.loading && <ActivityIndicator color={colors.green} />}
         {source?.error && <View style={styles.stack}>
-          <Copy style={styles.error}>تعذّر تحميل البيانات. تحقّق من الاتصال والصلاحيات.</Copy>
+          <Copy style={styles.error}>{statistics ? impactMessages[source.reason] : "تعذّر تحميل البيانات. تحقّق من الاتصال والصلاحيات."}</Copy>
           <Button label="إعادة المحاولة" onPress={source.reload} />
         </View>}
         {children}

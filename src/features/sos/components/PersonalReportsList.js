@@ -1,3 +1,5 @@
+import { RescueInbox } from "../../impact/Confirmations";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import React, { useCallback, useContext, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -12,6 +14,7 @@ import { caseTypeLabels } from "../constants/reportTypes";
  * @param {{header?: React.ReactElement, contentStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>}} props
  */
 export default function PersonalReportsList({ header, contentStyle }) {
+  const surface = useServiceTheme();
   const { state: { mine }, watchReports, deleteReport } = useContext(SOSContext);
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -60,10 +63,10 @@ export default function PersonalReportsList({ header, contentStyle }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[contentStyle ?? styles.content, styles.stack]}
-        ListHeaderComponent={header}
+        ListHeaderComponent={<View style={styles.stack}>{header}<RescueInbox /><RescueInbox owner /></View>}
         ListEmptyComponent={<Text style={styles.text}>{empty}</Text>}
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={[styles.card, surface.card]}>
             <Pressable accessibilityRole="button" disabled={deleting === item.id}
               style={{ gap: 6 }} onPress={() => setSelected(item)}>
               <Text style={[styles.text, styles.bold, styles.heading]}>

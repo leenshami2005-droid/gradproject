@@ -1,3 +1,4 @@
+import { RescueInbox } from "../../impact/Confirmations";
 import { PersonalImpact } from "../../impact/ImpactPanels";
 import { useContext, useState, useEffect } from "react";
 import { View } from "react-native";
@@ -101,6 +102,7 @@ const AccountScreen = ({ navigation }) => {
     openClinic={() => navigation.navigate("ClinicManagement")} />;
   if (rescuer) return <AccountView {...shared} role="منقذ حيوانات"
     openVerification={() => navigation.navigate("Application")}>
+    <RescueInbox />
     <RescuerOptions uid={user.uid} />
   </AccountView>;
 
