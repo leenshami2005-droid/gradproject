@@ -1,6 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { AdminDanger } from "../features/rescuer/Danger";
 import Stores from "../features/stores/Directory";
 import StoreEditor from "../features/stores/StoreEditor";
 import BubbleTabBar from "./BubbleTabBar";
@@ -33,7 +32,6 @@ export default function AdminNavigator() {
         <Stack.Screen name="AdminTabs" component={AdminTabs} />
         <Stack.Screen name="Reports" component={AdminList} />
         <Stack.Screen name="Assistant" component={AssistantSoon} />
-        <Stack.Screen name="AdminDanger" component={AdminDanger} />
         <Stack.Screen name="AdminStores" component={Stores} />
         <Stack.Screen name="StoreEditor" component={StoreEditor} />
         <Stack.Screen name="Users" component={AdminList} />

@@ -159,3 +159,13 @@ test("visibility gating ignores unmeasured sections, pauses skipped cards and re
  assert.equal(calls,2);
  assert.equal(viewport.visible(550,250,600),true);
 });
+
+test("published impact snapshots accept empty data and reject malformed chart inputs", async () => {
+  const { parseImpact } = await import("../src/features/impact/metrics.js");
+  const summary = publicSummary([]);
+  assert.deepEqual(parseImpact("impact/public", JSON.stringify(summary)), summary);
+  assert.deepEqual(parseImpact("impact/admin", "[]"), []);
+  assert.throws(() => parseImpact("impact/admin", '[{"date":"2026-01-01","type":"closure"}]'));
+  assert.throws(() => parseImpact("impact/public", JSON.stringify({...summary, trend:[null]})));
+  assert.throws(() => parseImpact("impactMembers/uid", "{}"));
+});

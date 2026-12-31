@@ -15,34 +15,32 @@ const sections = [
   ["مجتمع يستجيب", "", "#f8e4bf", Donut],
   ["قوة المجتمع", "معاً نصنع حياة أفضل للحيوانات", "#f7ded4", Participation],
 ];
-function Chapter({ index, height, offset, tracker, viewportHeight, reduce, data, width }) {
+function Chapter({ index, height, top, size, measure, offset, tracker, viewportHeight, reduce, data, width }) {
   const [title, subtitle, , Chart] = sections[index];
   const active = useSyncExternalStore(tracker.subscribe, () =>
-    tracker.visible(index * height, height, viewportHeight, 0.32),
+    tracker.visible(top, size, viewportHeight, 0.32),
   );
   const p = useProgress(active, reduce);
   const motion = useMemo(() => {
-    if (reduce !== false) return {};
-    const range = [(index - 1) * height, index * height, (index + 1) * height];
+    if (reduce !== false || top == null) return {};
+    const range = [top - viewportHeight, top, top + size];
     const interpolate = (outputRange) =>
       offset.interpolate({ inputRange: range, outputRange, extrapolate: "clamp" });
-    return { opacity: interpolate([0, 1, 0.12]), transform: [{ scale: interpolate([0.96, 1, 0.92]) }] };
-  }, [offset, height, index, reduce]);
+    return { opacity: interpolate([0.86, 1, 0.86]) };
+  }, [offset, top, size, viewportHeight, reduce]);
   const note = [
-    data.trend.length ? "المواعيد المكتملة تقيس الوصول للرعاية البيطرية" : "كل أثر يبدأ بخطوة",
-    "قد يستفيد الحيوان نفسه من أكثر من خدمة",
-    data.rate == null ? "" : "من البلاغات تلقت عروض مساعدة",
-    "شكرًا لكل من مدّ يد العون",
+    data.trend.length ? "كل عمود نتيجة مكتملة في فئته. الإنقاذ ولمّ الشمل يتطلبان التأكيد والمراجعة." : "كل أثر يبدأ بخطوة",
+    "من اليسار إلى اليمين يتراكم عدد النتائج بمرور الوقت، وقد يستفيد الحيوان أكثر من مرة.",
+    data.rate == null ? "" : "الأخضر هو نسبة البلاغات المؤهلة التي تلقّت عرض مساعدة واحدًا على الأقل.",
+    "نحسب كل مساعد مرة واحدة، وكل مساعدة مؤكدة له في بلاغ مختلف مساهمة مستقلة.",
   ][index];
   return (
-    <Animated.View style={[{ height, justifyContent: "center" }, motion]}>
+    <Animated.View onLayout={measure} style={[{ minHeight: height, justifyContent: "center" }, motion]}>
       <View
         style={[
           s.content,
           {
             gap: height > 600 ? 26 : 12,
-            opacity: Math.min(1, p * 3),
-            transform: [{ translateY: 18 * (1 - p) }],
           },
         ]}
       >
@@ -81,6 +79,7 @@ function Chapter({ index, height, offset, tracker, viewportHeight, reduce, data,
 
 function Story({ data }) {
   const [offset] = useState(() => new Animated.Value(0));
+  const [chapters, setChapters] = useState([]);
   const [layout, setLayout] = useState({});
   const reduce = useMotion();
   const height = Math.max(540, layout.height || 0);
@@ -107,7 +106,7 @@ function Story({ data }) {
                   {
                     backgroundColor,
                     opacity: offset.interpolate({
-                      inputRange: [i * height, (i + 1) * height],
+                      inputRange: [chapters[i]?.y ?? i * height, (chapters[i]?.y ?? i * height) + (chapters[i]?.height || height)],
                       outputRange: [0, 1],
                       extrapolate: "clamp",
                     }),
@@ -125,6 +124,15 @@ function Story({ data }) {
                 key={title}
                 data={data}
                 index={i}
+                top={chapters[i]?.y}
+                size={chapters[i]?.height}
+                measure={({ nativeEvent: { layout: box } }) => {
+                  setChapters(previous => {
+                    const next = previous.slice();
+                    next[i] = box;
+                    return next;
+                  });
+                }}
                 height={height}
                 width={layout.width}
                 offset={offset}

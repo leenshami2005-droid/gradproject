@@ -1,6 +1,6 @@
 import { PersonalImpact } from "../../impact/ImpactPanels";
 import { useContext, useState, useEffect } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import AccountView, { AccountCard, Option } from "../components/AccountView";
 import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
@@ -11,8 +11,7 @@ import VeterinarianAccountView from "../../veterinarian/components/VeterinarianA
 import useHelperStats from "../../sos/hooks/useHelperStats";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import PetCard from "../../pets/components/PetCard";
-import { signOut } from "firebase/auth";
-import { auth } from "../../../config/firebase";
+import { confirmLogout } from "../../../shared/components/LogoutButton";
 import { PetsContext } from "../../pets/context/PetsContext";
 import { accountTypes, isVeterinarian, specialtyLabel } from "../../auth/utils/registration";
 
@@ -92,16 +91,6 @@ const AccountScreen = ({ navigation }) => {
     }
   }
 
-  function confirmLogout() {
-    Alert.alert("تسجيل الخروج", "هل أنت متأكد من تسجيل الخروج؟", [
-      { text: "إلغاء", style: "cancel" },
-      {
-        text: "تسجيل الخروج", style: "destructive",
-        onPress: () => signOut(auth).catch(() => Alert.alert("خطأ", "تعذر تسجيل الخروج")),
-      },
-    ]);
-  }
-
   const shared = {
     profile: { ...profile, uid: user.uid, email: user.email || profile?.email, name: displayName || "عضو في رفق" },
     photoURL: user.photoURL, draft, setDraft, saving, nameError, saveName, confirmLogout,
@@ -115,7 +104,7 @@ const AccountScreen = ({ navigation }) => {
     <RescuerOptions uid={user.uid} />
   </AccountView>;
 
-  return <AccountView {...shared} role={profileStatus === "error" ? "تعذّر تحميل نوع الحساب." : specialtyLabel(profile?.specialty) || accountTypes.personal}>
+  return <AccountView {...shared} pawClearance role={profileStatus === "error" ? "تعذّر تحميل نوع الحساب." : specialtyLabel(profile?.specialty) || accountTypes.personal}>
     <PersonalImpact uid={user.uid} />
     <PersonalOptions uid={user.uid} navigation={navigation} personal={profile?.accountType === "personal"} />
   </AccountView>;

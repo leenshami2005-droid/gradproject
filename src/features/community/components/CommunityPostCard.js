@@ -1,3 +1,4 @@
+import { adminText } from "../../../shared/theme/AdminLayout";
 import { ltr } from "../../../shared/theme/direction";
 import { useEffect, useRef, useState } from "react";
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -168,7 +169,7 @@ export default function CommunityPostCard({
       {commentSummary.latest && (
         <View style={styles.commentPreview}>
           <AuthorName item={commentSummary.latest} />
-          <Copy numberOfLines={2}>{commentSummary.latest.text}</Copy>
+          <Copy style={adminText} numberOfLines={2}>{commentSummary.latest.text}</Copy>
         </View>
       )}
 
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   avatarImage: { width: "100%", height: "100%" },
   initials: { color: colors.green, fontSize: 19 },
   date: { fontSize: 13 },
-  postText: { lineHeight: 25 },
+  postText: { ...adminText, lineHeight: 25 },
   commentPreview: { gap: 2 },
   carousel: { width: "100%", overflow: "hidden", borderRadius: 14, backgroundColor: colors.sageTint },
   carouselTrack: { ...ltr },

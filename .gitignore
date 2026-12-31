@@ -43,3 +43,10 @@ yarn-error.*
 .vercel
 .env*
 !.env.example
+
+# Local pilot operator material (also keep outside the Expo root)
+.rifq-pilot/
+
+firebase-debug.log
+firestore-debug.log
+gha-creds-*.json

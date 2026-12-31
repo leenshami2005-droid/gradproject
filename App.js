@@ -1,6 +1,8 @@
+import { isPilot } from "./src/config/firebase";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { registrationRoute } from "./src/features/auth/utils/registration";
 import React, { useState, useContext, useEffect, useCallback } from "react";
-import { ActivityIndicator } from "react-native";
+import { ActivityIndicator, Text } from "react-native";
 import { colors } from "./src/shared/theme/rifqTheme";
 import SplashScreen from "./src/features/splash/screens/SplashScreen";
 import { Provider as AuthProvider, Context as AuthContext } from "./src/features/auth/context/AuthContext";
@@ -52,9 +54,20 @@ function App() {
 }
 
 export default function Root() {
-  return (
+  const content = (
     <AuthProvider>
       <App />
     </AuthProvider>
+  );
+  if (!isPilot) return content;
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.goldTint }}>
+        <Text style={{ color: colors.ink, textAlign: "center", paddingVertical: 3 }}>
+          رفق · بيئة اختبار ببيانات محاكاة
+        </Text>
+      </SafeAreaView>
+      <SafeAreaProvider>{content}</SafeAreaProvider>
+    </SafeAreaProvider>
   );
 }

@@ -1,6 +1,6 @@
-import { FadeSection, ImpactGroup } from "../admin/components/StatisticsScroll";
+import { AdminMetricRows, metricCard, FadeSection, ImpactGroup, MetricGrid } from "../admin/components/StatisticsScroll";
 import { useMemo, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import Copy from "../../shared/components/Copy";
 import { styles as s, colors } from "../../shared/theme/rifqTheme";
 import Snapshot from "./Snapshot";
@@ -27,25 +27,28 @@ const personal = {
 const summary = {
   ...Object.fromEntries(outcomes.map((k, i) => [k, labels[i]])),
   helpers: "مساعدون فريدون",
-  average: "متوسط زمن أول عرض",
-  rate: "نسبة الاستجابة",
+  average: "متوسط زمن أول عرض مساعدة",
+  rate: "نسبة البلاغات التي تلقّت عروضًا",
 };
 function Tiles({ data, fields, p }) {
   return (
-    <View style={[s.row, { flexWrap: "wrap" }]}>
+    <MetricGrid>
       {Object.entries(fields).map(([k, label]) => (
-        <View key={k} style={[s.card, { width: "47%", flexGrow: 1 }]}>
+        <View key={k} style={[s.card, s.fill, { padding: 11, justifyContent: "center" }]}>
           <Counter value={data[k]} format={k} p={p} size={23} />
           <Copy style={[fields === personal && s.center, { fontSize: 14 }]}>{label}</Copy>
         </View>
       ))}
-    </View>
+    </MetricGrid>
   );
 }
 function Achievements({ data }) {
   const reduce = useMotion();
   const p = useProgress(true, reduce);
-  return <Tiles fields={personal} p={p} data={data} />;
+  return <>
+    <Tiles fields={personal} p={p} data={data} />
+    <Copy style={[s.center, s.muted]}>الإنقاذ الناجح جزء من حالات المساعدة. تُحسب عملية التبنّي للطرفين، ولمّ الشمل مرة لكل صاحب بلاغ مرتبط بالحالة بعد المراجعة.</Copy>
+  </>;
 }
 export function PersonalImpact({ uid }) {
   return (
@@ -59,40 +62,41 @@ export function PersonalImpact({ uid }) {
 }
 
 function Analysis({ rows, from, to }) {
+  const { width, fontScale } = useWindowDimensions();
   const data = useMemo(() => measure(rows, from, to), [rows, from, to]);
+  // Choose the line count from the final value, never the current animation tick.
+  const splitTime = Math.min(width, 580) / fontScale <= 360 || data.average >= 6000000;
   return (
     <>
-      <ImpactGroup style={[s.row, { flexWrap: "wrap" }]}>
-        {Object.entries(summary).map(([key, label]) => (
-          <FadeSection key={key} style={[s.card, { width: "47%", flexGrow: 1 }]}>
-            {(p) => (
-              <>
-                <Counter value={data[key]} format={key} p={p} size={23} />
-                <Copy style={{ fontSize: 14 }}>{label}</Copy>
-              </>
-            )}
-          </FadeSection>
-        ))}
-      </ImpactGroup>
+      <AdminMetricRows items={Object.entries(summary)} renderCell={([key, label], i, p) => (
+        <View style={metricCard}>
+          <Counter value={data[key]} format={key} p={p} size={23} splitTime={splitTime} />
+          <Copy style={[s.center, { fontSize: 14 }]}>{label}</Copy>
+        </View>
+      )} />
       <Copy style={s.muted}>
-        المواعيد المكتملة مؤشر للوصول إلى الرعاية. زمن الاستجابة يقيس أول عرض مساعدة، وليس وقت الوصول.
+        زمن الاستجابة من إنشاء البلاغ حتى أول عرض مساعدة، وليس وصول المساعد. المتوسط للبلاغات المُجاب عنها فقط. النسبة من جميع البلاغات المؤهلة. الصفر نتيجة مقاسة، والشرطة تعني عدم توفّر بيانات كافية.
       </Copy>
       <FadeSection style={s.card}>
         {(p) => (
           <>
             <Copy bold>نتائج مكتملة خلال الفترة</Copy>
-            <Columns data={data} p={p} />
+            <Columns data={data} p={p} stablePlot />
+            <Copy style={s.muted}>كل عمود يبيّن عدد النتائج المكتملة في فئته. الإنقاذ يتطلب تأكيدًا ومراجعة، والتبنّي تسليمًا نهائيًا، والرعاية موعدًا مكتملًا.</Copy>
           </>
         )}
       </FadeSection>
       <FadeSection style={s.card}>
         {(p) => (
           <>
-            <Copy bold>البلاغات حسب تاريخ الإنشاء</Copy>
+            <Copy bold>متابعة نتائج بلاغات الطوارئ</Copy>
             <Copy style={s.muted}>
-              لكل مجموعة، نتابع الاستجابة والإنقاذ حتى تاريخ التحديث. يبدأ كل نطاق في التاريخ المبيّن.
+              مقارنة عدد البلاغات المنشأة بالبلاغات التي تلقت عروض مساعدة وحالات الإنقاذ الناجحة خلال كل فترة.
             </Copy>
             <Cohorts data={data} p={p} />
+            <Copy style={[s.muted, { fontSize: 14 }]}>
+              تُجمع البلاغات حسب تاريخ إنشائها، ونتابع نتائجها حتى تاريخ تحديث الإحصائيات.
+            </Copy>
           </>
         )}
       </FadeSection>
@@ -101,6 +105,7 @@ function Analysis({ rows, from, to }) {
           <>
             <Copy bold>النتائج التراكمية خلال الفترة</Copy>
             <Trend data={data} p={p} />
+            <Copy style={s.muted}>من اليسار إلى اليمين يمرّ الوقت. الارتفاع هو مجموع النتائج منذ بداية الفترة، وقد يستفيد الحيوان أكثر من مرة.</Copy>
           </>
         )}
       </FadeSection>
@@ -109,6 +114,7 @@ function Analysis({ rows, from, to }) {
           <>
             <Copy bold>نسبة الاستجابة للبلاغات المنشأة</Copy>
             <Donut data={data} p={p} />
+            {data.reports > 0 && <Copy style={s.muted}>الأخضر للبلاغات التي تلقت عرضًا واحدًا على الأقل، والباقي بلا عروض.</Copy>}
             {!!data.reports && (
               <Copy>
                 {data.answered} من {data.reports} تلقت عروض مساعدة
@@ -125,6 +131,7 @@ function Analysis({ rows, from, to }) {
               ناجح {data.rescues} · دون إنقاذ مؤكد {data.unsuccessful} · غير معروف {data.unknown}
             </Copy>
             <Participation data={data} p={p} />
+            <Copy style={s.muted}>نحسب المساعد مرة واحدة في الفترة، ومساهمة واحدة له في كل بلاغ ساعد فيه.</Copy>
           </>
         )}
       </FadeSection>
@@ -132,7 +139,7 @@ function Analysis({ rows, from, to }) {
   );
 }
 
-function Filtered({ rows }) {
+export function Filtered({ rows }) {
   const [today] = useState(() => day(Date.now()));
   const [period, choose] = useState(0);
   const [start, setStart] = useState(shift(today, -29));

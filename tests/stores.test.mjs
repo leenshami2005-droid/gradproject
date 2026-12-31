@@ -54,3 +54,18 @@ test("store links normalize shared URLs and optional fields",()=>{
   for(const facebook of ["https://facebook.com.evil.org/x","https://instagram.com/me","https://facebook.com/l.php?u=x"])
     assert.throws(()=>storeFields({...first,facebook}));
 });
+
+test("admin store links survive editing and Arabic clipboard direction marks", () => {
+  for (const website of ["https://example.com", "www.example.com"]) {
+    for (const instagram of ["https://www.instagram.com/rifq.jo/", "https://instagram.com/rifq.jo"]) {
+      const facebook = "https://www.facebook.com/rifq.jo";
+      const data = storeFields({...first, website, instagram: " \u200f"+instagram+"\u200e ", facebook});
+      assert.equal(data.instagram, instagram);
+      assert.equal(data.facebook, facebook);
+      assert.equal(data.website, website.startsWith("www") ? "https://"+website : website);
+      assert.deepEqual(storeFields(data), data);
+    }
+  }
+  for (const instagram of ["https://instagram.com.example.com/x", "https://instagram.com/x\u200fy"])
+    assert.throws(() => storeFields({...first, instagram}));
+});

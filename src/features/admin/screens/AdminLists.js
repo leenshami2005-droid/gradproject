@@ -1,11 +1,12 @@
-import LogoutButton from "../../../shared/components/LogoutButton";
+import LogoutButton, { confirmLogout } from "../../../shared/components/LogoutButton";
 import { Counter } from "../../impact/Charts";
-import { ImpactGroup, FadeSection } from "../components/StatisticsScroll";
-import { AdminImpact } from "../../impact/ImpactPanels";
+import { AdminMetricRows, metricCard, ImpactGroup } from "../components/StatisticsScroll";
+import Snapshot from "../../impact/Snapshot";
+import { AdminImpact, Filtered } from "../../impact/ImpactPanels";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { signOut } from "firebase/auth";
-import { auth } from "../../../config/firebase";
+import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
+import { auth, isPilot } from "../../../config/firebase";
 import Copy from "../../../shared/components/Copy";
 import FormInput from "../../../shared/components/FormInput";
 import Button from "../../../shared/components/Button";
@@ -23,28 +24,59 @@ const stats = [
   ["شكاوى الإنقاذ","Reports",{ kind:"sos" }],["الحسابات المقيّدة","Users",{ filter:"restricted" }],
 ];
 
+function PilotBreakdown({ counts }) {
+  return <View style={styles.card}>
+    <Copy bold>توزيع الحسابات</Copy>
+    <Copy>شخصي {counts[6]} · أطباء {counts[7]} · منقذون {counts[8]}</Copy>
+    <Copy>التوثيق المهني · مقبول {counts[9]} · قيد المراجعة {counts[2]} · مرفوض {counts[10]}</Copy>
+    <Copy style={styles.muted}>الأعداد الحالية لكل الحسابات المسجّلة بملف مستخدم، ولا تتغير باختيار فترة الأثر.</Copy>
+  </View>;
+}
+
 export function AdminStatistics({ navigation }) {
+  if (!isPilot) return <RegularStatistics navigation={navigation} />;
+  return <Page title="الإحصائيات" statistics>
+    <Snapshot path="impact/admin">{(rows, counts) => counts?.length === 11 ? <>
+      <Operational navigation={navigation} data={counts} />
+      <PilotBreakdown counts={counts} />
+      <ImpactGroup>
+        <Copy bold style={styles.title}>أثر رفق في المجتمع</Copy>
+        <Filtered rows={rows} />
+      </ImpactGroup>
+    </> : <Copy style={styles.error}>يجب تشغيل ناشر إحصائيات التجربة</Copy>}</Snapshot>
+  </Page>;
+}
+
+function RegularStatistics({ navigation }) {
   const source = useAdminData(dashboard, null);
   return <Page title="الإحصائيات" source={source} statistics>
-    <Copy style={styles.muted}>المؤشرات التشغيلية · الطلبات والشكاوى المعلّقة</Copy>
-    <ImpactGroup style={[styles.row,{flexWrap:"wrap"}]}>
-      {stats.map(([label,route,params],i) => <FadeSection key={route+label+Boolean(source.data)} style={{width:"48%",flexGrow:1}}>{p=><Pressable accessibilityRole="button"
-        style={[styles.card,{ flexGrow:1,minHeight:96 }]}
-        onPress={() => navigation.navigate(route, params ? { ...params, reset: Date.now() } : undefined)}>
-        <Counter value={source.data?.[i]} p={p} size={25}/>
-        <Copy style={{ fontSize:15 }}>{label}</Copy>
-      </Pressable>}</FadeSection>)}
-    </ImpactGroup>
+    <Operational navigation={navigation} data={source.data} />
     <AdminImpact refreshing={source.loading} />
   </Page>;
 }
 
+function Operational({ navigation, data }) {
+  return <>
+    <Copy style={styles.muted}>المؤشرات التشغيلية · الطلبات والشكاوى المعلّقة</Copy>
+    <AdminMetricRows key={String(Boolean(data))} items={stats} renderCell={([label, route, params], i, p) => (
+      <Pressable accessibilityRole="button" style={metricCard}
+        onPress={() => navigation.navigate(route, params ? { ...params, reset: Date.now() } : undefined)}>
+        <Counter value={data?.[i]} p={p} size={25} />
+        <Copy style={[styles.center, { fontSize: 15 }]}>{label}</Copy>
+      </Pressable>
+    )} />
+  </>;
+}
+
 export function AdminHome({ navigation }) {
-  return <Page title="لوحة الإدارة">
+  return <Page title="لوحة الإدارة" headerAction={
+    <Pressable accessibilityRole="button" accessibilityLabel="حسابي" onPress={() => navigation.navigate("AdminAccount")}>
+      <ProfilePhoto name="مسؤول رفق" uri={auth.currentUser?.photoURL} size={44} />
+    </Pressable>
+  }>
     <Copy bold style={styles.heading}>الإدارة</Copy>
     <Row icon="shield" title="الشكاوى" subtitle="مراجعة شكاوى المنشورات وحالات الإنقاذ" onPress={() => navigation.navigate("Reports")} />
     <Row title="إدارة المستخدمين" subtitle="البحث والحسابات المقيّدة" onPress={() => navigation.navigate("Users")} />
-    <Row title="بلاغات الحيوانات الخطرة" onPress={() => navigation.navigate("AdminDanger")} />
     <Row title="إدارة متاجر الحيوانات" onPress={() => navigation.navigate("AdminStores")} />
     <Row title="إدارة العيادات" subtitle="التوثيق وتوفّر الحجز" onPress={() => navigation.navigate("Clinics")} />
     <Row title="سجل القرارات" onPress={() => navigation.navigate("History")} />
@@ -54,10 +86,16 @@ export function AdminHome({ navigation }) {
 
 export function AdminAccount({ navigation }) {
   return <Page title="حسابي">
-    <Copy bold style={{ color:colors.green }}>مسؤول رفق</Copy>
-    <Copy selectable style={{writingDirection:"ltr"}}>{auth.currentUser?.email}</Copy>
+    <View style={{ alignItems:"center", gap:3 }}>
+      <View style={{ borderWidth:3, borderColor:colors.white, borderRadius:44 }}>
+        <ProfilePhoto name="مسؤول رفق" uri={auth.currentUser?.photoURL} size={82} />
+      </View>
+      <Copy bold style={[styles.center,{fontSize:22,lineHeight:30}]}>{auth.currentUser?.displayName || "مسؤول رفق"}</Copy>
+      <Copy selectable style={[styles.center,styles.muted,{writingDirection:"ltr",fontSize:14}]}>{auth.currentUser?.email}</Copy>
+      {!!auth.currentUser?.displayName && <Copy>مسؤول رفق</Copy>}
+    </View>
     <Row title="سجل القرارات" onPress={() => navigation.navigate("History")} />
-    <LogoutButton onPress={() => signOut(auth)} />
+    <LogoutButton onPress={confirmLogout} />
   </Page>;
 }
 

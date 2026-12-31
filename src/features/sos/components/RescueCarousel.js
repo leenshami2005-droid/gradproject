@@ -146,13 +146,13 @@ function WheelItem({ report, onPress, focused, scroll, position, step, target })
             <View style={styles.dot} />
             <Text style={styles.status}>{statuses[status] || "حالة إنقاذ"}</Text>
           </View>
-          <Text numberOfLines={1} style={styles.title}>
+          <Text style={styles.title}>
             {caseTypeLabels[caseType] || "طلب إنقاذ"}
           </Text>
           <View style={styles.meta}>
             <Text style={styles.address}>{distanceText}</Text>
             <Text style={styles.address}>·</Text>
-            <Text numberOfLines={1} style={styles.address}>{place || "العنوان غير متاح"}</Text>
+            <Text style={styles.address}>{place || "العنوان غير متاح"}</Text>
           </View>
         </Animated.View>
       </Pressable>
@@ -310,9 +310,9 @@ export default function RescueCarousel({
 const styles = StyleSheet.create({
   root: { minHeight: 472, ...ltr, backgroundColor: sand },
   map: { height: "80%", width: "100%", overflow: "hidden" },
-  header: { alignItems: "flex-end", paddingHorizontal: 22, paddingTop: 8 },
-  eyebrow: { textAlign: "right", fontFamily: "RifqRegular", fontSize: 12, color: "#827c72", writingDirection: "rtl" },
-  heading: { textAlign: "right", fontFamily: "RifqBold", fontSize: 21, lineHeight: 30, color: "#504b45", writingDirection: "rtl" },
+  header: { alignItems: "center", paddingHorizontal: 22, paddingTop: 8 },
+  eyebrow: { textAlign: "center", fontFamily: "RifqRegular", fontSize: 12, color: "#827c72", writingDirection: "rtl" },
+  heading: { textAlign: "center", fontFamily: "RifqBold", fontSize: 21, lineHeight: 30, color: "#504b45", writingDirection: "rtl" },
   wheel: {
     flexGrow: 1, alignItems: "center", overflow: "hidden",
     ...Platform.select({ web: { touchAction: "pan-y" } }),
@@ -328,24 +328,24 @@ const styles = StyleSheet.create({
     alignItems: "flex-start", justifyContent: "center",
   },
   descriptionPanel: {
-    minHeight: 95, alignSelf: "flex-end", alignItems: "stretch", justifyContent: "center",
+    minHeight: 95, alignSelf: "center", alignItems: "stretch", justifyContent: "center",
   },
   noPhotoLabel: {
     paddingHorizontal: 18,
     fontFamily: "RifqRegular", fontSize: 10, lineHeight: 14, color: "#805f45",
-    textAlign: "right", writingDirection: "rtl", marginBottom: 1,
+    textAlign: "center", writingDirection: "rtl", marginBottom: 1,
   },
   quote: { fontFamily: "RifqBold", color: "#a37852" },
   description: {
     fontFamily: "RifqRegular", fontSize: 12, lineHeight: 15, color: "#493a30",
-    textAlign: "right", writingDirection: "rtl", flexShrink: 1, paddingHorizontal: 18,
+    textAlign: "center", writingDirection: "rtl", flexShrink: 1, paddingHorizontal: 18,
   },
-  details: { alignItems: "flex-end", paddingHorizontal: 18, width: "100%" },
+  details: { alignItems: "center", paddingHorizontal: 18, width: "100%" },
   meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#bd5954" },
-  status: { textAlign: "right", fontFamily: "RifqRegular", fontSize: 11, color: "#954e49", writingDirection: "rtl" },
-  title: { textAlign: "right", writingDirection: "rtl", fontFamily: "RifqBold", fontSize: 28, color: "#48433f", lineHeight: 43 },
-  address: { textAlign: "right", fontFamily: "RifqRegular", color: "#716b63", fontSize: 13, writingDirection: "rtl", flexShrink: 1 },
+  status: { textAlign: "center", fontFamily: "RifqRegular", fontSize: 11, color: "#954e49", writingDirection: "rtl" },
+  title: { textAlign: "center", writingDirection: "rtl", fontFamily: "RifqBold", fontSize: 28, color: "#48433f", lineHeight: 43 },
+  address: { textAlign: "center", fontFamily: "RifqRegular", color: "#716b63", fontSize: 13, writingDirection: "rtl", flexShrink: 1 },
   help: { alignSelf: "center", width: "64%", maxWidth: 244, paddingHorizontal: 8 },
   helpIcon: {
     width: 32, height: 32, borderRadius: 16, backgroundColor: "#668673",

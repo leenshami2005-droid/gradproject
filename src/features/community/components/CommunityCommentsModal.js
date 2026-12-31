@@ -1,3 +1,4 @@
+import { adminText } from "../../../shared/theme/AdminLayout";
 import AuthorName from "./AuthorName";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -104,7 +105,7 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
                       </Pressable>
                     )}
                   </View>
-                  <Copy>{item.text}</Copy>
+                  <Copy style={adminText}>{item.text}</Copy>
                   {deleteId === item.id && (
                     <View style={styles.confirmRow}>
                       <Copy style={theme.fill}>حذف هذا التعليق؟</Copy>
@@ -126,7 +127,7 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
             <TextInput accessibilityLabel={editing ? "تعديل التعليق" : "أضف تعليقاً"} value={text}
               onChangeText={setText} multiline maxLength={500} editable={!sending}
               placeholder="أضف تعليقاً..." placeholderTextColor={colors.muted}
-              style={[theme.text, styles.input]} />
+              style={[theme.text, adminText, styles.input]} />
             <Pressable accessibilityRole="button" onPress={submitComment} disabled={sending || !text.trim()}
               style={{ minHeight: 44, justifyContent: "center" }}>
               <Copy bold style={{ color: text.trim() ? colors.green : colors.muted }}>
@@ -143,7 +144,7 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
 const styles = StyleSheet.create({
   list: { maxHeight: 360, flexShrink: 1, flexGrow: 0 },
   input: {
-    flex: 1, minHeight: 40, maxHeight: 100, paddingHorizontal: 14, paddingVertical: 8,
+    flex: 1, minHeight: 40, maxHeight: 100, paddingHorizontal: 12, paddingVertical: 5,
     borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
   },
   comment: { paddingVertical: 10, gap: 5 },

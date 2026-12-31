@@ -27,11 +27,9 @@ export function AssistantSoon({ navigation }) {
 export function RegularScene({ children, route, navigation }) {
   const focused = useIsFocused();
   const root = route.name !== "Homescreen" || (getFocusedRouteNameFromRoute(route) ?? "Home") === "Home";
-  // Home reserves space after its last card. Posts has its own composer lane.
-  const clearance = root && route.name !== "communityposts" && route.name !== "Homescreen";
   return (
     <View style={[styles.fill, { backgroundColor: "#f5f0e7" }]}>
-      <View style={[styles.fill, clearance && { marginBottom: 76 }]}>{children}</View>
+      {children}
       {focused && root && <PawMenu navigation={navigation} />}
     </View>
   );
@@ -40,7 +38,7 @@ export function RegularScene({ children, route, navigation }) {
 const actions = [
   {
     route: "Assistant",
-    label: "المساعد الذكي",
+    label: "مساعد رفق",
     icon: "sparkles",
     x: [0, -13, -19, -17, -8],
     y: [0, -24, -51, -79, -104],
@@ -154,7 +152,7 @@ function PawMenu({ navigation }) {
         onPress={() => toggle(!open)}
         style={[local.circle, { marginEnd: 18 + insets.right }]}
       >
-        <Animated.View style={{ transform: [{ rotate: curve(["-50deg", "-45deg", "-40deg"]) }] }}>
+        <Animated.View style={{ transform: [{ rotate: curve(["-18deg", "-14deg", "-10deg"]) }] }}>
           <LineIcon name="paw" size={32} />
         </Animated.View>
       </Pressable>

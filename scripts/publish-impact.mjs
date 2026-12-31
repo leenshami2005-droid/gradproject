@@ -5,7 +5,8 @@ import { publicSummary } from "../src/features/impact/metrics.js";
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (host && !/^127\.0\.0\.1:\d+$/.test(host)) throw Error("Loopback only");
-const project = host ? "demo-rifq" : process.env.IMPACT_PROJECT;
+const project = host ? (process.env.IMPACT_EMULATOR_PROJECT || "demo-rifq") : process.env.IMPACT_PROJECT;
+if (process.env.FIRESTORE_EMULATOR_HOST && !project.startsWith("demo-")) throw Error("Expected a demo emulator project");
 const token = host ? "owner" : process.env.IMPACT_TOKEN;
 if (!token || !/^[a-z][a-z0-9-]{4,29}$/.test(project || "")) throw Error("Missing credentials");
 const review = JSON.parse(await readFile(process.argv[2], "utf8"));

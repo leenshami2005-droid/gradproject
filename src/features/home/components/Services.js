@@ -1,5 +1,6 @@
 import LineIcon from "../../../shared/components/LineIcon";
-import { ltr } from "../../../shared/theme/direction";
+import { rtl } from "../../../shared/theme/direction";
+import { adminText } from "../../../shared/theme/AdminLayout";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -102,8 +103,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: {
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
     fontSize: 23,
     fontWeight: "800",
     color: "#1b1b1b",
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     marginBottom: 26,
   },
   serviceCard: {
-    ...ltr,
+    ...rtl,
     width: "48.5%",
     borderRadius: 22,
     padding: 16,
@@ -176,8 +176,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }],
   },
   serviceTitle: {
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
     fontSize: 17,
     fontWeight: "800",
     color: "#1d1c1c",
@@ -185,8 +184,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   serviceSubtitle: {
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
     fontSize: 12,
     color: "#484241",
     lineHeight: 18,

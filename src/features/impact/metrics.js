@@ -83,3 +83,34 @@ export function groups(cohorts) {
   }
   return buckets;
 }
+
+// Reject malformed snapshots before rendering charts or displaying partial totals.
+export function parseImpact(path, payload) {
+  const data = JSON.parse(payload);
+  const count = value => Number.isSafeInteger(value) && value >= 0;
+  const validRow = row => {
+    if (!validDay(row?.date)) return false;
+    if (row.type === "closure") return Array.isArray(row.helpers) && row.helpers.every(count);
+    if (row.type === "sos") return row.delay === null || count(row.delay);
+    return outcomes.includes(row.type);
+  };
+  const valid = path === "impact/admin"
+    ? Array.isArray(data) && data.every(validRow)
+    : path === "impact/public"
+      ? [...outcomes, "helpers", "contributions"].every(k => count(data?.[k])) &&
+        (data.rate === null || (Number.isFinite(data.rate) && data.rate >= 0 && data.rate <= 100)) &&
+        Array.isArray(data.trend) && data.trend.every(point =>
+          Array.isArray(point) && validDay(point[0]) && count(point[1]) && point[1] > 0)
+      : ["cases", "rescues", "adoptions", "reunions"].every(k => count(data?.[k]));
+  if (!valid) throw new Error("Invalid impact snapshot");
+  return data;
+}
+
+export function cohortRanges(cohorts) {
+  const buckets = groups(cohorts);
+  return buckets.map(([start, ...counts], i) => ({
+    start,
+    end: buckets[i + 1] ? shift(buckets[i + 1][0], -1) : cohorts.at(-1)[0],
+    counts,
+  }));
+}

@@ -32,7 +32,7 @@ export function useAdminData(fetcher, params) {
     reload:() => setRevision(value => value + 1) };
 }
 
-export function Page({ title, back, source, children, statistics }) {
+export function Page({ title, back, source, children, statistics, headerAction }) {
   const Container = statistics ? StatisticsScroll : ScrollView;
   const navigation = useNavigation();
   return <SafeAreaView style={styles.page} edges={back ? ["top","left","right","bottom"] : ["top","left","right"]}>
@@ -41,6 +41,7 @@ export function Page({ title, back, source, children, statistics }) {
         <LineIcon name="back" size={24} />
       </Pressable>}
       <Copy bold accessibilityRole="header" style={[styles.fill,styles.heading,{ color:colors.green }]}>{title}</Copy>
+      {headerAction}
       {source && <SectionAction label="تحديث" onPress={source.reload} disabled={source.loading} />}
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>

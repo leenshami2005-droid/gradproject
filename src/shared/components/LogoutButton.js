@@ -1,4 +1,6 @@
-import { Pressable, View } from "react-native";
+import { signOut } from "firebase/auth";
+import { auth } from "../../config/firebase";
+import { Alert, Pressable, View } from "react-native";
 import { ltr, rtl } from "../theme/direction";
 import { colors, styles } from "../theme/rifqTheme";
 import Copy from "./Copy";
@@ -23,4 +25,14 @@ export default function LogoutButton({ onPress, darkPanel = false }) {
       </Pressable>
     </View>
   );
+}
+
+export function confirmLogout() {
+  Alert.alert("تسجيل الخروج", "هل أنت متأكد من تسجيل الخروج؟", [
+    { text: "إلغاء", style: "cancel" },
+    {
+      text: "تسجيل الخروج", style: "destructive",
+      onPress: () => signOut(auth).catch(() => Alert.alert("خطأ", "تعذر تسجيل الخروج")),
+    },
+  ]);
 }

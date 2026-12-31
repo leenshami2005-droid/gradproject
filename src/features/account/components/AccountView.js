@@ -25,7 +25,7 @@ export function Option({ icon, label, onPress }) {
 
 export default function AccountView({
   profile, photoURL, draft, setDraft, saving, nameError,
-  editName, saveName, role, children, openVerification, confirmLogout,
+  editName, saveName, role, pawClearance, children, openVerification, confirmLogout,
 }) {
   const status = openVerification && (profile.verificationStatus || "unverified");
   const reason = useRejectionReason(status ? profile : {});
@@ -41,7 +41,7 @@ export default function AccountView({
     status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
 
   return <SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingBottom: 76 }]}>
       <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>
       <View style={local.profile}>
         <View style={local.avatar}>

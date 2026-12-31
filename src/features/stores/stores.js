@@ -33,8 +33,10 @@ const socialHosts = {
 };
 export function storeLink(value, field) {
   if (typeof value !== "string") return "";
-  const text = value.trim();
-  if (!text || text.length > 1024 || /[\s\\<>"\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]|%(?![a-f\d]{2})/i.test(text)) return "";
+  // iOS may include invisible direction marks around a link copied from RTL text.
+  // Strip them only at the edges, never within a hostname.
+  const text = value.replace(/^[\s\u200e\u200f\u061c]+|[\s\u200e\u200f\u061c]+$/g, "");
+  if (!text || text.length > 1024 || /[\s\\<>"\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]|%(?![a-f\d]{2})/i.test(text)) return "";
   const match = /^(?:(https?):\/\/)?([a-z\d.-]+)(?::(\d{1,5}))?([/?#].*)?$/i.exec(text);
   if (!match) return "";
   const [, scheme="https", name, port, suffix=""] = match;

@@ -1,3 +1,4 @@
+import { pilotConfig } from "./pilot";
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
@@ -29,7 +30,16 @@ if (host !== "127.0.0.1") {
     throw new Error("Set EXPO_PUBLIC_RIFQ_LOCAL=1 and use a private Mac IPv4 address without a port.");
   }
 }
-const app = local ? initializeApp({
+const pilot = pilotConfig({
+  mode: process.env.EXPO_PUBLIC_RIFQ_PILOT,
+  local,
+  demo: process.env.EXPO_PUBLIC_IMPACT_DEMO === "1",
+  projectId: process.env.EXPO_PUBLIC_PILOT_PROJECT_ID,
+  apiKey: process.env.EXPO_PUBLIC_PILOT_API_KEY,
+  appId: process.env.EXPO_PUBLIC_PILOT_APP_ID,
+}, firebaseConfig.apiKey);
+export const isPilot = Boolean(pilot);
+const app = pilot ? initializeApp(pilot, pilot.projectId) : local ? initializeApp({
   apiKey: "demo-rifq-only", projectId: "demo-rifq", appId: "demo-rifq",
 }, "local-rifq") : initializeApp(firebaseConfig);
 const db = getFirestore(app);
