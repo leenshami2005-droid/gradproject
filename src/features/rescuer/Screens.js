@@ -1,6 +1,8 @@
+import MetricStrip from "../../shared/components/MetricStrip";
+import SageScroll from "../../shared/components/SageScroll";
 import { useContext, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, View } from "react-native";
+import { ServiceSurface } from "../../shared/theme/ServiceTheme";
 import { collection, query, where } from "firebase/firestore";
 import { auth, db } from "../../config/firebase";
 import { Context as AuthContext } from "../auth/context/AuthContext";
@@ -35,7 +37,7 @@ export function MyCases({navigation}) {
   const uid=auth.currentUser.uid;
   const source=useJobs(uid);
   const [section,set]=useState("danger");
-  return <VetPage rightAligned title="حالاتي" onBack={navigation.goBack}>
+  return <VetPage title="حالاتي" onBack={navigation.goBack}>
     <Options values={{danger:"البلاغات الخطرة",sos:"مساعدات الإنقاذ SOS"}} value={section} onChange={set} />
     {section==="danger"?<Cases source={source} />:<Receipts uid={uid} />}
   </VetPage>;
@@ -56,9 +58,9 @@ function RescuerHome({navigation}) {
   const stats=useHelperStats(uid);
   const [section,set]=useState("sos");
   const count=key=>jobs.loading||jobs.error?"—":jobs.rows.filter(j=>key==="safe"?j.successful:j.status===key).length;
-  return <SafeAreaView edges={["top","left","right"]} style={styles.page}>
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={homeStyles.headerRow}>
+  return <ServiceSurface edges={["top","left","right"]} style={styles.page}>
+    <SageScroll contentContainerStyle={[styles.content, styles.rtl]}>
+      <View style={[homeStyles.headerRow, { paddingHorizontal: 0, marginBottom: 0 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="حسابي" onPress={() => navigation.navigate("Account")} style={homeStyles.avatarWrap}>
           <ProfilePhoto uri={user.photoURL} name={profile.name} size={38} />
         </Pressable>
@@ -69,23 +71,21 @@ function RescuerHome({navigation}) {
       </View>
       <Feedback source={source} />
       {!source.loading && !source.error && <>
-        <View style={styles.pill}><Copy bold style={{color:colors.green}}>منقذ حيوانات · {statusLabels[status]}</Copy></View>
+        <View style={[styles.pill, status === "pending" && { backgroundColor: colors.goldTint }]}><Copy bold style={{color:colors.green}}>منقذ حيوانات · {statusLabels[status]}</Copy></View>
         {request?.rejectionReason && <Copy style={styles.error}>{request.rejectionReason}</Copy>}
         {["rejected","unverified"].includes(status) &&
           <Button label={request?"إعادة تقديم الطلب":"استكمال التسجيل المهني"} onPress={()=>navigation.navigate("Application")} />}
       </>}
-      <View style={[styles.row,{alignItems:"stretch"}]}>
-        {[[stats.completedCount??"—","مساعدات الإنقاذ"],[count("safe"),"حالات ناجحة"],[count("in_progress"),"مسندة إليك"]].map(([n,label])=>
-          <View key={label} style={[styles.card,styles.fill,{paddingHorizontal:4}]}>
-            <Copy bold style={[styles.heading,styles.center]}>{n}</Copy>
-            <Copy style={[styles.center,{fontSize:14}]}>{label}</Copy>
-          </View>)}
-      </View>
+      <MetricStrip items={[
+        ["مسندة إليك", count("in_progress")],
+        ["حالات ناجحة", count("safe")],
+        ["مساعدات الإنقاذ", stats.completedCount ?? "—"],
+      ]} />
       <Feedback source={jobs} />
-      <Copy>موثوقية المساعد · {stats.average!=null?stats.average.toFixed(1)+" من ٥":stats.label}</Copy>
-      <Row title="حالاتي" subtitle={"المكتملة · "+count("resolved")+"   |   سجل المهام والمساعدات"} onPress={()=>navigation.navigate("MyCases")} />
+      <Copy style={styles.muted}>موثوقية المساعد · {stats.average!=null?stats.average.toFixed(1)+" من ٥":stats.label}</Copy>
+      <Row icon="shield" title="حالاتي" subtitle={"المكتملة · "+count("resolved")+"   |   سجل المهام والمساعدات"} onPress={()=>navigation.navigate("MyCases")} />
       <Options values={{sos:"حالات الإنقاذ SOS",danger:"البلاغات الخطرة"}} value={section} onChange={set} />
       {section==="sos"?<NearbyEmergencies navigation={navigation} />:<DangerList mode="discover" approved={request?.approved} />}
-    </ScrollView>
-  </SafeAreaView>;
+    </SageScroll>
+  </ServiceSurface>;
 }

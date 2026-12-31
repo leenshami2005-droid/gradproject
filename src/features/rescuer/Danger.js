@@ -3,7 +3,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Modal, Platform, Pressable, View } from "react-native";
 import { collection, doc, query, where } from "firebase/firestore";
 import { auth, db } from "../../config/firebase";
-import { ltr } from "../../shared/theme/direction";
+import { tone } from "../../shared/theme/sage";
 import { styles, colors } from "../../shared/theme/rifqTheme";
 import Copy from "../../shared/components/Copy";
 import Button from "../../shared/components/Button";
@@ -19,8 +19,15 @@ import { animals, available, accept, cancel, finish, statuses, outcomes } from "
 
 const newest = (a,b)=>(b.acceptedAt??b.createdAt)?.toMillis()-(a.acceptedAt??a.createdAt)?.toMillis();
 function Summary({report:r}) {
-  return <View style={[ltr,{gap:6}]}>
-    <Copy bold style={{color:colors.green}}>{animals[r.category]} · {statuses[r.status]}{r.hidden?" · مخفي":""}</Copy>
+  return <View style={[styles.rtl,{gap:6}]}>
+    <View style={[styles.row, { flexWrap: "wrap", justifyContent: "space-between" }]}>
+      <Copy bold style={styles.heading}>{animals[r.category]}</Copy>
+      <View style={[styles.pill, r.status === "active" && { backgroundColor: tone.warning }]}>
+        <Copy bold style={{ color: r.status === "active" ? tone.danger : tone.forest, fontSize: 14 }}>
+          {statuses[r.status]}{r.hidden ? " · مخفي" : ""}
+        </Copy>
+      </View>
+    </View>
     <Copy>{r.description}</Copy>
     <Copy style={styles.muted}>{r.area}{Number.isFinite(r.distance)?" · نحو "+r.distance.toFixed(1)+" كم":""}</Copy>
     <Copy style={styles.muted}>تاريخ البلاغ · {reportDate(r.createdAt)}</Copy>
@@ -30,8 +37,8 @@ function Summary({report:r}) {
 }
 function History({job:j,professional=false}) {
   const surface = useServiceTheme();
-  return <View style={[styles.card, surface.card,ltr]}>
-    <Copy bold>{animals[j.category]} · {statuses[j.status]}</Copy>
+  return <View style={[styles.card, surface.card,styles.rtl]}>
+    <Copy bold style={styles.heading}>{animals[j.category]} · {statuses[j.status]}</Copy>
     {professional && <>
       <Copy>{j.fullName} · خبرة {j.years} سنة</Copy>
       {!!j.organization && <Copy>{j.organization}</Copy>}
@@ -51,7 +58,7 @@ function Work({job,close,canResolve}) {
     <Options values={canResolve?{resolve:"إغلاق الحالة",release:"التخلي عن المهمة"}:{release:"التخلي عن المهمة"}}
       value={mode} onChange={choose} />
     {mode==="resolve" && canResolve && <>
-      <Copy bold>ما نتيجة الحالة؟</Copy>
+      <Copy bold style={styles.heading}>ما نتيجة الحالة؟</Copy>
       <Options values={outcomes} value={data.outcome} onChange={outcome=>change({outcome})} />
       {field("notes","ملاحظات اختيارية",500,{multiline:true})}
       <Submit label="تأكيد الإغلاق النهائي" run={async()=>{
@@ -60,7 +67,7 @@ function Work({job,close,canResolve}) {
     </>}
     {mode==="release" && <>
       {field("reason","سبب التخلي عن المهمة",500,{multiline:true})}
-      <Submit tone="gold" label="تأكيد التخلي" run={async()=>{
+      <Submit tone="red" label="تأكيد التخلي" run={async()=>{
         await finish(db,job,{reason:data.reason||""}); close();
       }} />
     </>}
@@ -92,7 +99,7 @@ function Details({item,mode,close}) {
   const [confirm,setConfirm]=useState(false);
   const decision=action=>({action,id,assignmentId,expected:r.auditId});
   return <Modal visible animationType="slide" onRequestClose={close}>
-    <VetPage rightAligned title="تفاصيل البلاغ" onBack={close}>
+    <VetPage title="تفاصيل البلاغ" onBack={close}>
       {source.error && mode==="discover" ? <Copy>لم يعد البلاغ متاحاً أو تغيّرت صلاحياتك. ارجع إلى قائمة البلاغات.</Copy> :
         <Feedback source={source} />}
       {r && (!work || current) && <>
@@ -111,7 +118,7 @@ function Details({item,mode,close}) {
           {owner && !r.hidden && j.status==="in_progress" && <Button label="التواصل مع المنقذ" onPress={()=>contact(j.phone)} />}
         </View>)}
         {mode==="discover" && r.status==="active" && <>
-          <Copy style={styles.muted}>عند القبول ستظهر بياناتك المهنية ورقم واتساب للمبلّغ. تابع المهمة من حالاتي.</Copy>
+          <Copy style={{ padding: 14, borderRadius: 16, backgroundColor: tone.warning, color: tone.danger }}>عند القبول ستظهر بياناتك المهنية ورقم واتساب للمبلّغ. تابع المهمة من حالاتي.</Copy>
           <Submit label="قبول المهمة" run={async()=>{
             await checkPublishing(); await accept(db,auth.currentUser.uid,id); close();
             Alert.alert("تم إسناد المهمة إليك","افتح حالاتي للتواصل وعرض الموقع الدقيق.");
@@ -170,12 +177,12 @@ export function DangerList({mode,approved}) {
     {discover && <Copy style={styles.muted}>{located?"المسافات تقريبية من موقعك":"المسافة غير متاحة. الترتيب حسب الأحدث."}</Copy>}
     {source.error && discover && <Copy style={styles.muted}>تحقق من اعتماد تخصصاتك وعدم وجود تقييد على حسابك.</Copy>}
     <Feedback source={source} empty={!rows.length && "لا توجد بلاغات حالياً"} />
-    {rows.map(r=><Pressable key={r.id} style={[styles.card, surface.card]} accessibilityRole="button" onPress={()=>open(r)}>
+    {rows.map(r=><Pressable key={r.id} style={({ pressed }) => [styles.card, surface.card, pressed && styles.disabled]} accessibilityRole="button" onPress={()=>open(r)}>
       <Summary report={r} />
     </Pressable>)}
     {selected && <Details item={selected} mode={mode} close={()=>open(null)} />}
   </>;
 }
 export function AdminDanger({navigation}) {
-  return <VetPage rightAligned title="بلاغات الحيوانات الخطرة" onBack={navigation.goBack}><DangerList mode="admin" /></VetPage>;
+  return <VetPage title="بلاغات الحيوانات الخطرة" onBack={navigation.goBack}><DangerList mode="admin" /></VetPage>;
 }
