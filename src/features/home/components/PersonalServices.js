@@ -21,13 +21,13 @@ function Reveal({ children, scroll, origin, viewport, width }) {
     const start = origin + bounds.y - viewport;
     const inputRange = [
       start,
-      start + Math.min(90, bounds.height, viewport * 0.35),
+      start + Math.min(150, bounds.height + 60, viewport * 0.4),
     ];
     const interpolate = (outputRange) =>
       scroll.interpolate({ inputRange, outputRange, extrapolate: "clamp" });
     animation = {
-      opacity: interpolate([0, 1]),
-      transform: [{ translateY: interpolate([16, 0]) }],
+      opacity: interpolate([0.68, 1]),
+      transform: [{ translateY: interpolate([6, 0]) }],
     };
   }
   return (

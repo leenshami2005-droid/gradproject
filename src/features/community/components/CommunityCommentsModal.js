@@ -1,4 +1,5 @@
 import { adminText } from "../../../shared/theme/AdminLayout";
+import LineIcon from "../../../shared/components/LineIcon";
 import AuthorName from "./AuthorName";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -129,10 +130,12 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
               placeholder="أضف تعليقاً..." placeholderTextColor={colors.muted}
               style={[theme.text, adminText, styles.input]} />
             <Pressable accessibilityRole="button" onPress={submitComment} disabled={sending || !text.trim()}
-              style={{ minHeight: 44, justifyContent: "center" }}>
-              <Copy bold style={{ color: text.trim() ? colors.green : colors.muted }}>
-                {sending ? "…" : editing ? "حفظ" : "إرسال"}
-              </Copy>
+              accessibilityLabel={editing ? "حفظ التعليق" : "إرسال التعليق"}
+              accessibilityState={{ disabled: sending || !text.trim(), busy: sending }}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center",
+                backgroundColor: text.trim() || sending ? colors.green : colors.line }}>
+              {sending ? <ActivityIndicator color={colors.white} /> :
+                <LineIcon name={editing ? "edit" : "send"} size={25} color={text.trim() ? colors.white : colors.muted} />}
             </Pressable>
           </View>
         </>

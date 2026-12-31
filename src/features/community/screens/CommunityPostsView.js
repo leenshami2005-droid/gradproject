@@ -108,7 +108,7 @@ export default function CommunityPostsView({
     <View style={styles.header}>
       <View style={styles.headingRow}>
         <View style={theme.fill}>
-          <Copy bold style={theme.title}>المنشورات</Copy>
+          {!mine && <Copy bold style={theme.title}>المنشورات</Copy>}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="إعدادات التواصل"
           onPress={() => setSettingsVisible(true)} style={styles.settingsButton}>

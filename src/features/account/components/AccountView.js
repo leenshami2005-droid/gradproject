@@ -1,3 +1,4 @@
+import { ArabicLayout } from "../../../shared/theme/AdminLayout";
 import LogoutButton from "../../../shared/components/LogoutButton";
 import CommunitySettings from "../../community/components/CommunitySettings";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
@@ -40,9 +41,9 @@ export default function AccountView({
     status === "pending" ? "تعديل طلب التوثيق" :
     status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
 
-  return <SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingBottom: 76 }]}>
-      <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>
+  return <ArabicLayout.Provider value={pawClearance}><SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
+      {!pawClearance && <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>}
       <View style={local.profile}>
         <View style={local.avatar}>
           <ProfilePhoto uri={photoURL} name={profile.name} size={82} />
@@ -91,7 +92,7 @@ export default function AccountView({
         <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
       </View>
     </ScrollView>
-  </SafeAreaView>;
+  </SafeAreaView></ArabicLayout.Provider>;
 }
 
 export function AccountCard({ title, children }) {

@@ -5,7 +5,7 @@ import { colors, styles } from "../theme/rifqTheme";
 export default function FilterTabs({ options, value, onChange }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.row}>
+      style={styles.rtl} contentContainerStyle={[styles.row, styles.rtl, { flexGrow: 1 }]}>
       {options.map(({ id, label }) => {
         const selected = id === value;
         return <Pressable key={id}

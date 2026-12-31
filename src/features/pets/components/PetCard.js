@@ -12,7 +12,7 @@ export default function PetCard({ pet, detailed = false  , onPress  }) {
   const [failedUri, setFailedUri] = useState(null);
 
   const card = (
-    <BaseCard style={[styles.photoRow, styles.elevated, { gap: 10 }]}>
+    <BaseCard style={[styles.photoRow, styles.rtl, styles.elevated, { gap: 10 }]}>
       <View style={styles.petImage}>
         {imageUri && imageUri !== failedUri ? (
           <Image source={{ uri: imageUri }} resizeMode="cover" style={styles.image}

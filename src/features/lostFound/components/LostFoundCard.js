@@ -48,7 +48,7 @@ export default function LostFoundCard({ report, index, onPress, personal = false
           <View style={styles.meta}>
             <Icon name="pin" size={14} />
             <Copy bold={false} numberOfLines={1} style={styles.area}>{report.area}</Copy>
-            <View style={styles.dot} />
+            {!personal && <View style={styles.dot} />}
             <Copy bold={false} style={styles.date}>{displayPetBirthDate(report.eventDate)}</Copy>
           </View>
         </View>

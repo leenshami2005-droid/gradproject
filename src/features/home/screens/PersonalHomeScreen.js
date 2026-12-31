@@ -38,7 +38,7 @@ export function PersonalHome({
       <Animated.View
         style={[
           row,
-          motion && { opacity: shift(86, 1, 0) },
+          motion && { opacity: shift(114, 1, 0.48) },
           {
             justifyContent: "space-between",
             paddingHorizontal: design.gutter,
@@ -77,7 +77,7 @@ export function PersonalHome({
       style={{ flex: 1, backgroundColor: tone.ivory }}
     >
       <AtmosphericBackground />
-      <View style={{ flex: 1, marginBottom: 70 }}>
+      <View style={{ flex: 1 }}>
         <Animated.ScrollView
           style={{ flex: 1 }}
           onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
@@ -93,13 +93,14 @@ export function PersonalHome({
           contentContainerStyle={{
             width: "100%",
             alignSelf: "center",
-            paddingBottom: 14,
+            // The tab bar already reserves the inset. Clear the 56pt paw and its 12pt offset.
+            paddingBottom: 80,
           }}
         >
           <Animated.View
             style={
               motion && {
-                opacity: shift(390, 1, 0.85),
+                opacity: shift(420, 1, 0.91),
               }
             }
           >

@@ -1,7 +1,7 @@
 import { RescueInbox } from "../../impact/Confirmations";
 import { PersonalImpact } from "../../impact/ImpactPanels";
 import { useContext, useState, useEffect } from "react";
-import { View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import AccountView, { AccountCard, Option } from "../components/AccountView";
 import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
@@ -33,6 +33,7 @@ function RescuerOptions({ uid }) {
 
 function PersonalOptions({ uid, navigation, personal }) {
   const { state: { pets }, getPets } = useContext(PetsContext);
+  const { width } = useWindowDimensions();
   const reliability = useHelperStats(uid);
   useEffect(() => { getPets(); }, [getPets]);
   const home = screen => navigation.navigate("Homescreen", { screen, initial: false });
@@ -48,8 +49,12 @@ function PersonalOptions({ uid, navigation, personal }) {
       </>}
     </AccountCard>
     <View style={styles.stack}>
-      {pets.slice(0, 2).map(pet => <PetCard key={pet.id} pet={pet}
-        onPress={() => navigation.navigate("PetDetails", { petId: pet.id })} />)}
+      {!!pets.length && <ScrollView horizontal style={styles.rtl} showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.rtl, { flexGrow: 1, gap: 12, paddingVertical: 6 }]}>
+        {pets.map(pet => <View key={pet.id} style={{ width: Math.min(320, width - 54) }}>
+          <PetCard pet={pet} onPress={() => navigation.navigate("PetDetails", { petId: pet.id })} />
+        </View>)}
+      </ScrollView>}
       {!pets.length && <Copy style={styles.muted}>لم تضف أي حيوان أليف بعد.</Copy>}
       <Option icon="plus" label="إضافة حيوان أليف" onPress={() => navigation.navigate("AddPet")} />
     </View>
