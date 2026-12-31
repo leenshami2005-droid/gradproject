@@ -1,13 +1,13 @@
 import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
-import { useEffect, useState } from "react";
-import { Animated, Image, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import { displayPetBirthDate } from "../../pets/utils/petBirthDate";
 import { reportLabel, validReportImage } from "../utils/lostFound";
 import Icon from "./LostFoundIcon";
 
-export default function LostFoundCard({ report, index, onPress, personal = false }) {
+export default function LostFoundCard({ report, onPress, personal = false }) {
   const surface = useServiceTheme();
   const [brokenImage, setBrokenImage] = useState("");
   let badge = "";
@@ -17,18 +17,7 @@ export default function LostFoundCard({ report, index, onPress, personal = false
     badge = "معثور عليه";
   }
 
-  const [entrance] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const animation = Animated.timing(entrance, {
-      toValue: 1, duration: 260, delay: Math.min(index, 5) * 45, useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [entrance, index]);
-
-  const translateY = entrance.interpolate({ inputRange: [0, 1], outputRange: [9, 0] });
   return (
-    <Animated.View style={{ opacity: entrance, transform: [{ translateY }] }}>
       <Pressable accessibilityRole="button" onPress={onPress}
         style={({ pressed }) => [theme.card, styles.card, surface.card, pressed && styles.pressed]}>
         <View style={styles.photo}>
@@ -48,18 +37,17 @@ export default function LostFoundCard({ report, index, onPress, personal = false
           <View style={styles.meta}>
             <Icon name="pin" size={14} />
             <Copy bold={false} numberOfLines={1} style={styles.area}>{report.area}</Copy>
-            <View style={styles.dot} />
+            {!personal && <View style={styles.dot} />}
             <Copy bold={false} style={styles.date}>{displayPetBirthDate(report.eventDate)}</Copy>
           </View>
         </View>
       </Pressable>
-    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    ...theme.photoRow, gap: 12,
+    ...theme.photoRow, ...theme.rtl, gap: 12,
     padding: 10, marginBottom: 12, borderWidth: 0,
   },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
@@ -74,7 +62,7 @@ const styles = StyleSheet.create({
     fontSize: 14, lineHeight: 20, color: colors.muted,
   },
   meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 5 },
-  area: { fontSize: 12, flexShrink: 1, color: colors.muted  , textAlign:"right"},
+  area: { fontSize: 12, flexShrink: 1, color: colors.muted},
   dot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.line },
   date: { fontSize: 12, color: colors.muted },
 });

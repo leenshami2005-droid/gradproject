@@ -1,5 +1,8 @@
+import {recoverPending} from "../../verification/services/recoverPending";
+import ClinicForm from "../components/ClinicForm";
+import SageScroll from "../../../shared/components/SageScroll";
 import { useContext, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { canEditVerification, licenseError, statusLabels } from "../../verification/utils/verification";
@@ -10,50 +13,57 @@ import { submitVerification } from "../../verification/services/submitVerificati
 import Copy from "../../../shared/components/Copy";
 import LineIcon from "../../../shared/components/LineIcon";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ltr } from "../../../shared/theme/direction";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
+import { adminText, adminLatin } from "../../../shared/theme/AdminLayout";
 
 const fields = [
   ["practiceLicenseNumber", "رقم مزاولة المهنة"],
   ["clinicLicenseNumber", "رقم ترخيص العيادة"],
 ];
 
-function VerificationForm({ uid, request, close }) {
+function VerificationForm({ profile, uid, request, close }) {
   const [original] = useState(request);
+  const recovering=profile.verificationStatus==="pending" && !original;
   const editing = original?.status === "pending";
   const [draft, setDraft] = useState(() => Object.fromEntries(fields.map(([key]) => [key, original?.[key] ?? ""])));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  async function submit() {
-    if (lock.current) return;
+  function validateEvidence() {
     const validation = Object.fromEntries(fields.map(([key]) => [key, licenseError(draft[key])]));
     setErrors(validation);
-    if (Object.values(validation).some(Boolean)) return;
+    return !Object.values(validation).some(Boolean);
+  }
+
+  async function submit(clinic) {
+    if(lock.current) return;
     lock.current = true;
     setBusy(true);
     try {
       if (editing) {
-        await editPending(db, uid, original, draft);
+        await editPending(db, uid, original, {...draft,clinic});
         close();
         return;
       }
-      await submitVerification(db, uid, draft);
-      // The live profile listener replaces this form with the pending state.
+      if(recovering) await recoverPending(db,uid,"veterinarian",{...draft,clinic});
+      else await submitVerification(db, uid, {...draft,clinic});
+      close();
+
     } catch (error) {
-      const message = error.message === "unchanged" ? "صحّح رقم المزاولة أو رقم ترخيص العيادة قبل إعادة الإرسال."
+      const message = error.message === "unchanged" ? "عدّل بيانات الطلب قبل إرساله."
         : error.message === "ineligible" ? "لا يمكن إرسال طلب آخر في حالة التوثيق الحالية."
         : /^[ء-ي]/.test(error.message) ? error.message
         : "تعذّر إرسال الطلب. تحقق من الاتصال وحاول مجدداً.";
       setErrors({ submit: message });
       lock.current = false;
       setBusy(false);
+      throw new Error(message);
     }
   }
 
   return <>
-    <Copy style={local.arabic}>أدخل الرقمين كما يظهران في الرخصتين. تتم مراجعة الطلب قبل توثيق الحساب.</Copy>
+    <Copy style={local.arabic}>أدخل الرقمين كما يظهران في الرخصتين. تراجع الإدارة بيانات العيادة والترخيص معاً.</Copy>
     {fields.map(([key, label]) =>
       <View key={key} style={styles.rtl}>
         <Copy bold style={local.arabic}>{label}</Copy>
@@ -70,21 +80,21 @@ function VerificationForm({ uid, request, close }) {
       </View>)}
     <Copy style={[local.arabic, styles.muted]}>تُستخدم الأرقام للتحقق فقط، ولا تظهر في ملف العيادة أو للمستخدمين الآخرين.</Copy>
     {!!errors.submit && <Copy accessibilityRole="alert" style={[local.arabic, styles.error]}>{errors.submit}</Copy>}
-    <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
-      style={({ pressed }) => [styles.button, (pressed || busy) && styles.disabled]}>
-      <Copy bold style={[styles.white, styles.center]}>{busy ? "جارٍ الإرسال…" : editing ? "حفظ التعديلات" : "إرسال طلب التوثيق"}</Copy>
-    </Pressable>
+    {profile.verificationStatus==="verified" && <Copy style={styles.error}>عند إرسال تعديل، يتوقف ظهور العيادة والحجز حتى الموافقة على البيانات الجديدة.</Copy>}
+    <ClinicForm profile={{clinic:profile.verificationStatus==="verified"?profile.clinic:original?.clinic || profile.clinic}}
+      close={close} validateEvidence={validateEvidence} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} />
   </>;
 }
 
 export default function VerificationScreen({ navigation }) {
   const { state: { profile } } = useContext(AuthContext);
   const status = profile.verificationStatus;
-  const source = useApplication(["pending", "rejected", "revoked"].includes(status) ? profile.uid : null);
+  const source = useApplication(profile.uid);
   const request = source.rows[0];
+  const recovering=status==="pending" && !source.loading && !source.error && !request;
   const reason = request?.status === status && request.rejectionReason;
-  const editable = canEditVerification(status);
-  return <SafeAreaView style={styles.page}>
+  const editable = canEditVerification(status) || status==="verified";
+  return <ServiceSurface style={styles.page}>
     <View style={[styles.header, local.header]}>
       <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={navigation.goBack}
         style={({ pressed }) => [styles.back, local.back, pressed && styles.disabled]}>
@@ -93,31 +103,31 @@ export default function VerificationScreen({ navigation }) {
       <Copy bold accessibilityRole="header" style={[styles.heading, local.arabic]}>توثيق الحساب</Copy>
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
+      <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
         {status !== "unverified" && <View style={local.status}>
           <LineIcon name="shield" color={status === "verified" && !profile.clinicDisabled ? colors.green : colors.muted} />
-          <Copy bold style={[local.arabic, local.statusLabel]}>{status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
+          <Copy bold style={[local.arabic, local.statusLabel]}>{recovering?"تفاصيل الطلب السابق غير متاحة. أدخل بياناتك لإرسال طلب جديد.":status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
         </View>}
         {!!reason && <Copy style={[local.arabic, styles.muted]}>{reason}</Copy>}
         <Feedback source={source} />
         {editable && !source.loading && !source.error && (
-          request?.status === status || (!request && status !== "pending")
-            ? <VerificationForm key={profile.uid + status} uid={profile.uid} request={request} close={navigation.goBack} />
+          request?.status === status || !request
+            ? <VerificationForm profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={navigation.goBack} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
-      </ScrollView>
+      </SageScroll>
     </KeyboardAvoidingView>
-  </SafeAreaView>;
+  </ServiceSurface>;
 }
 
 const local = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  back: { alignItems: "center" },
-  content: { ...ltr, paddingHorizontal: 20, gap: 16 },
-  status: { ...styles.row, ...styles.rtl, justifyContent: "flex-start" },
+  back: { backgroundColor: "#FFFCF887", borderRadius: 22, alignItems: "center" },
+  content: { ...styles.rtl, paddingHorizontal: 20, gap: 16 },
+  status: { ...styles.card, ...styles.row, ...styles.rtl, justifyContent: "flex-start" },
   statusLabel: { flexShrink: 1 },
   // Keep the physical layout separate from the Arabic reading direction.
-  arabic: { ...ltr, writingDirection: "rtl", textAlign: "right" },
-  number: { writingDirection: "ltr" },
+  arabic: adminText,
+  number: adminLatin,
   invalid: { borderColor: colors.red },
 });

@@ -5,9 +5,9 @@ export const days = ["السبت", "الأحد", "الاثنين", "الثلاث
 export const services = ["فحص عام", "تطعيمات", "علاج الإصابات", "العمليات الجراحية", "التعقيم", "الأسنان", "الفحوصات المخبرية", "خدمات الطوارئ"];
 
 export function clinicDraft(clinic) {
-  const { latitude, longitude } = clinic.location;
+  const { latitude, longitude } = clinic.location || {};
   return {
-    name: clinic.name, location: { latitude, longitude },
+    name: clinic.name || "", location: { latitude, longitude },
     address: clinic.address ?? "", description: clinic.description ?? "",
     workingDays: clinic.workingDays ?? [], services: clinic.services ?? [],
     openingTime: clinic.openingTime ?? null, closingTime: clinic.closingTime ?? null,
@@ -51,7 +51,23 @@ export function validateClinic(input) {
 
 export function bookingReady(profile) {
   if (profile?.accountType !== "professional" || profile.specialty !== "veterinarian" || !profile.clinic?.location) return false;
-  const { data } = validateClinic(profile.clinic);
-  return Boolean(profile.verificationStatus === "verified" && !profile.clinicDisabled && data?.workingDays.length &&
-    data.openingTime && data.closingTime && data.services.length && data.whatsappNumber);
+  return profile.verificationStatus === "verified" && !profile.clinicDisabled && completeClinic(profile.clinic);
+}
+
+export function completeListing(listing) {
+  return !!listing && completeClinic({...listing,name:listing.clinicName});
+}
+
+export function requiredClinic(input) {
+  const {data,error}=validateClinic(input || {});
+  if(error) throw new Error(error);
+  if(!data.description) throw new Error("أدخل نبذة عن العيادة.");
+  if(!data.address || !/\p{L}/u.test(data.address)) throw new Error("أدخل عنواناً واضحاً للعيادة.");
+  if(!data.workingDays.length || !data.openingTime) throw new Error("حدّد أيام الدوام وساعاته.");
+  if(!data.services.length) throw new Error("اختر خدمة واحدة على الأقل.");
+  if(!data.whatsappNumber) throw new Error("أدخل رقم واتساب العيادة.");
+  return data;
+}
+export function completeClinic(input) {
+  try { return !!requiredClinic(input); } catch { return false; }
 }

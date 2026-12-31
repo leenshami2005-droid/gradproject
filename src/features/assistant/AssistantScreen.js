@@ -1,3 +1,4 @@
+import { design, tone } from "../../shared/theme/sage";
 import { useEffect, useState, useRef } from "react";
 import {
   Animated,
@@ -10,7 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ServiceSurface } from "../../shared/theme/ServiceTheme";
 import { useIsFocused } from "@react-navigation/native";
 import Svg, { Path } from "react-native-svg";
 import Copy from "../../shared/components/Copy";
@@ -117,7 +118,7 @@ export default function AssistantScreen({ navigation, reply = localPreview }) {
   const disabled = waiting || !draft.trim();
   const latest = () => list.current?.scrollToEnd({ animated: animate });
   return (
-    <SafeAreaView style={[s.page, ltr]}>
+    <ServiceSurface style={[s.page, ltr]}>
       <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={local.page}>
           <View style={local.header}>
@@ -224,7 +225,7 @@ export default function AssistantScreen({ navigation, reply = localPreview }) {
           </Copy>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 
@@ -236,13 +237,12 @@ const local = StyleSheet.create({
   frame: { flex: 1, marginTop: 40, marginBottom: 43 },
   panel: {
     flex: 1,
-    marginStart: 17,
-    marginEnd: 25,
-    backgroundColor: "#fffefa",
+    marginStart: 17, marginEnd: 25,
+    backgroundColor: tone.fallback,
     borderRadius: 25,
-    borderColor: "#d5d9c7",
+    borderColor: tone.edge,
     borderWidth: 1,
-    boxShadow: "0px 4px 12px rgba(63,60,32,.07)",
+    boxShadow: design.shadow,
     overflow: "hidden",
   },
   conversation: { paddingHorizontal: 14, paddingVertical: 24, gap: 14 },
@@ -256,8 +256,8 @@ const local = StyleSheet.create({
     backgroundColor: "#f3f0df",
   },
   bubble: { borderRadius: 19, paddingVertical: 11, paddingHorizontal: 15, maxWidth: "82%", flexShrink: 1 },
-  assistant: { backgroundColor: "#e4eddf", borderTopEndRadius: 5 },
-  member: { backgroundColor: "#f7ead2", borderTopStartRadius: 5 },
+  assistant: { backgroundColor: tone.leafTint, borderTopEndRadius: 5 },
+  member: { backgroundColor: "#EAD6BDA8", borderTopStartRadius: 5 },
   suggestions: {
     ...rtl,
     flexDirection: "row",
@@ -271,7 +271,7 @@ const local = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 18,
     paddingHorizontal: 10,
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: "center",
   },
   composer: {
@@ -290,16 +290,16 @@ const local = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: "#f7f6ef",
+    backgroundColor: tone.field,
     textAlignVertical: "center",
   },
   send: {
     width: 46,
     height: 46,
-    backgroundColor: colors.green,
+    backgroundColor: tone.forest,
     borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.green },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: tone.forest },
 });

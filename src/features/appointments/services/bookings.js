@@ -5,7 +5,7 @@ import { normalizeWhatsAppNumber } from "../../sos/utils/whatsappNumber.js";
 export const conflict = "عذراً، تم حجز هذا الموعد، يرجى اختيار وقت آخر.";
 export function bookingFields(input) {
   const whatsappNumber = normalizeWhatsAppNumber(input.phone);
-  if (!whatsappNumber) throw new Error("أدخل رقم واتساب صالحاً مثل 0791234567.");
+  if (!whatsappNumber) throw new Error("أدخل رقم واتساب صالحاً.");
   const visitReason = input.reason === "أخرى" ? input.custom.trim() : input.reason;
   if (!input.reason || !visitReason || visitReason.length > 120) throw new Error("اختر سبب الزيارة أو اكتب السبب.");
   if (!input.dateKey || input.timeKey == null) throw new Error("اختر تاريخ الموعد ووقته.");

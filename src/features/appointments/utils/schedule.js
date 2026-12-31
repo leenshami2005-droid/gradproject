@@ -1,3 +1,4 @@
+import { validCoordinates } from "../../auth/utils/registration.js";
 import { days } from "../../veterinarian/utils/clinic.js";
 import { sortByDistance } from "../../../shared/utils/locationUtils.js";
 
@@ -40,10 +41,28 @@ export function isOpen(clinic, now) {
     +now >= startMillis(key, minutes(clinic.openingTime)) && +now < startMillis(key, minutes(clinic.closingTime));
 }
 
+export const validPoint = point => validCoordinates(point?.latitude, point?.longitude);
+
+export function clinicAddress(address) {
+  if (typeof address !== "string" || !/[a-zA-Zء-ي]/.test(address)) return "";
+  if (/[0-9٠-٩][.٫][0-9٠-٩]+|°|latitude|longitude/i.test(address)) return "";
+  return address.trim();
+}
+
+export function monthGrid(month) {
+  const first = calendarDay(month * 100 + 1);
+  const pad = (new Date(first).getUTCDay() + 1) % 7;
+  const count = new Date(Date.UTC(Math.floor(month / 100), month % 100, 0)).getUTCDate();
+  return Array.from({ length: Math.ceil((pad + count) / 7) * 7 }, (_, i) =>
+    i < pad || i >= pad + count ? null : month * 100 + i - pad + 1);
+}
+
 export function filterClinics(rows, search, service, origin) {
   const text = search.trim().toLowerCase();
-  return sortByDistance(rows.filter(c => (!service || c.services.includes(service)) &&
-    (c.clinicName + " " + c.veterinarianName).toLowerCase().includes(text)), origin);
+  const matches = rows.filter(c => (!service || c.services.includes(service)) &&
+    (c.clinicName + " " + c.veterinarianName).toLowerCase().includes(text));
+  if (!validPoint(origin)) return matches;
+  return sortByDistance(matches.map(c => validPoint(c.location) ? c : { ...c, location: null }), origin);
 }
 
 export const labels = {

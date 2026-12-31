@@ -1,41 +1,17 @@
+import { controls } from "../../../shared/theme/sage";
 import { ltr } from "../../../shared/theme/direction";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  Animated,
-  Image,
-  PanResponder,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { useMotion } from "../../../shared/hooks/useMotion";
-import { pageAt, destination } from "../utils/wheel";
+import { pageAt, destination, horizontalDrag, indicatorSlot } from "../utils/wheel";
 import { tone, type, FrostedCard } from "../../home/components/Surfaces";
 import Copy from "../../../shared/components/Copy";
 import { BlurView } from "expo-blur";
-import Svg, {
-  Circle,
-  Defs,
-  LinearGradient,
-  Path,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { colors } from "../../../shared/theme/rifqTheme";
 import { caseTypeLabels } from "../constants/reportTypes";
-import {
-  rescueStatuses as statuses,
-  rescueIndex,
-} from "../utils/rescueLifecycle";
+import { rescueStatuses as statuses, rescueIndex } from "../utils/rescueLifecycle";
 import MapBackdrop from "./MapBackdrop";
 
 const slotAngle = Math.PI / 3.8;
@@ -44,16 +20,11 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 // Sample the circle once per slot. Every item rotates from the same scroll value.
 // One step remains one report for the map, regardless of the physical wheel radius.
-const angles = Array.from(
-  { length: 61 },
-  (_, i) => ((i - 30) * slotAngle) / 20,
-);
+const angles = Array.from({ length: 61 }, (_, i) => ((i - 30) * slotAngle) / 20);
 
 function wheelMotion(scroll, position, step) {
   const radius = step * radiusRatio;
-  const inputRange = angles.map(
-    (angle) => (position + angle / slotAngle) * step,
-  );
+  const inputRange = angles.map((angle) => (position + angle / slotAngle) * step);
   const project = (fn) =>
     scroll.interpolate({
       inputRange,
@@ -79,8 +50,8 @@ function createWheelResponder(scroll, step, last, snap, reduce) {
   // RTL: dragging right brings the next report up from the left.
   const travel = step * radiusRatio * slotAngle;
   return PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, { dx, dy }) =>
-      last > 0 && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy) * 1.2,
+    onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => last > 0 && horizontalDrag(dx, dy),
+    onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: () => {
       scroll.stopAnimation((value) => {
         start = value / step;
@@ -100,19 +71,13 @@ function createWheelResponder(scroll, step, last, snap, reduce) {
 }
 
 function WheelItem({ report, onPress, focused, scroll, position, step }) {
-  const motion = useMemo(
-    () => wheelMotion(scroll, position, step),
-    [scroll, position, step],
-  );
+  const motion = useMemo(() => wheelMotion(scroll, position, step), [scroll, position, step]);
   const { address, caseType, distance, status } = report;
   const imageUrl = report.imageUrl?.trim();
   const [failedUrl, setFailedUrl] = useState(null);
   const hasPhoto = !!imageUrl && imageUrl !== failedUrl;
   const street = address?.street || address?.name;
-  const place =
-    typeof address === "string"
-      ? address
-      : [address?.city, street].filter(Boolean).join("، ");
+  const place = typeof address === "string" ? address : [address?.city, street].filter(Boolean).join("، ");
   const distanceText =
     !Number.isFinite(distance) || distance < 0
       ? "المسافة غير متاحة"
@@ -128,9 +93,7 @@ function WheelItem({ report, onPress, focused, scroll, position, step }) {
       style={{
         width: step,
         // Only the active report contributes to the wheel’s measured height.
-        ...(focused
-          ? { flexGrow: 1 }
-          : { position: "absolute", top: 0, bottom: 0 }),
+        ...(focused ? { flexGrow: 1 } : { position: "absolute", top: 0, bottom: 0 }),
         zIndex: focused ? 1 : 0,
         opacity: motion.opacity,
         transform: [
@@ -154,47 +117,20 @@ function WheelItem({ report, onPress, focused, scroll, position, step }) {
           {!hasPhoto ? (
             <View pointerEvents="none" style={styles.descriptionPanel}>
               {focused && Platform.OS !== "android" && (
-                <BlurView
-                  intensity={45}
-                  tint="light"
-                  style={StyleSheet.absoluteFill}
-                />
+                <BlurView intensity={45} tint="light" style={StyleSheet.absoluteFill} />
               )}
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                 <Defs>
-                  <LinearGradient
-                    id={`glass-${position}`}
-                    x1="12%"
-                    y1="0%"
-                    x2="88%"
-                    y2="100%"
-                  >
+                  <LinearGradient id={`glass-${position}`} x1="12%" y1="0%" x2="88%" y2="100%">
                     <Stop offset={0} stopColor="#fffefa" stopOpacity={0.74} />
-                    <Stop
-                      offset={0.46}
-                      stopColor="#fff8ef"
-                      stopOpacity={0.36}
-                    />
-                    <Stop
-                      offset={0.82}
-                      stopColor="#e7cfad"
-                      stopOpacity={0.32}
-                    />
+                    <Stop offset={0.46} stopColor="#fff8ef" stopOpacity={0.36} />
+                    <Stop offset={0.82} stopColor="#e7cfad" stopOpacity={0.32} />
                     <Stop offset={1} stopColor="#fffaf0" stopOpacity={0.52} />
                   </LinearGradient>
                 </Defs>
-                <Rect
-                  width="100%"
-                  height="100%"
-                  fill={`url(#glass-${position})`}
-                />
+                <Rect width="100%" height="100%" fill={`url(#glass-${position})`} />
               </Svg>
-              <Svg
-                width={16}
-                height={14}
-                viewBox="0 0 26 24"
-                accessible={false}
-              >
+              <Svg width={16} height={14} viewBox="0 0 26 24" accessible={false}>
                 <Path
                   d="M16 4H6Q2 4 2 8V17Q2 21 6 21H18Q22 21 22 17V11
                      M3 17L9 11L15 17M13 15L17 11L22 16
@@ -226,17 +162,11 @@ function WheelItem({ report, onPress, focused, scroll, position, step }) {
         <Animated.View style={[styles.details, { opacity: motion.details }]}>
           <View style={styles.meta}>
             <View style={styles.dot} />
-            <Text style={styles.status}>
-              {statuses[status] || "حالة إنقاذ"}
-            </Text>
+            <Text style={styles.status}>{statuses[status] || "حالة إنقاذ"}</Text>
           </View>
-          <Text style={styles.title}>
-            {caseTypeLabels[caseType] || "طلب إنقاذ"}
-          </Text>
+          <Text style={styles.title}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
           {hasPhoto && !!report.description?.trim() && (
-            <Copy style={[type.body, { textAlign: "center" }]}>
-              {report.description.trim()}
-            </Copy>
+            <Copy style={[type.body, { textAlign: "center" }]}>{report.description.trim()}</Copy>
           )}
           <View style={styles.meta}>
             <Text style={styles.address}>{distanceText}</Text>
@@ -262,8 +192,10 @@ export default function RescueCarousel({
   const reduce = useMotion() !== false;
   const focused = useIsFocused();
   const [scroll] = useState(() => new Animated.Value(0));
+  const drag = useRef(null);
   const selection = useRef({ id: undefined, index: 0 });
-  const ids = useMemo(() => reports.map((item) => item.id), [reports]);
+  const order = JSON.stringify(reports.map((item) => item.id));
+  const ids = useMemo(() => JSON.parse(order), [order]);
   const [index, setIndex] = useState(0);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [width, setWidth] = useState(0);
@@ -272,18 +204,12 @@ export default function RescueCarousel({
   const selected = pageAt(index, reports.length);
   const report = reports[selected];
   const dotCount = Math.min(5, reports.length);
-  const firstDot = Math.max(
-    0,
-    Math.min(selected - 2, reports.length - dotCount),
-  );
+  const firstDot = Math.max(0, Math.min(selected - 2, reports.length - dotCount));
 
   useEffect(() => {
     if (!step) return;
-    const initial = rescueIndex(
-      ids,
-      selection.current.id,
-      selection.current.index,
-    );
+    drag.current = null;
+    const initial = rescueIndex(ids, selection.current.id, selection.current.index);
     selection.current = { id: ids[initial], index: initial };
     scroll.setValue(initial * step);
     setIndex(initial);
@@ -305,6 +231,7 @@ export default function RescueCarousel({
 
   useEffect(() => {
     if (!focused || reduce) {
+      drag.current = null;
       scroll.stopAnimation();
       scroll.setValue(selection.current.index * step);
     }
@@ -312,6 +239,7 @@ export default function RescueCarousel({
 
   const snap = useCallback(
     (slot) => {
+      scroll.stopAnimation();
       if (reduce) scroll.setValue(slot * step);
       else
         Animated.spring(scroll, {
@@ -329,6 +257,16 @@ export default function RescueCarousel({
     () => createWheelResponder(scroll, step, last, snap, reduce),
     [scroll, step, last, snap, reduce],
   );
+
+  const trackWidth = useRef(1);
+  const windowStart = useRef(0);
+
+  const trackX = useRef(0);
+  function seek(x, finish) {
+    const slot = indicatorSlot(x, trackWidth.current, windowStart.current, dotCount);
+    if (finish) snap(slot);
+    else if (!reduce) scroll.setValue(slot * step);
+  }
 
   function arrow(delta) {
     const next = index + delta;
@@ -355,25 +293,11 @@ export default function RescueCarousel({
   return (
     <View
       style={styles.root}
-      onLayout={({ nativeEvent: { layout } }) =>
-        setWidth(Math.min(layout.width, 600))
-      }
+      onLayout={({ nativeEvent: { layout } }) => setWidth(Math.min(layout.width, 600))}
     >
-      {report && (
-        <MapBackdrop
-          {...{ reports, userLocation, scroll, step, selected, headerHeight }}
-        />
-      )}
-      {header && (
-        <View
-          onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
-        >
-          {header}
-        </View>
-      )}
-      <Animated.View
-        style={[styles.content, { transform: [{ scale: heroScale }] }]}
-      >
+      {report && <MapBackdrop {...{ reports, userLocation, scroll, step, selected, headerHeight }} />}
+      {header && <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>{header}</View>}
+      <Animated.View style={[styles.content, { transform: [{ scale: heroScale }] }]}>
         {report && (
           <View style={styles.header}>
             <Text style={styles.heading}>بحاجة إليك الآن</Text>
@@ -404,10 +328,7 @@ export default function RescueCarousel({
                   accessibilityRole="button"
                   disabled={!onHelpPress}
                   onPress={() => onHelpPress(report)}
-                  style={({ pressed }) => [
-                    styles.help,
-                    { opacity: pressed ? 0.72 : 1 },
-                  ]}
+                  style={({ pressed }) => [styles.help, { opacity: pressed ? 0.72 : 1 }]}
                 >
                   <Text style={styles.arrowText}>↖</Text>
                   <Copy bold style={[type.button, { flexShrink: 1 }]}>
@@ -416,17 +337,56 @@ export default function RescueCarousel({
                 </Pressable>
               </FrostedCard>
             </View>
-            <View style={styles.track}>
+            <View
+              style={styles.track}
+              accessibilityRole="adjustable"
+              accessibilityLabel="اختيار الحالة"
+              accessibilityValue={{ min: 1, max: reports.length, now: selected + 1 }}
+              accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+              onAccessibilityAction={(event) =>
+                snap(index + (event.nativeEvent.actionName === "increment" ? 1 : -1))
+              }
+              onLayout={(e) => {
+                trackWidth.current = e.nativeEvent.layout.width;
+              }}
+              onStartShouldSetResponder={() => last > 0}
+              onResponderGrant={(e) => {
+                scroll.stopAnimation();
+                windowStart.current = firstDot;
+                trackX.current = e.nativeEvent.locationX;
+                drag.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, origin: index };
+              }}
+              onResponderMove={(e) => {
+                const start = drag.current;
+                if (!start) return;
+                const dx = e.nativeEvent.pageX - start.x;
+                const dy = e.nativeEvent.pageY - start.y;
+                if (!start.horizontal && Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) {
+                  drag.current = null;
+                  snap(start.origin);
+                } else if (start.horizontal || horizontalDrag(dx, dy)) {
+                  start.horizontal = true;
+                  seek(trackX.current + dx, false);
+                }
+              }}
+              onResponderTerminationRequest={() => !drag.current?.horizontal}
+              onResponderTerminate={() => {
+                if (drag.current) snap(drag.current.origin);
+                drag.current = null;
+              }}
+              onResponderRelease={(e) => {
+                if (drag.current) seek(trackX.current + e.nativeEvent.pageX - drag.current.x, true);
+                drag.current = null;
+              }}
+            >
               {last > 0 &&
                 Array.from({ length: dotCount }, (_, i) => {
                   const page = firstDot + i;
                   return (
                     <View
+                      pointerEvents="none"
                       key={page}
-                      style={[
-                        styles.indicator,
-                        page === selected && styles.active,
-                      ]}
+                      style={[styles.indicator, page === selected && styles.active]}
                     />
                   );
                 })}
@@ -443,9 +403,7 @@ export default function RescueCarousel({
                 />
               </View>
             )}
-            <Text style={styles.heading}>
-              {emptyText || (report ? "" : "لا توجد حالات إنقاذ حالياً")}
-            </Text>
+            <Text style={styles.heading}>{emptyText || (report ? "" : "لا توجد حالات إنقاذ حالياً")}</Text>
           </View>
         )}
         <View style={styles.footer}>
@@ -575,11 +533,14 @@ const styles = StyleSheet.create({
   },
   arrowText: { fontSize: 23, color: tone.forest },
   track: {
+    alignSelf: "center",
+    minWidth: 64,
+    ...ltr,
     flexDirection: "row-reverse",
     justifyContent: "center",
     alignItems: "center",
     gap: 5,
-    height: 32,
+    height: 44,
   },
   indicator: {
     width: 4,
@@ -606,21 +567,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     width: "72%",
     maxWidth: 300,
-    minHeight: 54,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 25,
+    ...controls.pill,
     backgroundColor: tone.sos,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  sosText: {
-    textAlign: "center",
-    color: tone.light,
-    fontFamily: "RifqBold",
-    fontSize: 16,
-    writingDirection: "rtl",
-  },
+  sosText: controls.pillLabel,
   rest: {
     width: "78%",
     maxWidth: 320,

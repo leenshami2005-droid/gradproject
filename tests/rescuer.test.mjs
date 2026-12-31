@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {dangerLocation,qualifications,reportFields,result,outcomes} from "../src/features/rescuer/cases.js";
 import {profileFields,completeProfile} from "../src/features/auth/utils/registration.js";
-const form={fullName:"سامي",phone:"٠٧٩١٢٣٤٥٦٧",years:"١٢",specialties:["dogs","cats"],evidence:"مرجع"};
+const form={fullName:"سامي",phone:"٠٧٩١٢٣٤٥٦٧",years:"١٢",specialties:["dogs","cats"],experience:"إنقاذ",evidence:"مرجع"};
 test("registration stays unverified, private evidence outside user profile",()=>{
   const user=profileFields({uid:"a",email:"a@a.a"},{...form,name:"سامي",specialty:"rescuer",accountType:"professional"},Date.now);
   assert.ok(completeProfile(user,"a"));
@@ -14,7 +14,7 @@ test("registration stays unverified, private evidence outside user profile",()=>
   assert.equal(data.phone,"+962791234567");
 });
 test("invalid qualifications",()=>{
-  for(const patch of [{fullName:" "},{evidence:""},{phone:"123"},{years:"-1"},{years:""},{specialties:[]},
+  for(const patch of [{fullName:" "},{experience:""},{phone:"123"},{years:"-1"},{years:""},{specialties:[]},
     {specialties:["dogs","dogs"]},{specialties:["sharks"]}]) assert.throws(()=>qualifications({...form,...patch}));
 });
 test("only coarse coordinates and safe summary fields are discoverable",()=>{

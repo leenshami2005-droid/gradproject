@@ -1,9 +1,11 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function LocationPickerScreen({
   onClose, handlePanHandlers, onConfirm, initialLocation, storePicker = false, title = "تحديد موقع الحيوان",
 }) {
+  const surface = useServiceTheme();
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +39,7 @@ export default function LocationPickerScreen({
   }
 
   return (
-    <View style={styles.content}>
+    <View style={[styles.content, surface.field && { backgroundColor: "#FAF3EB", flex: 1, paddingBottom: 20 }]}>
       <View style={styles.dragArea} {...handlePanHandlers}>
         <View style={styles.handle} />
       </View>
@@ -47,13 +49,13 @@ export default function LocationPickerScreen({
       </Text>
       <Text style={[styles.message,location && {writingDirection:"ltr"}]}>
         {loading ? "جارٍ تحديد موقعك…" : error || (location
-          ? `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
+          ? "تم تحديد الموقع الحالي"
           : "")}
       </Text>
       <TouchableOpacity
         disabled={loading}
         onPress={location ? confirm : getLocation}
-        style={styles.button}
+        style={[styles.button, surface.primary]}
       >
         <Text style={[styles.label,{textAlign:"center"}]}>{location ? "تأكيد الموقع" : "استخدام موقعي الحالي"}</Text>
       </TouchableOpacity>

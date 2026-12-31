@@ -119,7 +119,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
         <>
           <Button label="تعديل الإعلان" onPress={() => setEditing(true)} />
           <Button label="إغلاق الإعلان" tone="gold" onPress={() => { setReason("unmatched"); setConfirming(true); }} />
-          <Button label="حذف الإعلان" tone="gold" onPress={() => { setReason("deleted"); setConfirming(true); }} />
+          <Button label="حذف الإعلان" tone="red" onPress={() => { setReason("deleted"); setConfirming(true); }} />
         </>
       )}
       {canManage && confirming && (
@@ -136,7 +136,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
 
 const imageStyles = StyleSheet.create({
   photo: {
-    width: "100%", aspectRatio: 1.7, overflow: "hidden", borderRadius: 14,
+    width: "100%", aspectRatio: 1.7, overflow: "hidden", borderRadius: 20,
     alignItems: "center", justifyContent: "center", backgroundColor: "#edf0e5",
   },
 });

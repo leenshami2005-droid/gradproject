@@ -1,8 +1,10 @@
+import SageScroll from "../../../shared/components/SageScroll";
+import { tone, type } from "../../../shared/theme/sage";
 import { impactError, impactMessages } from "../../impact/impactSource";
 import StatisticsScroll from "./StatisticsScroll";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { auth, db } from "../../../config/firebase";
 import Copy from "../../../shared/components/Copy";
@@ -34,14 +36,14 @@ export function useAdminData(fetcher, params) {
 }
 
 export function Page({ title, back, source, children, statistics, headerAction }) {
-  const Container = statistics ? StatisticsScroll : ScrollView;
+  const Container = statistics ? StatisticsScroll : SageScroll;
   const navigation = useNavigation();
-  return <SafeAreaView style={styles.page} edges={back ? ["top","left","right","bottom"] : ["top","left","right"]}>
+  return <ServiceSurface style={styles.page} edges={back ? ["top","left","right","bottom"] : ["top","left","right"]}>
     <View style={[styles.header, styles.row, styles.rtl]}>
-      {back && <Pressable accessibilityRole="button" accessibilityLabel="رجوع" style={[styles.back,{alignItems:"center"}]} onPress={navigation.goBack}>
+      {back && <Pressable accessibilityRole="button" accessibilityLabel="رجوع" style={[styles.back,{alignItems:"center", borderRadius:22,backgroundColor:tone.fallback}]} onPress={navigation.goBack}>
         <LineIcon name="back" size={24} />
       </Pressable>}
-      <Copy bold accessibilityRole="header" style={[styles.fill,styles.heading,{ color:colors.green }]}>{title}</Copy>
+      <Copy bold accessibilityRole="header" style={[styles.fill,type.section]}>{title}</Copy>
       {headerAction}
       {source && <SectionAction label="تحديث" onPress={source.reload} disabled={source.loading} />}
     </View>
@@ -55,15 +57,18 @@ export function Page({ title, back, source, children, statistics, headerAction }
         {children}
       </Container>
     </KeyboardAvoidingView>
-  </SafeAreaView>;
+  </ServiceSurface>;
 }
 
 export function Row({ icon, title, subtitle, note, onPress }) {
   return <Pressable disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}
     onPress={onPress} style={({ pressed }) => [styles.card,styles.row,pressed && styles.disabled]}>
-    {icon && <LineIcon name={icon} size={23} />}
+    {icon && <View style={{ width: 44, height: 44, borderRadius: 17, backgroundColor: tone.leafTint,
+      alignItems: "center", justifyContent: "center" }}>
+      <LineIcon name={icon} size={23} color={tone.forest} />
+    </View>}
     <View style={styles.fill}>
-      <Copy bold>{title}</Copy>
+      <Copy bold style={type.title}>{title}</Copy>
       {!!subtitle && <Copy style={styles.muted}>{subtitle}</Copy>}
       {!!note && <Copy style={{ fontSize:13, color:colors.green }}>{note}</Copy>}
     </View>
@@ -114,11 +119,11 @@ export function Decision({ options, reload }) {
   }
   if (!chosen) return <View style={[styles.row,{flexWrap:"wrap",justifyContent:options.length===1?"center":"flex-start"}]}>
     {options.map(item => <Button key={item.action} label={actions[item.action]}
-      tone={["approve","enable","restore","restorePost","restoreSOS","lift"].includes(item.action) ? "green" : "gold"}
+      tone={["approve","enable","restore","restorePost","restoreSOS","lift"].includes(item.action) ? "green" : ["reject","revoke","restrict","hidePost","hideSOS","disable"].includes(item.action) ? "red" : "gold"}
       onPress={() => { choose(item); setReason(""); setError(""); }} />)}
   </View>;
   return <View style={styles.card}>
-    <Copy bold>{actions[chosen.action]}</Copy>
+    <Copy bold style={styles.heading}>{actions[chosen.action]}</Copy>
     {chosen.action === "restrict" && <Choices values={durations} selected={days} onChange={setDays} />}
     <FormInput label="سبب القرار" value={reason} onChangeText={setReason} maxLength={500} multiline editable={!busy} />
     {!!error && <Copy style={styles.error}>{error}</Copy>}

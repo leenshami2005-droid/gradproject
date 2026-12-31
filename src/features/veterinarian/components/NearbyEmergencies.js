@@ -56,7 +56,7 @@ export default function NearbyEmergencies({ navigation, all = false }) {
       <HomeEmergencyCard key={report.id} report={report} onPress={() => setSelected(report)} />
     ) : sorted.map((report, index) =>
       <Pressable key={report.id} onPress={() => setSelected(report)}
-        style={({ pressed }) => [styles.photoRow, { gap: 12, paddingVertical: 16, borderColor: colors.line,
+        style={({ pressed }) => [styles.card, styles.photoRow, styles.rtl, { gap: 12, paddingVertical: 16, borderColor: colors.line,
           borderTopWidth: index ? 1 : 0 }, pressed && styles.disabled]}>
         <View style={{ width: "28%", maxWidth: 112 }}>
           <RescueArt type={report.caseType} imageUrl={report.imageUrl} />

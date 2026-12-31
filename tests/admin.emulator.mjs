@@ -37,7 +37,7 @@ const stamp = serverTimestamp;
 const act = (action,id,extra={}) => moderate(admin.db,admin.uid,{ action,id,reason:"مراجعة", ...extra });
 const phone = "+962791234567";
 const location = new GeoPoint(31.95,35.91);
-const clinic = { ...validateClinic({ name:"عيادة", location, whatsappNumber:phone, openingTime:"09:00",
+const clinic = { ...validateClinic({ name:"عيادة", description:"عيادة بيطرية",address:"عمان", location, whatsappNumber:phone, openingTime:"09:00",
   closingTime:"15:00", services:["فحص"], workingDays:days }).data, location };
 async function account(vet = false) {
   const user = client();
@@ -281,7 +281,14 @@ test("dashboard aggregates and server pages scope the admin queues, search, hist
     assert.ok(result.rows.every(r=>r.path.startsWith(kind+"/")));
     assert.equal((await reportDetail(admin.db,{kind,id,reporter:a.uid})).owner,b.uid);
   }
+  // Pagination now excludes every professional, so supply two full personal pages independently.
+  await Promise.all(Array.from({length:12},()=>account()));
   const first=await accounts(admin.db,{filter:"all"});
+  assert.ok(first.rows.every(p=>p.accountType==="personal"));
+  assert.ok(first.next);
+  const entry=(await history(admin.db,{id:a.uid})).rows[0];
+  assert.equal(entry.subjectName,id);
+  assert.notEqual(entry.adminName,admin.uid);
   assert.equal(first.rows.length,10);
   const second=await accounts(admin.db,{filter:"all",cursor:first.next});
   assert.ok(second.rows.length && !second.rows.some(r=>first.rows.some(prev=>prev.id===r.id)));
@@ -423,4 +430,105 @@ test("pending vet edits preserve submission, block stale approvals and protect d
   await deny(updateDoc(ref(vet,...path),patch));
   await vetAction("revoke",vet);
   await deny(updateDoc(ref(vet,...path),patch));
+});
+
+test("clinic changes are reviewed before publication and restriction removes listing",async()=>{
+  const v=await practice();
+  const listing=()=>read(v,"publicClinics",v.uid);
+  const next={...clinic,name:"New clinic"};
+  await deny(updateDoc(ref(v,"users",v.uid),{clinic:next,updatedAt:stamp()}));
+  await submitVerification(v.db,v.uid,{...licenses,clinic:next});
+  assert.equal(await listing(),undefined);
+  await vetAction("approve",v);
+  assert.equal((await listing()).clinicName,next.name);
+  await act("restrict",v.uid,{days:1});
+  assert.equal(await listing(),undefined);
+  await act("lift",v.uid,{expected:(await read(admin,"restrictions",v.uid)).auditId});
+  assert.ok(await listing());
+});
+
+test("full clinic submission and routine edits retain the approved location",async()=>{
+  const v=await account(true);
+  const full={...clinic,services:Array.from({length:12},(_,i)=>"Service "+i)};
+  await submitVerification(v.db,v.uid,{...licenses,clinic:full});
+  const original=await read(v,"verificationRequests",v.uid);
+  await editPending(v.db,v.uid,original,{...licenses,clinic:{...full,description:"Edited"}});
+  await vetAction("approve",v);
+  const {syncClinic}=await import("../src/features/appointments/services/directory.js");
+  const approved=(await read(v,"users",v.uid)).clinic;
+  await syncClinic(v.db,v.uid,{clinic:{...approved,openingTime:"08:30"}});
+  assert.equal((await read(v,"publicClinics",v.uid)).openingTime,"08:30");
+});
+
+test("personal management excludes active administrators and incomplete clinic submissions fail closed",async()=>{
+  const {accounts}=await import("../src/features/admin/services/queries.js");
+  const u=await account(),v=await account(true);
+  await updateDoc(ref(root,"users",u.uid),{name:u.uid});
+  await setDoc(ref(root,"administrators",u.uid),{active:true});
+  assert.deepEqual((await accounts(admin.db,{search:u.uid})).rows,[]);
+  const batch=writeBatch(v.db);
+  batch.update(ref(v,"users",v.uid),{verificationStatus:"pending",updatedAt:stamp()});
+  batch.set(ref(v,"verificationRequests",v.uid),{...licenses,clinic:{...clinic,address:""},ownerId:v.uid,
+    specialty:"veterinarian",status:"pending",rejectionReason:null,submittedAt:stamp(),updatedAt:stamp()});
+  await deny(batch.commit());
+});
+
+import {recoverPending} from "../src/features/verification/services/recoverPending.js";
+import {completeListing} from "../src/features/veterinarian/utils/clinic.js";
+
+for(const listed of [false,true]) test("legacy vet recovery preserves bookings and audit, listed="+listed,async()=>{
+  const v=await practice(),owner=await account();
+  const booking=await book(owner,v);
+  const saved=await read(owner,"veterinaryAppointments",booking);
+  const prior=await read(v,"verificationRequests",v.uid);
+  const audit=await read(admin,"moderationAudit",prior.auditId);
+  const {clinic:old,...legacy}=prior;
+  await setDoc(ref(root,"verificationRequests",v.uid),legacy);
+  const incomplete=listed?{...clinic,address:""}:{name:clinic.name,location};
+  await updateDoc(ref(root,"users",v.uid),{clinic:incomplete});
+  const projection=ref(root,"publicClinics",v.uid);
+  if(listed) await updateDoc(projection,{address:""});
+  else await deleteDoc(projection);
+  const before=await read(v,"publicClinics",v.uid);
+  assert.equal(completeListing(before),false);
+  await syncClinic(v.db,v.uid);
+  assert.deepEqual(await read(v,"publicClinics",v.uid),before);
+  await deny(syncClinic(v.db,v.uid,{clinic}));
+  if(listed) await deny(updateDoc(ref(v,"publicClinics",v.uid),{updatedAt:stamp()}));
+  await assert.rejects(submitVerification(v.db,v.uid,{...licenses,clinic:incomplete}));
+  await submitVerification(v.db,v.uid,{...licenses,clinic});
+  assert.equal(await read(v,"publicClinics",v.uid),undefined);
+  assert.equal((await read(v,"users",v.uid)).verificationStatus,"pending");
+  await deny(updateDoc(ref(v,"users",v.uid),{verificationStatus:"verified",updatedAt:stamp()}));
+  await vetAction("approve",v);
+  assert.ok(completeListing(await read(v,"publicClinics",v.uid)));
+  assert.deepEqual(await read(owner,"veterinaryAppointments",booking),saved);
+  assert.deepEqual(await read(admin,"moderationAudit",prior.auditId),audit);
+});
+
+test("orphan veterinarian recovers once with a complete private submission and no profile mutation",async()=>{
+  const v=await account(true),other=await account(true);
+  await updateDoc(ref(root,"users",v.uid),{verificationStatus:"pending",clinic:{name:clinic.name,location}});
+  const profile=await read(v,"users",v.uid);
+  const full={...clinic,services:Array.from({length:12},(_,i)=>"Service "+i)};
+  const data={...licenses,clinic:full};
+  const raw=(actor,patch)=>{
+    const batch=writeBatch(actor.db);
+    batch.set(ref(actor,"badgeBlocks",v.uid),{blocked:true});
+    batch.set(ref(actor,"verificationRequests",v.uid),{...data,ownerId:v.uid,specialty:"veterinarian",status:"pending",
+      rejectionReason:null,submittedAt:stamp(),updatedAt:stamp(),...patch});
+    return batch.commit();
+  };
+  await deny(raw(other,{}));
+  for(const bad of [{clinic:{...full,address:""}},{practiceLicenseNumber:""},{status:"verified"},{ownerId:other.uid},{auditId:"fake"}])
+    await deny(raw(v,bad));
+  const submit=()=>recoverPending(v.db,v.uid,"veterinarian",data);
+  const race=await Promise.allSettled([submit(),submit()]);
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1,String(race[0].reason));
+  assert.deepEqual(await read(v,"users",v.uid),profile);
+  await deny(raw(v,{}));
+  await deny(read(other,"verificationRequests",v.uid));
+  await vetAction("approve",v);
+  await assert.rejects(submit());
+  assert.ok(completeListing(await read(v,"publicClinics",v.uid)));
 });

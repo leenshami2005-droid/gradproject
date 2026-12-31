@@ -1,21 +1,25 @@
+import ContactUs from "../../../shared/components/ContactUs";
+import {incomplete} from "../../verification/Completion";
+import useApplication from "../../verification/services/useApplication";
+import { tone, design } from "../../../shared/theme/sage";
+import SageScroll from "../../../shared/components/SageScroll";
 import LogoutButton from "../../../shared/components/LogoutButton";
 import CommunitySettings from "../../community/components/CommunitySettings";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
 import LineIcon from "../../../shared/components/LineIcon";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SignedInTheme, ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { styles, colors } from "../../../shared/theme/rifqTheme";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
 import FormInput from "../../../shared/components/FormInput";
 import SectionAction from "../../veterinarian/components/SectionAction";
 import { statusLabels } from "../../verification/utils/verification";
-import useRejectionReason from "../../verification/services/useRejectionReason";
 
 export function Option({ icon, label, onPress }) {
   return <Pressable accessibilityRole="button" onPress={onPress}
     style={({ pressed }) => [styles.row, local.option, pressed && styles.disabled]}>
-    <LineIcon name={icon} size={21} />
+    <View style={local.icon}><LineIcon name={icon} size={21} color={tone.forest} /></View>
     <View style={local.optionLabel}>
       <Copy>{label}</Copy>
     </View>
@@ -28,7 +32,9 @@ export default function AccountView({
   editName, saveName, role, pawClearance, children, openVerification, confirmLogout,
 }) {
   const status = openVerification && (profile.verificationStatus || "unverified");
-  const reason = useRejectionReason(status ? profile : {});
+  const application=useApplication(status?profile.uid:null);
+  const orphan=status==="pending" && !application.loading && !application.error && !application.rows.length;
+  const missing=status && !application.loading && !application.error && incomplete(profile,application.rows[0]);
   const tone = {
     verified: { color: colors.green, backgroundColor: colors.sageTint },
     pending: { color: colors.ink, backgroundColor: colors.goldTint },
@@ -36,13 +42,13 @@ export default function AccountView({
     rejected: { color: colors.red, backgroundColor: "#f8e9e5" },
     unverified: { color: colors.muted, backgroundColor: colors.paper },
   }[status] || { color: colors.muted, backgroundColor: colors.paper };
-  const action = status === "unverified" ? "توثيق الحساب" :
+  const action = orphan?"إرسال طلب جديد":status==="verified" && missing && profile.specialty==="veterinarian"?"استكمال معلومات العيادة":status === "unverified" ? "توثيق الحساب" :
     status === "pending" ? "تعديل طلب التوثيق" :
-    status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
+    status === "rejected" ? "إعادة تقديم الطلب" : "عرض الملف المهني";
 
-  return <SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingBottom: 76 }]}>
-      <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>
+  return <SignedInTheme><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
+    <SageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
+      {!pawClearance && <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>}
       <View style={local.profile}>
         <View style={local.avatar}>
           <ProfilePhoto uri={photoURL} name={profile.name} size={82} />
@@ -60,20 +66,19 @@ export default function AccountView({
           <Copy>{role}</Copy>
           {status && <View style={[local.badge, { backgroundColor: tone.backgroundColor }]}>
             {status === "verified" && !profile.clinicDisabled && <LineIcon name="shield" size={15} />}
-            <Copy style={{ color: tone.color, fontSize: 13 }}>{statusLabels[status]}</Copy>
+            <Copy style={{ color: tone.color, fontSize: 13 }}>{missing?"غير مكتمل · ":""}{statusLabels[status]}</Copy>
           </View>}
         </View>
         {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}
-        {status === "pending" && <Copy style={local.caption}>طلب التوثيق قيد المراجعة</Copy>}
+        {status === "pending" && !application.loading && !application.error && <Copy style={local.caption}>{orphan?"تفاصيل الطلب غير متاحة. يرجى تقديم طلب جديد.":"طلب التوثيق قيد المراجعة"}</Copy>}
         {profile.clinicDisabled && <Copy style={styles.error}>العيادة غير متاحة للحجز بقرار الإدارة</Copy>}
-        {!!reason && <Copy style={local.caption}>{reason}</Copy>}
       </View>
       {draft !== null && <View style={styles.stack}>
         <FormInput label="الاسم" autoComplete="name" maxLength={80} value={draft}
           editable={!saving} onChangeText={setDraft} error={nameError} placeholder="اكتب اسمك" />
         <Copy style={styles.muted}>يظهر اسمك لصاحب البلاغ عند تقديم المساعدة.</Copy>
         <View style={styles.row}>
-          <Button style={[styles.fill, { borderRadius: 8 }]} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
+          <Button style={[styles.fill, { borderRadius: 17 }]} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
             disabled={saving} onPress={saveName} />
           <SectionAction label="إلغاء" style={{ paddingHorizontal: 16 }} disabled={saving} onPress={() => setDraft(null)} />
         </View>
@@ -85,13 +90,14 @@ export default function AccountView({
       <AccountCard title="الإعدادات">
         <CommunitySettings uid={profile.uid} />
       </AccountCard>
+      <ContactUs />
       <LogoutButton onPress={confirmLogout} />
       <View style={local.footer}>
         <Copy style={local.caption}>رفق · منصة رعاية وإنقاذ الحيوانات</Copy>
         <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
       </View>
-    </ScrollView>
-  </SafeAreaView>;
+    </SageScroll>
+  </ServiceSurface></SignedInTheme>;
 }
 
 export function AccountCard({ title, children }) {
@@ -102,11 +108,11 @@ export function AccountCard({ title, children }) {
 }
 
 const local = StyleSheet.create({
-  page: { backgroundColor: "#f5f0e7" },
+  page: { backgroundColor: tone.ivory },
   content: { ...styles.rtl, flexGrow: 1, gap: 16, paddingBottom: 16 },
-  title: { alignSelf: "flex-start", textAlign: "right" },
+  title: { alignSelf: "flex-start" },
   profile: { alignItems: "center", gap: 3 },
-  avatar: { borderWidth: 3, borderColor: colors.white, borderRadius: 44 },
+  avatar: { borderWidth: 3, borderColor: colors.white, borderRadius: 44, boxShadow: design.shadow },
   nameRow: { width: "100%", flexDirection: "row", justifyContent: "center", alignItems: "center" },
   name: { fontSize: 22, lineHeight: 30, flexShrink: 1 },
   edit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -114,8 +120,9 @@ const local = StyleSheet.create({
   email: { writingDirection: "ltr", fontSize: 14 },
   role: { marginVertical: 4, flexWrap: "wrap", justifyContent: "center" },
   badge: { ...styles.row, gap: 4, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 14 },
-  options: { borderRadius: 16, backgroundColor: colors.white, paddingHorizontal: 16 },
+  options: { ...styles.card, gap: 0, paddingVertical: 2, paddingHorizontal: 16 },
   option: { ...styles.rtl, minHeight: 56, paddingVertical: 12, gap: 12 },
+  icon: { width: 36, height: 36, borderRadius: 15, backgroundColor: tone.leafTint, justifyContent: "center", alignItems: "center" },
   optionLabel: { ...styles.fill, alignItems: "flex-start" },
   footer: { marginTop: "auto", paddingTop: 8 },
 });

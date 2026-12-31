@@ -39,7 +39,7 @@ after(() => Promise.all(apps.map(app=>deleteApp(app))));
 import { editPending } from "../src/features/verification/services/editPending.js";
 import {dangerLocation,apply,accept,available,finish,publishDanger,cancel} from "../src/features/rescuer/cases.js";
 import {profileFields} from "../src/features/auth/utils/registration.js";
-const form={fullName:"منقذ رفق",years:"5",specialties:["dogs","snakes"],phone,evidence:"مرجع"};
+const form={fullName:"منقذ رفق",years:"5",specialties:["dogs","snakes"],phone,experience:"إنقاذ",evidence:"مرجع"};
 const report={category:"snakes",description:"أفعى قرب الشجرة",area:"عمان",phone,address:"شارع الجامعة",location:{latitude:31.976,longitude:35.94}};
 async function register(personal=false){
   const u=client();
@@ -66,7 +66,8 @@ test("private applications, explicit authorization, correction and approved requ
   await deny(read(client(),"verificationRequests",a.uid));
   await deny(apply(a.db,a.uid,form));
   await deny(updateDoc(ref(a,"users",a.uid),{verificationStatus:"verified",updatedAt:stamp()}));
-  await deny(review(a,"approve",["wildlife"]));
+  await assert.rejects(review(a,"approve",["wildlife"]));
+  await assert.rejects(review(a,"approve",[]));
   await review(a,"reject");
   await apply(a.db,a.uid,{...form,evidence:"تصحيح"});
   await review(a);
@@ -238,4 +239,92 @@ test("map-only danger reports retain exact coordinates privately and appear in o
   await finish(a.db,{id:job,reportId:id},{outcome:"safe",notes:"تم"});
   assert.equal((await read(p,"dangerAssignments",job)).notes,"تم");
   await deny(secret(a,id));
+});
+
+test("legacy empty permissions require an explicit audited correction",async()=>{
+  const a=await register();
+  await review(a);
+  await updateDoc(ref(root,"verificationRequests",a.uid),{approved:[]});
+  await deny(getDocs(available(a.db,["dogs"])));
+  await review(a,"correct",["dogs"]);
+  const r=await read(a,"verificationRequests",a.uid);
+  assert.equal((await read(admin,"moderationAudit",r.auditId)).action,"correct");
+  await getDocs(available(a.db,["dogs"]));
+  await deny(getDocs(available(a.db,["snakes"])));
+  await assert.rejects(review(a,"correct",["snakes"]));
+});
+
+test("rules block empty or unrequested approval even with a matching audit and current version",async()=>{
+  const u=await register();
+  const original=await read(u,"verificationRequests",u.uid);
+  await editPending(u.db,u.uid,original,{...form,evidence:""});
+  const current=await read(u,"verificationRequests",u.uid);
+  for(const approved of [[],["cats"],["dogs","dogs"]]){
+    const batch=writeBatch(admin.db), audit=doc(collection(admin.db,"moderationAudit"));
+    const decision={status:"verified",reviewedVersion:current.updatedAt,auditId:audit.id,updatedAt:stamp(),approved};
+    batch.update(ref(admin,"verificationRequests",u.uid),decision);
+    batch.update(ref(admin,"users",u.uid),{verificationStatus:"verified",auditId:audit.id,updatedAt:stamp()});
+    batch.set(ref(admin,"badgeBlocks",u.uid),{blocked:false});
+    batch.set(audit,{action:"approve",targetId:u.uid,subjectId:u.uid,adminId:admin.uid,reason:"review",at:stamp()});
+    await deny(batch.commit());
+  }
+  await review(u);
+  const {accounts}=await import("../src/features/admin/services/queries.js");
+  const rows=(await accounts(admin.db,{rescuers:true,filter:"verified"})).rows;
+  assert.ok(rows.length && rows.every(r=>r.specialty==="rescuer" && r.verificationStatus==="verified"));
+});
+
+import {recoverPending} from "../src/features/verification/services/recoverPending.js";
+import {completeRescuer,skills} from "../src/features/rescuer/cases.js";
+
+test("orphan rescuer can only recreate a private pending application once",async()=>{
+  const u=await register(),other=await register();
+  await deleteDoc(ref(root,"verificationRequests",u.uid));
+  await deleteDoc(ref(root,"badgeBlocks",u.uid));
+  const profile=await read(u,"users",u.uid);
+  const raw=(actor,patch)=>{
+    const batch=writeBatch(actor.db);
+    batch.set(ref(actor,"badgeBlocks",u.uid),{blocked:true});
+    batch.set(ref(actor,"verificationRequests",u.uid),{...form,years:5,organization:"",approved:[],ownerId:u.uid,specialty:"rescuer",
+      status:"pending",rejectionReason:null,submittedAt:stamp(),updatedAt:stamp(),...patch});
+    return batch.commit();
+  };
+  await deny(raw(other,{}));
+  for(const bad of [{status:"verified"},{approved:["dogs"]},{specialties:[]},{experience:""},{ownerId:other.uid},{specialty:"veterinarian"}])
+    await deny(raw(u,bad));
+  const submit=()=>recoverPending(u.db,u.uid,"rescuer",{...form,evidence:""});
+  const race=await Promise.allSettled([submit(),submit()]);
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1,String(race[0].reason));
+  assert.deepEqual(await read(u,"users",u.uid),profile);
+  await deny(raw(u,{}));
+  await deny(getDocs(available(u.db,["dogs"])));
+  await review(u,"approve",["dogs"]);
+  await getDocs(available(u.db,["dogs"]));
+  await deny(getDocs(available(u.db,["snakes"])));
+  await assert.rejects(submit());
+});
+
+for(const subset of [["dogs"],["snakes","wildlife"]]) test("legacy six requested, zero approved, no narrative, correction "+subset.join(),async()=>{
+  const {a,id}=await setup();
+  const assignment=await take(a,id);
+  const originalJob=await read(a,"dangerAssignments",assignment);
+  const {experience,...previous}=await read(a,"verificationRequests",a.uid);
+  const audit=await read(admin,"moderationAudit",previous.auditId);
+  const legacy={...previous,specialties:Object.keys(skills),approved:[]};
+  await setDoc(ref(root,"verificationRequests",a.uid),legacy);
+  assert.ok(completeRescuer(legacy));
+  await deny(getDocs(available(a.db,["dogs"])));
+  await deny(updateDoc(ref(a,"verificationRequests",a.uid),{approved:subset,updatedAt:stamp()}));
+  await assert.rejects(review(a,"correct",[]));
+  await review(a,"correct",subset);
+  const current=await read(a,"verificationRequests",a.uid);
+  for(const k of ["years","specialties","experience","evidence","submittedAt","ownerId","phone","status"])
+    assert.deepEqual(current[k],legacy[k]);
+  assert.deepEqual(current.approved,subset);
+  assert.equal((await read(admin,"moderationAudit",current.auditId)).action,"correct");
+  assert.deepEqual(await read(admin,"moderationAudit",legacy.auditId),audit);
+  assert.deepEqual(await read(a,"dangerAssignments",assignment),originalJob);
+  await getDocs(available(a.db,subset));
+  await deny(getDocs(available(a.db,["cats"])));
+  await assert.rejects(review(a,"correct",["cats"]));
 });

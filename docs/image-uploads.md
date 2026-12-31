@@ -10,7 +10,10 @@ Storage is used.
 Gallery and camera selections remain local previews until the surrounding form
 passes validation and is submitted. The app converts selected photos to JPEG,
 limits the longest edge to 1280 pixels, compresses at approximately 80%, and
-rejects processed files larger than 5 MB. Firestore stores only Cloudinary
+rejects processed files larger than 5 MB. If conversion fails, the original
+can be sent only when its MIME type and signature agree on JPEG, PNG or WebP,
+it is readable, both limits hold, and no EXIF or XMP signature is detected. HEIC must convert successfully. Native file access is imported
+statically so a submission never has to fetch a Metro module for this step. Firestore stores only Cloudinary
 HTTPS URLs and public IDs.
 
 Removing an image clears its Firestore references. The client deliberately

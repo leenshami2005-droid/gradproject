@@ -1,3 +1,5 @@
+import {completeClinic,completeListing} from "../../veterinarian/utils/clinic.js";
+import {completeRescuer,permissions} from "../../rescuer/cases.js";
 import { collection, collectionGroup, doc, getCountFromServer, getDocFromServer, getDocsFromServer,
   limit, orderBy, query, startAfter, where, documentId, startAt, endBefore } from "firebase/firestore";
 import { activeRestriction } from "./moderation.js";
@@ -40,34 +42,36 @@ async function page(source, filters, cursor) {
     next: result.size > pageSize ? docs[pageSize - 1] : null };
 }
 
-export async function accounts(db, { clinics, filter, search, cursor, field }) {
+export async function accounts(db, { clinics, rescuers, filter, search, cursor, field }) {
   const key = clinics && field !== "name" ? "clinic.name" : "name";
-  const filters = [];
-  if (clinics) filters.push(eq("specialty", "veterinarian"));
-  if (["personal","professional"].includes(filter)) filters.push(eq("accountType", filter));
-  if (["verified","unverified","pending","rejected","revoked"].includes(filter)) filters.push(eq("verificationStatus", filter));
-  if (filter === "disabled") filters.push(eq("clinicDisabled", true));
+  const filters = [clinics || rescuers ? eq("specialty",clinics?"veterinarian":"rescuer"):eq("accountType","personal")];
+  if ((clinics || rescuers) && ["verified","unverified","pending","rejected","revoked"].includes(filter)) filters.push(eq("verificationStatus", filter));
+  if (clinics && filter === "disabled") filters.push(eq("clinicDisabled", true));
   if (search) filters.push(where(key, ">=", search), where(key, "<=", search + "\uf8ff"));
-  filters.push(orderBy(key));
-  const restricted = filter === "restricted" && !search;
-  const result = restricted
-    ? await page(collection(db,"restrictions"), [where("expiresAt",">",new Date())],cursor)
-    : await page(collection(db,"users"), filters, cursor);
-  const rows = await Promise.all(result.rows.map(async item => {
-    const profile = restricted ? await read(db,"users",item.id) : item;
-    const restriction = restricted ? item : await read(db,"restrictions",item.id);
-    const available = clinics && !!(await read(db,"publicClinics",item.id));
-    return { ...profile, id:item.id, restricted:activeRestriction(restriction), available };
+  const result=await page(collection(db,"users"), [...filters,orderBy(key)], cursor);
+  const rows=await Promise.all(result.rows.map(async p=>{
+    const [membership,restriction,listing,r]=await Promise.all([
+      read(db,"administrators",p.id), read(db,"restrictions",p.id),
+      clinics && read(db,"publicClinics",p.id),(clinics||rescuers) && read(db,"verificationRequests",p.id)
+    ]);
+    if(membership?.active) return null;
+    const restricted=activeRestriction(restriction);
+    const available=completeListing(listing) && !restricted && !p.clinicDisabled && p.verificationStatus==="verified";
+    const orphan=(clinics || rescuers) && p.verificationStatus==="pending" && !r;
+    const incomplete=orphan || (clinics?!completeClinic(p.verificationStatus==="verified"?p.clinic:r?.clinic || p.clinic):rescuers && !completeRescuer(r));
+    const correction=rescuers && p.verificationStatus==="verified" && !permissions(p,r).length;
+    const states={orphan,restricted,active:!restricted,available,unavailable:!available,incomplete,correction};
+    if(Object.hasOwn(states,filter) && !states[filter]) return null;
+    return {...p,clinic:clinics && r?.status==="pending"?r.clinic || p.clinic:p.clinic,orphan,incomplete,restricted,available,correction};
   }));
-  return { ...result, rows: rows.filter(r => filter === "restricted" ? r.restricted :
-    filter === "available" ? r.available : filter === "unavailable" ? !r.available : true) };
+  return {...result,rows:rows.filter(Boolean)};
 }
 
 export async function requests(db,{ filter, cursor }) {
   const result = await page(collection(db,"verificationRequests"), [eq("status",filter),orderBy("updatedAt","desc")],cursor);
   const rows = await Promise.all(result.rows.map(async item => {
     const user = await read(db,"users",item.id);
-    return { id:item.id, name:user?.name, clinic:item.specialty==="rescuer"?"منقذ حيوانات":user?.clinic?.name, updatedAt:item.updatedAt };
+    return { id:item.id, name:user?.name, clinic:item.specialty==="rescuer"?"منقذ حيوانات":item.clinic?.name || user?.clinic?.name, updatedAt:item.updatedAt };
   }));
   return { ...result, rows };
 }
@@ -82,19 +86,31 @@ export async function reports(db,{ kind, filter, cursor }) {
   })};
 }
 
-export function history(db,{ id, cursor }) {
-  return page(collection(db,"moderationAudit"), [...(id ? [eq("subjectId",id)] : []), orderBy("at","desc")],cursor);
+export async function history(db,{ id, cursor }) {
+  const result=await page(collection(db,"moderationAudit"), [...(id ? [eq("subjectId",id)] : []), orderBy("at","desc")],cursor);
+  if(!result.rows.length) return result;
+  const ids=[...new Set(result.rows.flatMap(r=>[r.adminId,r.subjectId]))];
+  const storeIds=result.rows.filter(r=>r.action.endsWith("Store")).map(r=>r.subjectId);
+  const names=async (kind,keys)=>new Map((await getDocsFromServer(query(collection(db,kind),where(documentId(),"in",keys)))).docs.map(d=>[d.id,d.data()]));
+  const users=await names("users",ids);
+  const stores=storeIds.length?await names("petStores",storeIds):new Map();
+  return {...result,rows:result.rows.map(r=>{
+    const subject=stores.get(r.subjectId)||users.get(r.subjectId);
+    const label=(name,key,fallback)=>name?.trim() && name!==key?name:fallback;
+    return {...r,adminName:label(users.get(r.adminId)?.name,r.adminId,"مسؤول رفق"),
+      subjectName:label(subject?.name,r.subjectId,"الاسم غير متاح"),specialty:subject?.specialty};
+  })};
 }
 
-export async function account(db,{ id, review }) {
+export async function account(db,{ id }) {
   const profile = await read(db,"users",id);
-  if (!profile) throw new Error("missing profile");
+  if (!profile || (await read(db,"administrators",id))?.active) throw new Error("missing profile");
   const vet = profile.specialty === "veterinarian";
   const [restriction, listing, request] = await Promise.all([
     read(db,"restrictions",id), vet && read(db,"publicClinics",id),
-    review && (vet || profile.specialty==="rescuer") && read(db,"verificationRequests",id),
+    (vet || profile.specialty==="rescuer") && read(db,"verificationRequests",id),
   ]);
-  return { profile, restriction, available:!!listing, request };
+  return { profile, restriction, available:completeListing(listing), request };
 }
 
 export async function reportDetail(db,{kind, id, reporter}) {

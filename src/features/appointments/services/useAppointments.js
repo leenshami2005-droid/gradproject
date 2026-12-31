@@ -1,3 +1,4 @@
+import {completeListing} from "../../veterinarian/utils/clinic";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -40,7 +41,9 @@ function useLive(ref) {
 }
 
 export function useDirectory(id) {
-  return useLive(useMemo(() => id ? doc(db, "publicClinics", id) : collection(db, "publicClinics"), [id]));
+  const source=useLive(useMemo(() => id ? doc(db, "publicClinics", id) : collection(db, "publicClinics"), [id]));
+  const rows=useMemo(()=>source.rows.filter(completeListing),[source.rows]);
+  return {...source,rows,missing:source.missing || (!!id && source.rows.length>0 && !rows.length)};
 }
 
 export function useAvailability(uid, date) {

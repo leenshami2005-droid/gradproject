@@ -1,4 +1,5 @@
 import { adminText } from "../../../shared/theme/AdminLayout";
+import LineIcon from "../../../shared/components/LineIcon";
 import AuthorName from "./AuthorName";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -129,10 +130,12 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
               placeholder="أضف تعليقاً..." placeholderTextColor={colors.muted}
               style={[theme.text, adminText, styles.input]} />
             <Pressable accessibilityRole="button" onPress={submitComment} disabled={sending || !text.trim()}
-              style={{ minHeight: 44, justifyContent: "center" }}>
-              <Copy bold style={{ color: text.trim() ? colors.green : colors.muted }}>
-                {sending ? "…" : editing ? "حفظ" : "إرسال"}
-              </Copy>
+              accessibilityLabel={editing ? "حفظ التعليق" : "إرسال التعليق"}
+              accessibilityState={{ disabled: sending || !text.trim(), busy: sending }}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center",
+                backgroundColor: text.trim() || sending ? colors.green : colors.line }}>
+              {sending ? <ActivityIndicator color={colors.white} /> :
+                <LineIcon name={editing ? "edit" : "send"} size={25} color={text.trim() ? colors.white : colors.muted} />}
             </Pressable>
           </View>
         </>
@@ -142,14 +145,14 @@ export default function CommunityCommentsModal({ visible, post, photos, currentU
 }
 
 const styles = StyleSheet.create({
-  list: { maxHeight: 360, flexShrink: 1, flexGrow: 0 },
+  list: { maxHeight: 360, minHeight: 0, flexShrink: 1, flexGrow: 0 },
   input: {
-    flex: 1, minHeight: 40, maxHeight: 100, paddingHorizontal: 12, paddingVertical: 5,
-    borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line,
+    flex: 1, minHeight: 46, maxHeight: 100, paddingHorizontal: 12, paddingVertical: 5,
+    borderRadius: 20, backgroundColor: "#FFFCF8DB", borderWidth: 1, borderColor: "#ADBFA077",
   },
   comment: { paddingVertical: 10, gap: 5 },
   commentHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   date: { fontSize: 12 },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-  confirmRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5 },
+  confirmRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 5 },
 });

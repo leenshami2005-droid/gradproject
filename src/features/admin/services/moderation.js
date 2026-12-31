@@ -1,8 +1,10 @@
+import { completeClinic } from "../../veterinarian/utils/clinic.js";
+import {completeRescuer, skills} from "../../rescuer/cases.js";
 import { collection, doc, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { publicClinic } from "../../appointments/services/directory.js";
 
 export const actions = {
-  createStore:"إضافة متجر", editStore:"تعديل متجر", activateStore:"نشر متجر", deactivateStore:"إخفاء متجر",
+  correct:"تصحيح تخصصات المنقذ", createStore:"إضافة متجر", editStore:"تعديل متجر", activateStore:"نشر متجر", deactivateStore:"إخفاء متجر",
   hideDanger:"إخفاء البلاغ", restoreDanger:"إظهار البلاغ", releaseDanger:"تحرير المهمة",
   approve: "قبول التوثيق", reject: "رفض التوثيق", revoke: "سحب التوثيق", restore: "استعادة التوثيق",
   disable: "تعطيل العيادة", enable: "تفعيل العيادة", restrict: "تقييد الحساب", lift: "رفع التقييد",
@@ -13,7 +15,7 @@ export const durations = { 1: "٢٤ ساعة", 7: "٧ أيام", 30: "٣٠ يو�
 export const activeRestriction = (r, now = Date.now()) => r?.status === "active" && r.expiresAt.toMillis() > now;
 export const formatted = value => value?.toDate?.().toLocaleString("ar-JO", { timeZone: "Asia/Amman" }) ?? "—";
 export const expiration = r => r.days === 0 ? durations[0] : formatted(r.expiresAt);
-const decisions = { approve: "verified", reject: "rejected", revoke: "revoked", restore: "verified" };
+const decisions = { correct:"verified", approve: "verified", reject: "rejected", revoke: "revoked", restore: "verified" };
 const required = ["hideDanger","releaseDanger","restrict","reject","revoke","disable","hidePost","hideSOS"];
 export function reasonFor(action, text = "") {
   if (!Object.hasOwn(actions, action)) throw new Error("إجراء غير صالح");
@@ -39,6 +41,13 @@ export async function moderate(db, adminId, input) {
     if (action === "restrict" || action === "lift") {
       const ref = doc(db, "restrictions", id);
       const previous = (await tx.get(ref)).data();
+      const account=(await tx.get(doc(db,"users",id))).data();
+      if(account?.specialty==="veterinarian"){
+        const listing=doc(db,"publicClinics",id);
+        const projection=publicClinic(account);
+        if(action==="lift" && projection) tx.set(listing,{...projection,updatedAt:at});
+        else tx.delete(listing);
+      }
       check(previous?.auditId === expected);
       if (action === "lift") {
         check(activeRestriction(previous));
@@ -104,16 +113,26 @@ export async function moderate(db, adminId, input) {
       const rescuer = vet?.specialty === "rescuer";
       check((vet?.specialty === "veterinarian" || (rescuer && Object.hasOwn(decisions,action))) && vet.updatedAt.isEqual(expected));
       const listing = doc(db, "publicClinics", id);
+      const restricted=!rescuer && activeRestriction((await tx.get(doc(db,"restrictions",id))).data());
       const listed = !rescuer && (await tx.get(listing)).exists();
       const updates = { auditId, updatedAt: at };
       if (Object.hasOwn(decisions, action)) {
         const request = doc(db, "verificationRequests", id);
         const data = (await tx.get(request)).data();
         const status = decisions[action];
-        check(vet.verificationStatus === ({ approve: "pending", reject: "pending", revoke: "verified", restore: "revoked" })[action]);
-        const reviewing = ["approve","reject"].includes(action);
-        if (reviewing) check(data?.status === "pending" && data.submittedAt.isEqual(input.submittedAt)
+        check(vet.verificationStatus === ({ correct:"verified", approve: "pending", reject: "pending", revoke: "verified", restore: "revoked" })[action]);
+        const reviewing = ["approve","reject","correct"].includes(action);
+        if (reviewing) check(data?.status === (action==="correct"?"verified":"pending") && data.submittedAt.isEqual(input.submittedAt)
           && data.updatedAt.isEqual(input.requestUpdatedAt ?? input.submittedAt));
+        if(action==="correct") check(rescuer && !data.approved?.length);
+        if(status==="verified" && rescuer) {
+          check(input.approved?.length && input.approved.every(k=>Object.hasOwn(skills,k) && data.specialties.includes(k)));
+          if(action==="approve") check(completeRescuer(data));
+        }
+        if(status==="verified" && !rescuer){
+          if(action==="approve") updates.clinic=data?.clinic;
+          check(completeClinic(action==="approve"?updates.clinic:vet.clinic));
+        }
         if (rescuer) check(data && Array.isArray(input.approved || []));
         if (data) tx.update(request, { ...(reviewing ? {reviewedVersion:data.updatedAt} : {}), ...(rescuer ? {approved:status === "verified" ? input.approved || [] : []} : {}), status, updatedAt: at, auditId, rejectionReason: status === "verified" ? null : reason });
         updates.verificationStatus = status;
@@ -121,7 +140,7 @@ export async function moderate(db, adminId, input) {
       const next = { ...vet, ...updates };
       tx.update(userRef, updates);
       tx.set(doc(db, "badgeBlocks", id), { blocked: next.verificationStatus !== "verified" || !!next.clinicDisabled });
-      const projection = !rescuer && publicClinic(next);
+      const projection = !restricted && !rescuer && publicClinic(next);
       if (projection) tx.set(listing, { ...projection, updatedAt: at });
       else if (listed) tx.delete(listing);
     }

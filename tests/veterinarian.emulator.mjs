@@ -176,6 +176,8 @@ test("private license requests require paired writes, corrected resubmission and
     await denied(rawSubmission(db, uid, fields));
   }
   assert.equal((await read(ref)).verificationStatus, "unverified");
+  await assert.rejects(submitVerification(db,uid,numbers));
+  await updateDoc(ref,{clinic:validateClinic({...clinic,description:"عيادة",address:"عمان",workingDays:days,openingTime:"08:00",closingTime:"16:00",services,whatsappNumber:"0791234567"}).data,updatedAt:serverTimestamp()});
   const attempts = await Promise.allSettled([submitVerification(db, uid, numbers), submitVerification(db, uid, numbers)]);
   assert.equal(attempts.filter(r => r.status === "fulfilled").length, 1, String(attempts[0].reason));
   assert.equal((await read(ref)).verificationStatus, "pending");
@@ -253,13 +255,14 @@ test("trusted verification changes allow clinic and name edits without allowing 
   for (const status of ["pending", "verified", "rejected"]) {
     await seedStatus(vet.uid, status);
     await updateDoc(vet.ref, { name: "Test " + status, updatedAt: serverTimestamp() });
-    await updateDoc(vet.ref, { clinic: { ...data, name: status }, updatedAt: serverTimestamp() });
+    const edit=updateDoc(vet.ref, { clinic: { ...data, name: status }, updatedAt: serverTimestamp() });
+    await (status==="rejected"?edit:denied(edit));
     assert.equal((await getDocFromServer(vet.ref)).data().verificationStatus, status);
     await denied(updateDoc(vet.ref, { verificationStatus: status === "pending" ? "verified" : "pending", updatedAt: serverTimestamp() }));
   }
 });
 
-const readyClinic = { ...validateClinic({ ...clinic, workingDays: days, openingTime: "10:00",
+const readyClinic = { ...validateClinic({ ...clinic, description:"عيادة",address:"عمان",workingDays: days, openingTime: "10:00",
   closingTime: "12:00", services: ["فحص"], whatsappNumber: "0791234567" }).data, location };
 const input = (timeKey = 600) => ({ dateKey: dateKey(Date.now() + dayMs), timeKey,
   reason: "فحص", notes: "test", phone: "0797654321" });
@@ -269,8 +272,9 @@ const readData = async ref => (await getDocFromServer(ref)).data();
 const listing = (account, vet) => doc(account.db, "publicClinics", vet.uid);
 async function practice() {
   const vet = await register(true);
-  await seedStatus(vet.uid, "verified");
   await syncClinic(vet.db, vet.uid, { clinic: readyClinic });
+  await seedStatus(vet.uid, "verified");
+  await syncClinic(vet.db,vet.uid);
   return vet;
 }
 const book = (person, vet, form = input()) => createBooking(person.db, person.uid, vet.uid, form);
@@ -297,7 +301,9 @@ test("only verified complete public projections, bound to profile changes, no pr
   await denied(updateDoc(vet.ref, { name: "stale", updatedAt: serverTimestamp() }));
   await syncClinic(vet.db, vet.uid, { name: "Doctor" });
   assert.equal((await readData(ref)).veterinarianName, "Doctor");
-  await syncClinic(vet.db, vet.uid, { clinic: { ...readyClinic, services: [] } });
+  await denied(syncClinic(vet.db, vet.uid, { clinic: { ...readyClinic, services: [] } }));
+  await seedStatus(vet.uid,"revoked");
+  await syncClinic(vet.db,vet.uid);
   assert.equal(await readData(ref), undefined);
   await denied(setDoc(ref, { ...data, updatedAt: serverTimestamp() }));
   await assert.rejects(book(owner, vet));
@@ -362,7 +368,7 @@ test("minimal owned pet snapshot survives pet deletion and schedule changes", as
   await move(vet, id, "accepted");
   const item = await readData(appointment(vet, id));
   assert.deepEqual(item.petSnapshot, { name: "لوز", species: "قط", imageUrl: null });
-  await syncClinic(vet.db, vet.uid, { clinic: { ...readyClinic, services: [] } });
+  await denied(syncClinic(vet.db, vet.uid, { clinic: { ...readyClinic, services: [] } }));
   await move(owner, id, "cancelled");
   assert.equal((await readData(appointment(owner, id))).status, "cancelled");
 });

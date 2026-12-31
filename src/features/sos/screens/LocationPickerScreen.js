@@ -1,15 +1,16 @@
+import PlaceSearch from "../components/PlaceSearch";
 import { AdminLayout, adminText } from "../../../shared/theme/AdminLayout";
 import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
-  ActivityIndicator,
+  Keyboard, ActivityIndicator,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -35,12 +36,14 @@ export default function LocationPickerScreen({  onClose,
   hint,
   title = "تحديد موقع الحيوان",
   markerTitle = "موقع الحيوان"}) {
+  const surface = useServiceTheme();
   const admin = React.useContext(AdminLayout);
   const [location, setLocation] = useState(initialLocation);
   const [address, setAddress] = useState(null);
   const [loading, setLoading] = useState(null);
   const [error, setError] = useState("");
   const map = useRef(null);
+  const [searchKey,clearSearch]=useState(0);
   const latestRequest = useRef(0);
 
   async function selectLocation(coordinates, request, centerMap = false) {
@@ -84,6 +87,8 @@ export default function LocationPickerScreen({  onClose,
   }
 
   async function getLocation() {
+    Keyboard.dismiss();
+    clearSearch(v=>v+1);
     const request = ++latestRequest.current;
     setLoading("gps");
     setError("");
@@ -108,13 +113,15 @@ export default function LocationPickerScreen({  onClose,
   }
 
   async function handleMapPress(event) {
+    clearSearch(v=>v+1);
+    Keyboard.dismiss();
     setError("");
     await selectLocation(event.nativeEvent.coordinate, ++latestRequest.current);
   }
 
   const addressText = address
     ? [...new Set([address.street || address.name, address.district, address.city || address.region, address.country]
-      .map((part) => part?.trim()).filter(Boolean))].join("، ")
+      .map((part) => part?.trim()).filter(part=>part && /[ء-يa-z]/i.test(part)))].join("، ")
     : "";
   const addressStatus = loading === "gps"
     ? "جارٍ تحديد موقعك الحالي…"
@@ -130,17 +137,18 @@ export default function LocationPickerScreen({  onClose,
       </View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={[styles.title,admin && adminText]}>{title}</Text>
-          <Text style={[styles.secondary,admin && adminText]}>{hint || (initialLocation ? "اختر موقع العيادة على الخريطة." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
+          <Text style={[styles.title,(admin || surface.card) && adminText]}>{title}</Text>
+          <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{hint || (initialLocation ? "اضغط على الخريطة لتعديل الموقع." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
         </View>
         <TouchableOpacity
           accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose}
-          style={styles.closeButton}
+          style={[styles.closeButton, surface.control]}
         >
           <Text style={styles.closeText}>×</Text>
         </TouchableOpacity>
       </View>
 
+      <PlaceSearch key={searchKey} select={point=>{setError("");selectLocation(point,++latestRequest.current,true);}} />
       <View style={styles.mapContainer}>
         <MapView
           ref={map}
@@ -162,25 +170,26 @@ export default function LocationPickerScreen({  onClose,
             <Circle cx={12} cy={12} r={3} fill={colors.success} />
             <Path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke={colors.success} strokeWidth={2} />
           </Svg>
-          <Text style={[styles.gpsText,admin && adminText]}>استخدام موقعي الحالي</Text>
+          <Text style={[styles.gpsText,(admin || surface.card) && adminText]}>استخدام موقعي الحالي</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.addressCard}>
+      <View style={[styles.addressCard, surface.card]}>
         <View style={styles.addressHeader}>
-          <Text style={[styles.addressTitle,admin && adminText]}>العنوان المحدد</Text>
+          <Text style={[styles.addressTitle,(admin || surface.card) && adminText]}>العنوان المحدد</Text>
           {loading && <ActivityIndicator size="small" color={colors.success} />}
         </View>
-        <Text style={[styles.secondary,admin && adminText]}>{addressStatus}</Text>
-        {!!error && <Text style={[styles.error,admin && adminText]}>{error}</Text>}
+        <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{addressStatus}</Text>
+        {!!error && <Text style={[styles.error,(admin || surface.card) && adminText]}>{error}</Text>}
       </View>
 
       <TouchableOpacity
         disabled={!canConfirm}
         onPress={() => onConfirm(location, address)}
-        style={[styles.confirmButton,admin && {alignItems:"center"}, !canConfirm && styles.confirmDisabled]}
+        accessibilityRole="button"
+        style={[styles.confirmButton, surface.primary, !canConfirm && styles.confirmDisabled]}
       >
-        <Text style={[styles.confirmText,admin && {textAlign:"center"}, !canConfirm && styles.confirmDisabledText]}>
+        <Text style={[styles.confirmText, surface.primary && {color:"#fff"}, !canConfirm && styles.confirmDisabledText]}>
           تأكيد الموقع
         </Text>
       </TouchableOpacity>
@@ -194,7 +203,7 @@ const styles = StyleSheet.create({
     ...rtl,
     paddingHorizontal: 16,
     paddingBottom: 12,
-    gap: 12,
+    gap: 6,
   },
   handleArea: {
     alignSelf: "center",
@@ -299,6 +308,8 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   confirmButton: {
+    alignSelf: "stretch",
+    alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
     paddingVertical: 12,
@@ -312,7 +323,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     fontWeight: "800",
-    textAlign: "right",
+    textAlign: "center",
     writingDirection: "rtl",
   },
   confirmDisabledText: {

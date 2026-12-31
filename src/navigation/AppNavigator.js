@@ -1,4 +1,4 @@
-import { PersonalServices } from "../shared/theme/ServiceTheme";
+import { SignedInTheme, PersonalServices } from "../shared/theme/ServiceTheme";
 import PersonalHomeScreen from "../features/home/screens/PersonalHomeScreen";
 import { RegularScene as PersonalScene } from "./PersonalPawMenu";
 import PersonalTabs from "./PersonalTabs";
@@ -73,7 +73,8 @@ function usePersonalHome() {
 
 function ServiceLayout({children,route}) {
   const personal = usePersonalHome();
-  const enabled = personal && !["inapp", "Impact", "Assistant"].includes(route.name);
+  if (personal && !["Home", "Impact", "inapp"].includes(route.name)) return <SignedInTheme>{children}</SignedInTheme>;
+  const enabled = personal && route.name === "Home";
   return <PersonalServices.Provider value={enabled}>{children}</PersonalServices.Provider>;
 }
 

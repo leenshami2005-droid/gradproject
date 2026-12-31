@@ -1,3 +1,4 @@
+import { requiredClinic } from "../../veterinarian/utils/clinic.js";
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { eligibleForSubmission, licenseFields } from "../utils/verification.js";
 
@@ -9,16 +10,20 @@ export async function submitVerification(db, uid, values) {
     const profile = (await transaction.get(profileRef)).data();
     const previous = (await transaction.get(requestRef)).data();
     if (profile?.uid !== uid || profile.accountType !== "professional" || profile.specialty !== "veterinarian"
-      || !eligibleForSubmission(profile.verificationStatus)
-      || (previous && (previous.ownerId !== uid || previous.status !== "rejected" ||
-        profile.verificationStatus !== "rejected"))) throw new Error("ineligible");
-    if (previous && previous.practiceLicenseNumber === numbers.practiceLicenseNumber &&
+      || (!eligibleForSubmission(profile.verificationStatus) && !(profile.verificationStatus==="verified" && values.clinic))
+      || (previous && (previous.ownerId !== uid || previous.status !== profile.verificationStatus))) throw new Error("ineligible");
+    const clinic=requiredClinic(values.clinic || profile.clinic);
+    if (previous && JSON.stringify(previous.clinic)===JSON.stringify(clinic) && previous.practiceLicenseNumber === numbers.practiceLicenseNumber &&
       previous.clinicLicenseNumber === numbers.clinicLicenseNumber) throw new Error("unchanged");
 
     transaction.set(requestRef, {
-      ownerId: uid, specialty: "veterinarian", ...numbers, status: "pending",
+      ownerId: uid, specialty: "veterinarian", ...numbers, clinic, status: "pending",
       rejectionReason: null, submittedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
+    if(profile.verificationStatus==="verified"){
+      transaction.delete(doc(db,"publicClinics",uid));
+      transaction.set(doc(db,"badgeBlocks",uid),{blocked:true});
+    }
     transaction.update(profileRef, { verificationStatus: "pending", updatedAt: serverTimestamp() });
   });
 }

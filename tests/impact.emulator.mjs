@@ -88,6 +88,11 @@ test("only owners can record supported closure reasons once", async () => {
         : { status: "closed", outcome: "reunited", closedAt: serverTimestamp() };
       await assert.rejects(updateDoc(doc(other, path), fields), { code: "permission-denied" });
       await assert.rejects(updateDoc(ref, { ...fields, outcome: "invalid" }), { code: "permission-denied" });
+      if (!sos) {
+        // Reunion requires the paired vote transaction. An owner may close unmatched.
+        await assert.rejects(updateDoc(ref, fields), { code: "permission-denied" });
+        fields.outcome = "unmatched";
+      }
       await updateDoc(ref, fields);
       await assert.rejects(updateDoc(ref, { ...fields, outcome: "other" }), { code: "permission-denied" });
     }

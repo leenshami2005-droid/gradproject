@@ -78,10 +78,10 @@ export default function CommunityPostsView({
     }
   }
 
-  async function contactAuthor(uid) {
+  async function contactAuthor(uid,role) {
     setActionError("");
     try {
-      const url = await service.getPostAuthorContact(uid);
+      const url = await service.getPostAuthorContact(uid,role);
       await Linking.openURL(url);
     } catch (error) {
       notifyActionError(error?.message || "تعذّر فتح واتساب.");
@@ -108,7 +108,7 @@ export default function CommunityPostsView({
     <View style={styles.header}>
       <View style={styles.headingRow}>
         <View style={theme.fill}>
-          <Copy bold style={theme.title}>المنشورات</Copy>
+          {!mine && <Copy bold style={theme.title}>المنشورات</Copy>}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="إعدادات التواصل"
           onPress={() => setSettingsVisible(true)} style={styles.settingsButton}>
@@ -261,12 +261,12 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center", backgroundColor: colors.sageTint,
   },
   settingsText: { color: colors.green },
-  filter: { minHeight: 40, paddingHorizontal: 17, justifyContent: "center", borderRadius: 20 },
-  selected: { backgroundColor: colors.green },
+  filter: { minHeight: 44, paddingHorizontal: 17, justifyContent: "center", borderRadius: 20 },
+  selected: { backgroundColor: "#49634F" },
   selectedText: { color: colors.white },
   fab: {
     position: "absolute", bottom: 16, width: 56, height: 56, borderRadius: 28,
-    alignItems: "center", justifyContent: "center", backgroundColor: colors.green,
+    alignItems: "center", justifyContent: "center", backgroundColor: "#49634F",
     boxShadow: "0px 3px 8px rgba(0,0,0,0.16)",
   },
   errorBanner: {

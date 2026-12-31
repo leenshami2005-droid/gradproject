@@ -12,7 +12,7 @@ export default function AppointmentDetailsScreen({ navigation, route }) {
   const source = useBookings({ id: route.params.id });
   const [item] = source.rows;
   const now = useClock();
-  return <VetPage title="تفاصيل الموعد" onBack={navigation.goBack}>
+  return <VetPage arabic title="تفاصيل الموعد" onBack={navigation.goBack}>
     <Feedback source={source} />
     {item && <>
       <AppointmentInfo item={item} vet={source.vet} now={now} />

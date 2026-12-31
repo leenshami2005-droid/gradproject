@@ -1,3 +1,4 @@
+import { useMotion } from "../shared/hooks/useMotion";
 import { useServiceTheme } from "../shared/theme/ServiceTheme";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
@@ -7,6 +8,7 @@ import { colors, styles as theme } from "../shared/theme/rifqTheme";
 const webDirection = Platform.OS === "web" ? { dir: "rtl" } : {};
 
 export default function BubbleTabBar({ state, navigation, descriptors, insets, main = false }) {
+  const reduce = useMotion();
   const surface = useServiceTheme();
   const [width, setWidth] = useState(0);
   const [tabs, setTabs] = useState({});
@@ -18,7 +20,7 @@ export default function BubbleTabBar({ state, navigation, descriptors, insets, m
     if (!width || !active) return;
     // نقيس مركز التبويب الفعلي حتى تتبع الفقاعة ترتيب الأزرار في الاتجاهين.
     const target = active.x + active.width / 2 - width / 2;
-    if (previousWidth.current !== width) {
+    if (reduce !== false || previousWidth.current !== width) {
       previousWidth.current = width;
       translateX.setValue(target);
       return;
@@ -34,7 +36,7 @@ export default function BubbleTabBar({ state, navigation, descriptors, insets, m
     });
     slide.start();
     return () => slide.stop();
-  }, [active, translateX, width]);
+  }, [active, translateX, width, reduce]);
 
   return (
     <View {...webDirection} style={[styles.background, surface.clear, main && { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>

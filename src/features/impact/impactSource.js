@@ -9,7 +9,11 @@ export function impactSource(path, demo, uid) {
 export function readImpact(path, snapshot) {
   if (!snapshot.exists()) return { missing: true };
   const { asOf, payload } = snapshot.data();
-  return { data: parseImpact(path, payload), date: day(asOf.toMillis()) };
+  const instant = asOf.toMillis();
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Amman", hour: "2-digit", minute: "2-digit",
+  }).format(instant);
+  return { data: parseImpact(path, payload), date: day(instant), time };
 }
 
 // Only server-confirmed publisher documents can award credit.

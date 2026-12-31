@@ -3,17 +3,17 @@ import { Pressable, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import LineIcon from "../../../shared/components/LineIcon";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
-import { isOpen, minutes, timeLabel } from "../utils/schedule";
+import { clinicAddress, isOpen, minutes, timeLabel } from "../utils/schedule";
 import { Photo } from "./Controls";
 
-export function ClinicTitle({ clinic }) {
+export function ClinicTitle({ clinic, compact }) {
   return <View style={styles.fill}>
     <View style={styles.row}>
       <Copy bold style={[styles.fill, { fontSize: 18 }]}>{clinic.clinicName}</Copy>
       <LineIcon name="shield" size={17} />
       <Copy style={{ color: colors.green, fontSize: 13 }}>موثق</Copy>
     </View>
-    <Copy style={styles.muted}>د. {clinic.veterinarianName}</Copy>
+    {!compact && <Copy style={styles.muted}>د. {clinic.veterinarianName}</Copy>}
   </View>;
 }
 
@@ -32,18 +32,18 @@ export function distanceLabel(distance) {
 
 export default function ClinicCard({ clinic, now, open }) {
   const surface = useServiceTheme();
-  const { latitude, longitude } = clinic.location;
+  const address = clinicAddress(clinic.address);
   return <Pressable accessibilityRole="button" onPress={open}
     style={({ pressed }) => [styles.card, surface.card, { gap: 8 }, pressed && styles.disabled]}>
     <View style={styles.row}>
-      <ClinicTitle clinic={clinic} />
       <Photo uri={clinic.imageUrl} />
+      <ClinicTitle compact clinic={clinic} />
     </View>
-    <View style={styles.row}>
-      <LineIcon name="pin" size={16} />
-      <Copy numberOfLines={2} style={styles.fill}>{clinic.address || latitude.toFixed(4) + "، " + longitude.toFixed(4)}</Copy>
-      <Copy style={styles.muted}>{distanceLabel(clinic.distance)}</Copy>
-    </View>
+    {(!!address || Number.isFinite(clinic.distance)) && <View style={styles.row}>
+      {!!address && <LineIcon name="pin" size={16} />}
+      {!!address && <Copy numberOfLines={2} style={styles.fill}>{address}</Copy>}
+      {Number.isFinite(clinic.distance) && <Copy style={styles.muted}>{distanceLabel(clinic.distance)}</Copy>}
+    </View>}
     <Hours clinic={clinic} now={now} />
     <Copy style={[styles.muted, { fontSize: 14 }]} numberOfLines={1}>{clinic.services.slice(0, 3).join(" · ")}</Copy>
   </Pressable>;

@@ -8,6 +8,7 @@ import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
 import VetPage from "../../veterinarian/components/VetPage";
 import ClinicLocation from "../../veterinarian/components/ClinicLocation";
+import { validPoint } from "../utils/schedule";
 import { ClinicTitle, Hours, distanceLabel } from "../components/ClinicCard";
 import { Photo, Feedback, contact } from "../components/Controls";
 import { useDirectory, useClock } from "../services/useAppointments";
@@ -18,7 +19,7 @@ export default function ClinicDetailsScreen({ navigation, route }) {
   const source = useDirectory(route.params.id);
   const [c] = source.rows;
   const now = useClock();
-  return <VetPage title="تفاصيل العيادة" onBack={navigation.goBack}>
+  return <VetPage arabic title="تفاصيل العيادة" onBack={navigation.goBack}>
     <Feedback source={source} />
     {c && <>
       <Photo uri={c.imageUrl} cover />
@@ -30,9 +31,8 @@ export default function ClinicDetailsScreen({ navigation, route }) {
         <Copy>{c.workingDays.join("، ")}</Copy>
         <Hours clinic={c} now={now} />
       </View>
-      <ClinicLocation clinic={{ address: c.address,
-        location: { latitude: c.location.latitude, longitude: c.location.longitude } }} />
-      {userLocation && <Copy style={styles.muted}>المسافة من موقعك {distanceLabel(calculateDistance(userLocation, c.location))}</Copy>}
+      <ClinicLocation clinic={c} />
+      {validPoint(userLocation) && validPoint(c.location) && <Copy style={styles.muted}>المسافة من موقعك {distanceLabel(calculateDistance(userLocation, c.location))}</Copy>}
       <Button label="تواصل عبر واتساب" tone="gold" onPress={() => contact(c.whatsappNumber)} />
       {profile?.accountType === "personal" && <Button label="حجز موعد"
         onPress={() => navigation.navigate("BookAppointment", { id: c.id })} />}

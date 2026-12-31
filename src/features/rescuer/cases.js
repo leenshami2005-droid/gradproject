@@ -20,15 +20,16 @@ function field(value, limit, label, optional=false) {
   requireValue((optional || text) && text.length <= limit, label + " · الحد الأقصى " + limit + " حرفاً");
   return text;
 }
-export function qualifications(data) {
+function professionalFields(data,legacy=false) {
   const { specialties } = data;
   const years = String(data.years??"").replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15));
   requireValue(/^\d{1,2}$/.test(String(years)), "أدخل سنوات الخبرة من 0 إلى 99");
   requireValue(Array.isArray(specialties) && specialties.length && specialties.every(k => Object.hasOwn(skills,k))
     && new Set(specialties).size === specialties.length, "اختر تخصصاً واحداً على الأقل");
   return { fullName:field(data.fullName,100,"أدخل الاسم الكامل"), phone:phone(data.phone), years:Number(years), specialties,
-    organization:field(data.organization,120,"اسم الجمعية",true), evidence:field(data.evidence,250,"أدخل مرجع المؤهل") };
+    organization:field(data.organization,120,"اسم الجمعية",true), experience:field(data.experience,500,"صف خبرتك في الإنقاذ",legacy), evidence:field(data.evidence,250,"معلومات داعمة",true) };
 }
+export function qualifications(data) { return professionalFields(data); }
 export function apply(db,uid,data) {
   const batch = writeBatch(db);
   const updatedAt = serverTimestamp();
@@ -107,4 +108,14 @@ export function cancel(db,id) {
   const batch = writeBatch(db);
   batch.update(doc(db,"dangerReports",id),{status:"cancelled",cancelledAt:serverTimestamp()});
   return batch.commit();
+}
+
+export function completeRescuer(r) {
+  // Historical decisions predate the narrative field. Never copy evidence into experience.
+  const legacy=r?.status==="verified" && !Object.hasOwn(r,"experience") && typeof r.evidence==="string" && !!r.evidence.trim();
+  try {return !!professionalFields(r,legacy);} catch {return false;}
+}
+export function permissions(profile,r) {
+  if(profile?.verificationStatus!=="verified" || r?.status!=="verified") return [];
+  return (r.approved || []).filter(k=>Object.hasOwn(skills,k) && r.specialties?.includes(k));
 }

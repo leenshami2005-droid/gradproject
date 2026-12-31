@@ -1,18 +1,21 @@
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import SageScroll from "../../../shared/components/SageScroll";
+import LineIcon from "../../../shared/components/LineIcon";
+import { ArabicLayout } from "../../../shared/theme/AdminLayout";
+import { Image, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
 
 export default function PetPage({ title, action, onBack, children, hideLogo = false }) {
   return (
-    <ServiceSurface style={styles.page}>
+    <ArabicLayout.Provider value={true}><ServiceSurface style={styles.page}>
       <ScreenHeader title={title} action={action} onBack={onBack} hideLogo={hideLogo} />
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, styles.rtl]}>
           {children}
-        </ScrollView>
+        </SageScroll>
       </KeyboardAvoidingView>
-    </ServiceSurface>
+    </ServiceSurface></ArabicLayout.Provider>
   );
 }
 
@@ -21,9 +24,9 @@ function ScreenHeader({ title, action, onBack, hideLogo }) {
   return (
     <View style={[styles.row, styles.header]}>
       <View style={styles.headerSide}>
-        <Pressable style={styles.back}
+        <Pressable accessibilityRole="button" accessibilityLabel="رجوع" style={[styles.back, surface.control, { borderRadius: 22, alignItems: "center" }]}
           onPress={onBack}>
-          <Copy bold style={[styles.heading, styles.center]}>→</Copy>
+          <LineIcon name="back" />
         </Pressable>
       </View>
       <Copy bold style={[styles.title, surface.title, styles.fill]}>{title}</Copy>

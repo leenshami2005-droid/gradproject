@@ -1,6 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { LocationContext } from "../../../shared/context/LocationContext";
-import FormInput from "../../../shared/components/FormInput";
+import SearchField from "../../../shared/components/SearchField";
+import { styles } from "../../../shared/theme/rifqTheme";
+import Copy from "../../../shared/components/Copy";
 import VetPage from "../../veterinarian/components/VetPage";
 import ClinicCard from "../../appointments/components/ClinicCard";
 import { Strip, Chip, Feedback } from "../../appointments/components/Controls";
@@ -16,14 +18,15 @@ export default function ClinicsScreen({ navigation }) {
   useEffect(() => { if (!userLocation) getUserLocation(); }, [userLocation, getUserLocation]);
   const services = new Set(source.rows.flatMap(c => c.services));
   const rows = filterClinics(source.rows, search, service, userLocation);
-  return <VetPage title="العيادات البيطرية" onBack={navigation.goBack}>
-    <FormInput label="البحث" placeholder="اسم العيادة أو الطبيب" value={search} onChangeText={setSearch} />
+  return <VetPage arabic title="العيادات البيطرية" onBack={navigation.goBack}>
+    <SearchField placeholder="اسم العيادة أو الطبيب" value={search} onChangeText={setSearch} />
     <Strip>
       {["", ...services].map(s => <Chip key={s} label={s || "كل الخدمات"}
         selected={s === service} onPress={() => select(s)} />)}
     </Strip>
     <Feedback source={source} empty={!rows.length && (search || service
       ? "لا توجد نتائج مطابقة. جرّب تغيير البحث أو الخدمة." : "لا توجد عيادات متاحة حالياً.")} />
+    {rows.some(c => Number.isFinite(c.distance)) && <Copy style={[styles.muted, { fontSize: 13 }]}>العيادات مرتبة حسب الأقرب إليك</Copy>}
     {rows.map(c => <ClinicCard key={c.id} clinic={c} now={now}
       open={() => navigation.navigate("ClinicDetails", { id: c.id })} />)}
   </VetPage>;

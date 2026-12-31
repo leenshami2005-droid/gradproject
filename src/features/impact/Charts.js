@@ -105,7 +105,7 @@ export function Columns({ data, p, height = 130, stablePlot = false }) {
     </View>
   );
 }
-export function Trend({ data, p }) {
+export function Trend({ data, p, publicStory }) {
   const series = data.trend;
   const { path, length } = useMemo(() => {
     if (!series.length) return { path: "", length: 0 };
@@ -126,7 +126,7 @@ export function Trend({ data, p }) {
       .join(" ");
     return { path, length };
   }, [series]);
-  if (!series.length) return <Empty />;
+  if (!series.length) return publicStory ? <Copy style={s.center}>لا توجد نتائج مكتملة ومؤكدة في آخر نشر.</Copy> : <Empty />;
   const [date, total] = series.at(-1);
   const x = series.length === 1 ? 10 : 290;
   const inset = 10 * String(total).length + 4;
@@ -174,8 +174,8 @@ export function Trend({ data, p }) {
   );
 }
 
-export function Donut({ data, p, size = 180 }) {
-  if (data.rate == null) return <Empty />;
+export function Donut({ data, p, publicStory, size = 180 }) {
+  if (data.rate == null) return publicStory ? <Copy style={s.center}>لا توجد بلاغات إنقاذ مؤهلة لحساب نسبة الاستجابة.</Copy> : <Empty />;
   const length = 2 * Math.PI * 82;
   return (
     <View style={[center, { alignSelf: "center", width: size, height: size }]}>

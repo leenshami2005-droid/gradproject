@@ -1,3 +1,11 @@
+import {completeListing} from "../../veterinarian/utils/clinic";
+import Sheet from "../../../shared/components/Sheet";
+import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
+import Button from "../../../shared/components/Button";
+import useHelperStats from "../../sos/hooks/useHelperStats";
+import {doc,onSnapshot} from "firebase/firestore";
+import {db} from "../../../config/firebase";
+import {imageHeight,ratingLabel} from "../utils/presentation";
 import { adminText } from "../../../shared/theme/AdminLayout";
 import { ltr } from "../../../shared/theme/direction";
 import { useEffect, useRef, useState } from "react";
@@ -53,7 +61,8 @@ export default function CommunityPostCard({
   const likeLock = useRef(false);
   const [likes, setLikes] = useState({ count: 0, liked: false });
   const [commentSummary, setCommentSummary] = useState({ count: 0, latest: null });
-  const [contact, setContact] = useState(null);
+  const [open,setOpen]=useState(false);
+  const [ratios,setRatios]=useState({});
   const [error, setError] = useState("");
   const [failedPhotoUrl, setFailedPhotoUrl] = useState("");
   const [carouselWidth, setCarouselWidth] = useState(0);
@@ -69,20 +78,10 @@ export default function CommunityPostCard({
     const stopComments = service.watchPostCommentCount(postId, setCommentSummary, () => {
       setError("تعذّر تحميل عدد التعليقات.");
     });
-    const stopContact = ownPost ? undefined : service.watchPostAuthorContact(
-      authorId,
-      setContact,
-      contactError => {
-        setContact(null);
-        if (contactError?.code !== "permission-denied") {
-          setError("تعذّر التحقق من إعدادات التواصل.");
-        }
-      }
-    );
     return () => {
       stopLikes();
       stopComments();
-      stopContact?.();
+
     };
   }, [authorId, currentUid, ownPost, postId, service]);
 
@@ -104,14 +103,15 @@ export default function CommunityPostCard({
   return (
     <View style={styles.card}>
       <View style={styles.authorRow}>
-        <View style={styles.avatar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي" disabled={ownPost} onPress={()=>setOpen(true)} style={styles.avatar}>
           {post.authorPhotoUrl && failedPhotoUrl !== post.authorPhotoUrl ? (
             <Image source={{ uri: post.authorPhotoUrl }} resizeMode="cover" style={styles.avatarImage}
               onError={() => setFailedPhotoUrl(post.authorPhotoUrl)} />
           ) : (
             <Copy bold style={styles.initials}>{communityInitials(post.authorName)}</Copy>
           )}
-        </View>
+        </Pressable>
+        {open && !ownPost && <AuthorSheet key={authorId} post={post} service={service} close={()=>setOpen(false)} contact={()=>{setOpen(false);onContact(authorId,post.authorRole);}} />}
         <View style={theme.fill}>
           <AuthorName item={post} />
         </View>
@@ -143,14 +143,16 @@ export default function CommunityPostCard({
               pagingEnabled
               decelerationRate="fast"
               showsHorizontalScrollIndicator={false}
-              style={styles.carouselTrack}
+              style={[styles.carouselTrack,{height:imageHeight(carouselWidth,ratios[post.images[carouselIndex]?.imageUrl])}]}
               onMomentumScrollEnd={event => {
                 const offset = Math.abs(event.nativeEvent.contentOffset.x);
                 setCarouselIndex(Math.min(post.images.length - 1, Math.round(offset / carouselWidth)));
               }}>
               {post.images.map((image, index) => (
                 <View key={`${image.imageUrl}-${index}`} style={[styles.carouselPage, { width: carouselWidth }]}>
-                  <Image source={{ uri: image.imageUrl }} resizeMode="contain" style={styles.postImage} />
+                  <Image onLoad={({nativeEvent:{source}})=>{
+                    if(source?.width && source.height) setRatios(old=>({...old,[image.imageUrl]:source.width/source.height}));
+                  }} source={{ uri: image.imageUrl }} resizeMode="contain" style={styles.postImage} />
                 </View>
               ))}
             </ScrollView>
@@ -177,10 +179,6 @@ export default function CommunityPostCard({
         <Interaction label={likes.liked ? "إلغاء الإعجاب" : "إعجاب"} icon="heart"
           count={likes.count} active={likes.liked} disabled={liking} onPress={toggleLike} />
         <Interaction label="التعليقات" icon="bubble" count={commentSummary.count} onPress={() => onComments(post)} />
-        {contact && !ownPost && <Pressable accessibilityRole="button" onPress={() => onContact(post.authorId)}
-          style={[styles.menuItem, { marginStart: "auto" }]}>
-          <Copy bold style={{ color: colors.green }}>تواصل عبر واتساب</Copy>
-        </Pressable>}
       </View>
       <Copy style={[theme.muted, styles.date]}>{publicationDate(post.createdAt)}</Copy>
       {!!error && <Copy style={theme.error}>{error}</Copy>}
@@ -189,7 +187,7 @@ export default function CommunityPostCard({
 }
 
 const styles = StyleSheet.create({
-  card: { ...theme.rtl, gap: 8, padding: 14, backgroundColor: colors.white, borderRadius: 16 },
+  card: { ...theme.card, ...theme.rtl, gap: 10 },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: {
     width: 44, height: 44, borderRadius: 22, overflow: "hidden",
@@ -200,9 +198,9 @@ const styles = StyleSheet.create({
   date: { fontSize: 13 },
   postText: { ...adminText, lineHeight: 25 },
   commentPreview: { gap: 2 },
-  carousel: { width: "100%", overflow: "hidden", borderRadius: 14, backgroundColor: colors.sageTint },
+  carousel: { width: "100%", overflow: "hidden", borderRadius: 14 },
   carouselTrack: { ...ltr },
-  carouselPage: { height: 250, alignItems: "center", justifyContent: "center", ...ltr },
+  carouselPage: { height: "100%", alignItems: "center", justifyContent: "center", ...ltr },
   postImage: { width: "100%", height: "100%" },
   pagination: { ...ltr, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingVertical: 9 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.line },
@@ -211,3 +209,27 @@ const styles = StyleSheet.create({
   engagement: { ...theme.row, flexWrap: "wrap" },
   action: { ...theme.row, gap: 6, minWidth: 44, minHeight: 44, justifyContent: "center" },
 });
+
+function AuthorSheet({post,service,close,contact}){
+  const id=post.authorId;
+  const [visible,setVisible]=useState(false);
+  const [clinic,setClinic]=useState(null);
+  useEffect(()=>service.watchPostAuthorContact(id,setVisible,()=>setVisible(false)),[id,service]);
+  useEffect(()=>onSnapshot(doc(db,"publicClinics",id),{includeMetadataChanges:true},
+    snap=>setClinic(snap.metadata.fromCache || !completeListing(snap.data())?null:snap.data().clinicName),()=>setClinic(null)),[id]);
+  const role=clinic?"veterinarian":post.authorRole;
+  const stats=useHelperStats(role==="veterinarian"?null:id);
+  const rating=ratingLabel(role,stats);
+  return <Sheet close={close}>
+    <View style={theme.row}>
+      <ProfilePhoto name={post.authorName || "عضو في رفق"} uri={post.authorPhotoUrl} size={60}/>
+      <View style={theme.fill}>
+        <AuthorName item={{...post,authorVerified:!!clinic || post.authorVerified}}/>
+        <Copy style={theme.muted}>{{personal:"حساب شخصي",rescuer:"منقذ حيوانات",veterinarian:"طبيب بيطري"}[role] || "عضو في رفق"}</Copy>
+      </View>
+    </View>
+    {!!clinic && <Copy bold>{clinic}</Copy>}
+    {!!rating && <Copy>{rating}</Copy>}
+    {visible && (role!=="veterinarian" || !!clinic) && <Button label="تواصل عبر واتساب" onPress={contact}/>}
+  </Sheet>;
+}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import { getFocusedRouteNameFromRoute, useIsFocused } from "@react-navigation/native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { ServiceSurface } from "../shared/theme/ServiceTheme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Copy from "../shared/components/Copy";
 import LineIcon from "../shared/components/LineIcon";
 import Button from "../shared/components/Button";
@@ -11,7 +12,7 @@ import { useMotion } from "../features/impact/Charts";
 
 export function AssistantSoon({ navigation }) {
   return (
-    <SafeAreaView
+    <ServiceSurface
       style={[styles.page, { justifyContent: "center", padding: 28, gap: 20, alignItems: "center" }]}
     >
       <LineIcon name="sparkles" size={42} />
@@ -19,7 +20,7 @@ export function AssistantSoon({ navigation }) {
         المساعد الذكي قريباً
       </Copy>
       <Button label="رجوع" onPress={navigation.goBack} />
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 
