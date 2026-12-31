@@ -37,3 +37,27 @@ test("both paw menus reach impact and assistant and both tab bars respect cancel
     assert.match(code, /tabLongPress/);
   }
 });
+
+for (const [role, expected] of Object.entries({
+  Admin: ["Dashboard", "Statistics", "Review", "AdminAccount"],
+  Veterinarian: ["VetHome", "Community", "Account"],
+  Rescuer: ["RescuerHome", "Community", "Account"],
+})) {
+  test(role + " keeps its original right-to-left tabs and authenticated destinations", () => {
+    const source = read("navigation/" + role + "Navigator");
+    const tabs = [...source.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(tabs, expected);
+    assert.match(source, /<PersonalTabs /);
+    assert.match(read("navigation/PersonalTabs"), /ltr, \{ flexDirection: "row-reverse"/);
+    if (role === "Admin") {
+      assert.match(source, /<Stack.Screen name="Reports"/);
+      assert.match(read("features/admin/screens/AdminLists"), /navigation.navigate\("Reports"\)/);
+      assert.doesNotMatch(source, /Danger/);
+    }
+    if (role === "Rescuer") {
+      assert.match(source, /<Stack.Screen name="MyCases"/);
+      assert.match(read("features/rescuer/Screens"), /navigation.navigate\("MyCases"\)/);
+      assert.doesNotMatch(read("features/account/screens/AccountScreen"), /DangerList|MyCases/);
+    }
+  });
+}
