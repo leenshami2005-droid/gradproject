@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import { styles, colors } from "../../../shared/theme/rifqTheme";
@@ -22,7 +22,7 @@ const names = [
 const week = ["س", "ح", "ن", "ث", "ر", "خ", "ج"];
 const monthOf = (key) => Math.floor(key / 100);
 
-export default function BookingCalendar({ now, clinic, selected, onChange }) {
+function BookingCalendar({ now, clinic, selected, onChange }) {
   const surface = useServiceTheme();
   const months = [...new Set(calendar(now).map(monthOf))];
   const [page, setPage] = useState(monthOf(selected));
@@ -94,3 +94,5 @@ export default function BookingCalendar({ now, clinic, selected, onChange }) {
     </View>
   );
 }
+
+export default memo(BookingCalendar);

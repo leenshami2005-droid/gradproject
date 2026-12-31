@@ -1,6 +1,5 @@
-import { ArabicLayout } from "../../../shared/theme/AdminLayout";
 import { useContext } from "react";
-import { AdminLayout } from "../../../shared/theme/AdminLayout";
+import { AdminLayout, ArabicLayout } from "../../../shared/theme/AdminLayout";
 import { View, KeyboardAvoidingView, Platform, Pressable, ScrollView } from "react-native";
 import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { ltr } from "../../../shared/theme/direction";

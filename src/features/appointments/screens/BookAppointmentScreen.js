@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import BookingCalendar from "../components/BookingCalendar";
 import { Pressable, View } from "react-native";
 import { db } from "../../../config/firebase";
@@ -57,6 +57,7 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const selectablePets = pets.rows.filter((p) => !p.deletingHealth);
   const reserved = new Set(availability.rows.map((r) => r.id));
   const times = slots(clinic, dateKey, new Set(), now);
   const stale =
@@ -69,6 +70,10 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
     setError("");
     setForm((old) => ({ ...old, ...fields }));
   }
+  const selectDay = useCallback((key) => {
+    setError("");
+    setForm((old) => ({ ...old, dateKey: key, timeKey: null }));
+  }, []);
   async function submit() {
     if (lock.current) return;
     lock.current = true;
@@ -93,23 +98,24 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
       <View style={styles.row}>
         <ClinicTitle clinic={clinic} />
       </View>
-      {(pets.loading || pets.error || pets.rows.some((p) => !p.deletingHealth)) && (
+      {(pets.loading || pets.error || selectablePets.length > 0 || !!petId) && (
         <>
           <Copy bold>اختر من حيواناتي (اختياري)</Copy>
           <Feedback source={pets} />
           <Strip>
-            {pets.rows
-              .filter((p) => !p.deletingHealth)
-              .map((p) => (
-                <View key={p.id} style={styles.row}>
-                  <Photo uri={petImageUri(p)} pet />
-                  <Chip
-                    label={p.name + " · " + p.species}
-                    selected={petId === p.id}
-                    onPress={() => update({ petId: petId === p.id ? null : p.id })}
-                  />
-                </View>
-              ))}
+            {petId && !selectablePets.some((p) => p.id === petId) && (
+              <Chip label="إلغاء اختيار الحيوان" onPress={() => update({ petId: null })} />
+            )}
+            {selectablePets.map((p) => (
+              <View key={p.id} style={styles.row}>
+                <Photo uri={petImageUri(p)} pet />
+                <Chip
+                  label={p.name + " · " + p.species}
+                  selected={petId === p.id}
+                  onPress={() => update({ petId: petId === p.id ? null : p.id })}
+                />
+              </View>
+            ))}
           </Strip>
         </>
       )}
@@ -128,12 +134,7 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
         />
       )}
       <Copy bold>تاريخ الموعد</Copy>
-      <BookingCalendar
-        now={now}
-        clinic={clinic}
-        selected={dateKey}
-        onChange={(key) => update({ dateKey: key, timeKey: null })}
-      />
+      <BookingCalendar now={now} clinic={clinic} selected={dateKey} onChange={selectDay} />
       <Copy bold>وقت الموعد (بتوقيت عمّان)</Copy>
       <Feedback
         source={availability}
