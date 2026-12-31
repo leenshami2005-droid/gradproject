@@ -37,7 +37,7 @@ const stamp = serverTimestamp;
 const act = (action,id,extra={}) => moderate(admin.db,admin.uid,{ action,id,reason:"مراجعة", ...extra });
 const phone = "+962791234567";
 const location = new GeoPoint(31.95,35.91);
-const clinic = { ...validateClinic({ name:"عيادة", location, whatsappNumber:phone, openingTime:"09:00",
+const clinic = { ...validateClinic({ name:"عيادة", description:"عيادة بيطرية",address:"عمان", location, whatsappNumber:phone, openingTime:"09:00",
   closingTime:"15:00", services:["فحص"], workingDays:days }).data, location };
 async function account(vet = false) {
   const user = client();
@@ -423,4 +423,19 @@ test("pending vet edits preserve submission, block stale approvals and protect d
   await deny(updateDoc(ref(vet,...path),patch));
   await vetAction("revoke",vet);
   await deny(updateDoc(ref(vet,...path),patch));
+});
+
+test("clinic changes are reviewed before publication and restriction removes listing",async()=>{
+  const v=await practice();
+  const listing=()=>read(v,"publicClinics",v.uid);
+  const next={...clinic,name:"New clinic"};
+  await deny(updateDoc(ref(v,"users",v.uid),{clinic:next,updatedAt:stamp()}));
+  await submitVerification(v.db,v.uid,{...licenses,clinic:next});
+  assert.equal(await listing(),undefined);
+  await vetAction("approve",v);
+  assert.equal((await listing()).clinicName,next.name);
+  await act("restrict",v.uid,{days:1});
+  assert.equal(await listing(),undefined);
+  await act("lift",v.uid,{expected:(await read(admin,"restrictions",v.uid)).auditId});
+  assert.ok(await listing());
 });

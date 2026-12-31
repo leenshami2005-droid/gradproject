@@ -1,3 +1,5 @@
+import {incomplete} from "../../verification/Completion";
+import useApplication from "../../verification/services/useApplication";
 import { tone, design } from "../../../shared/theme/sage";
 import SageScroll from "../../../shared/components/SageScroll";
 import LogoutButton from "../../../shared/components/LogoutButton";
@@ -30,6 +32,8 @@ export default function AccountView({
   editName, saveName, role, pawClearance, children, openVerification, confirmLogout,
 }) {
   const status = openVerification && (profile.verificationStatus || "unverified");
+  const application=useApplication(status?profile.uid:null);
+  const missing=status && !application.loading && !application.error && incomplete(profile,application.rows[0]);
   const reason = useRejectionReason(status ? profile : {});
   const tone = {
     verified: { color: colors.green, backgroundColor: colors.sageTint },
@@ -40,7 +44,7 @@ export default function AccountView({
   }[status] || { color: colors.muted, backgroundColor: colors.paper };
   const action = status === "unverified" ? "توثيق الحساب" :
     status === "pending" ? "تعديل طلب التوثيق" :
-    status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
+    status === "rejected" ? "إعادة تقديم الطلب" : "عرض الملف المهني";
 
   return <SignedInTheme><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
     <SageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
@@ -62,7 +66,7 @@ export default function AccountView({
           <Copy>{role}</Copy>
           {status && <View style={[local.badge, { backgroundColor: tone.backgroundColor }]}>
             {status === "verified" && !profile.clinicDisabled && <LineIcon name="shield" size={15} />}
-            <Copy style={{ color: tone.color, fontSize: 13 }}>{statusLabels[status]}</Copy>
+            <Copy style={{ color: tone.color, fontSize: 13 }}>{missing?"غير مكتمل · ":""}{statusLabels[status]}</Copy>
           </View>}
         </View>
         {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}

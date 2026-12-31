@@ -5,9 +5,6 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 import AccountView, { AccountCard, Option } from "../components/AccountView";
 import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
-import { Profile as RescuerProfile } from "../../rescuer/Profile";
-import useApplication from "../../verification/services/useApplication";
-import { Feedback } from "../../appointments/components/Controls";
 import VeterinarianAccountView from "../../veterinarian/components/VeterinarianAccountView";
 import useHelperStats from "../../sos/hooks/useHelperStats";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
@@ -15,21 +12,6 @@ import PetCard from "../../pets/components/PetCard";
 import { confirmLogout } from "../../../shared/components/LogoutButton";
 import { PetsContext } from "../../pets/context/PetsContext";
 import { accountTypes, isVeterinarian, specialtyLabel } from "../../auth/utils/registration";
-
-function RescuerOptions({ uid }) {
-  const [expanded, setExpanded] = useState(false);
-  const source = useApplication(expanded ? uid : null);
-  return <>
-    <AccountCard title="إدارة الحساب">
-      <Option icon="inbox" label={expanded ? "إخفاء الملف المهني" : "بيانات الملف المهني"}
-        onPress={() => setExpanded(value => !value)} />
-    </AccountCard>
-    {expanded && <>
-      <Feedback source={source} empty={!source.rows.length && "لم تقدّم طلب توثيق بعد"} />
-      {!!source.rows.length && <RescuerProfile data={source.rows[0]} />}
-    </>}
-  </>;
-}
 
 function PersonalOptions({ uid, navigation, personal }) {
   const { state: { pets }, getPets } = useContext(PetsContext);
@@ -108,7 +90,6 @@ const AccountScreen = ({ navigation }) => {
   if (rescuer) return <AccountView {...shared} role="منقذ حيوانات"
     openVerification={() => navigation.navigate("Application")}>
     <RescueInbox />
-    <RescuerOptions uid={user.uid} />
   </AccountView>;
 
   return <AccountView {...shared} pawClearance role={profileStatus === "error" ? "تعذّر تحميل نوع الحساب." : specialtyLabel(profile?.specialty) || accountTypes.personal}>

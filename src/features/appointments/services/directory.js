@@ -23,7 +23,8 @@ export function syncClinic(db, uid, changes = {}) {
     if (current?.uid !== uid) throw new Error("Session changed");
     const next = { ...current, ...changes };
     const editing = Object.keys(changes).length > 0;
-    const projection = publicClinic(next);
+    const restriction = isVeterinarian(current) && (await tx.get(doc(db,"restrictions",uid))).data();
+    const projection = restriction?.expiresAt?.toMillis()>Date.now()?null:publicClinic(next);
     if (isVeterinarian(current)) {
       const previous = await tx.get(listing);
       if (projection) {

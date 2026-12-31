@@ -39,7 +39,7 @@ after(() => Promise.all(apps.map(app=>deleteApp(app))));
 import { editPending } from "../src/features/verification/services/editPending.js";
 import {dangerLocation,apply,accept,available,finish,publishDanger,cancel} from "../src/features/rescuer/cases.js";
 import {profileFields} from "../src/features/auth/utils/registration.js";
-const form={fullName:"منقذ رفق",years:"5",specialties:["dogs","snakes"],phone,evidence:"مرجع"};
+const form={fullName:"منقذ رفق",years:"5",specialties:["dogs","snakes"],phone,experience:"إنقاذ",evidence:"مرجع"};
 const report={category:"snakes",description:"أفعى قرب الشجرة",area:"عمان",phone,address:"شارع الجامعة",location:{latitude:31.976,longitude:35.94}};
 async function register(personal=false){
   const u=client();
@@ -66,7 +66,8 @@ test("private applications, explicit authorization, correction and approved requ
   await deny(read(client(),"verificationRequests",a.uid));
   await deny(apply(a.db,a.uid,form));
   await deny(updateDoc(ref(a,"users",a.uid),{verificationStatus:"verified",updatedAt:stamp()}));
-  await deny(review(a,"approve",["wildlife"]));
+  await assert.rejects(review(a,"approve",["wildlife"]));
+  await assert.rejects(review(a,"approve",[]));
   await review(a,"reject");
   await apply(a.db,a.uid,{...form,evidence:"تصحيح"});
   await review(a);
@@ -238,4 +239,17 @@ test("map-only danger reports retain exact coordinates privately and appear in o
   await finish(a.db,{id:job,reportId:id},{outcome:"safe",notes:"تم"});
   assert.equal((await read(p,"dangerAssignments",job)).notes,"تم");
   await deny(secret(a,id));
+});
+
+test("legacy empty permissions require an explicit audited correction",async()=>{
+  const a=await register();
+  await review(a);
+  await updateDoc(ref(root,"verificationRequests",a.uid),{approved:[]});
+  await deny(getDocs(available(a.db,["dogs"])));
+  await review(a,"correct",["dogs"]);
+  const r=await read(a,"verificationRequests",a.uid);
+  assert.equal((await read(admin,"moderationAudit",r.auditId)).action,"correct");
+  await getDocs(available(a.db,["dogs"]));
+  await deny(getDocs(available(a.db,["snakes"])));
+  await assert.rejects(review(a,"correct",["snakes"]));
 });

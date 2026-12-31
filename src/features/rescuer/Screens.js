@@ -7,15 +7,15 @@ import { collection, query, where } from "firebase/firestore";
 import { auth, db } from "../../config/firebase";
 import { Context as AuthContext } from "../auth/context/AuthContext";
 import Copy from "../../shared/components/Copy";
-import Button from "../../shared/components/Button";
-import { styles, colors } from "../../shared/theme/rifqTheme";
+import Completion from "../verification/Completion";
+import { styles } from "../../shared/theme/rifqTheme";
 import { homeStyles } from "../../shared/components/HomeHeader";
 import LineIcon from "../../shared/components/LineIcon";
 import ProfilePhoto from "../veterinarian/components/ProfilePhoto";
 import AccountScreen from "../account/screens/AccountScreen";
 import NearbyEmergencies from "../veterinarian/components/NearbyEmergencies";
 import VetPage from "../veterinarian/components/VetPage";
-import { statusLabels } from "../verification/utils/verification";
+import {permissions} from "./cases";
 import useHelperStats from "../sos/hooks/useHelperStats";
 import { Feedback } from "../appointments/components/Controls";
 import { Row } from "../admin/components/AdminUI";
@@ -54,6 +54,7 @@ function RescuerHome({navigation}) {
   const source=useApplication(uid);
   const request=source.rows[0];
   const status=profile.verificationStatus;
+  const allowed=useMemo(()=>permissions(profile,request),[profile,request]);
   const jobs=useJobs(uid);
   const stats=useHelperStats(uid);
   const [section,set]=useState("sos");
@@ -71,10 +72,7 @@ function RescuerHome({navigation}) {
       </View>
       <Feedback source={source} />
       {!source.loading && !source.error && <>
-        <View style={[styles.pill, status === "pending" && { backgroundColor: colors.goldTint }]}><Copy bold style={{color:colors.green}}>منقذ حيوانات · {statusLabels[status]}</Copy></View>
-        {request?.rejectionReason && <Copy style={styles.error}>{request.rejectionReason}</Copy>}
-        {["rejected","unverified"].includes(status) &&
-          <Button label={request?"إعادة تقديم الطلب":"استكمال التسجيل المهني"} onPress={()=>navigation.navigate("Application")} />}
+        <Completion profile={profile} request={request} navigation={navigation} />
       </>}
       <MetricStrip items={[
         ["مسندة إليك", count("in_progress")],
@@ -85,7 +83,7 @@ function RescuerHome({navigation}) {
       <Copy style={styles.muted}>موثوقية المساعد · {stats.average!=null?stats.average.toFixed(1)+" من ٥":stats.label}</Copy>
       <Row icon="shield" title="حالاتي" subtitle={"المكتملة · "+count("resolved")+"   |   سجل المهام والمساعدات"} onPress={()=>navigation.navigate("MyCases")} />
       <Options values={{sos:"حالات الإنقاذ SOS",danger:"البلاغات الخطرة"}} value={section} onChange={set} />
-      {section==="sos"?<NearbyEmergencies navigation={navigation} />:<DangerList mode="discover" approved={request?.approved} />}
+      {section==="sos"?<NearbyEmergencies navigation={navigation} />:!source.loading && !source.error && <DangerList mode="discover" status={status} approved={allowed} />}
     </SageScroll>
   </ServiceSurface>;
 }

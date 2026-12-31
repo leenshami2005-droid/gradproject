@@ -27,7 +27,7 @@ export function qualifications(data) {
   requireValue(Array.isArray(specialties) && specialties.length && specialties.every(k => Object.hasOwn(skills,k))
     && new Set(specialties).size === specialties.length, "اختر تخصصاً واحداً على الأقل");
   return { fullName:field(data.fullName,100,"أدخل الاسم الكامل"), phone:phone(data.phone), years:Number(years), specialties,
-    organization:field(data.organization,120,"اسم الجمعية",true), evidence:field(data.evidence,250,"أدخل مرجع المؤهل") };
+    organization:field(data.organization,120,"اسم الجمعية",true), experience:field(data.experience,500,"صف خبرتك في الإنقاذ"), evidence:field(data.evidence,250,"معلومات داعمة",true) };
 }
 export function apply(db,uid,data) {
   const batch = writeBatch(db);
@@ -107,4 +107,12 @@ export function cancel(db,id) {
   const batch = writeBatch(db);
   batch.update(doc(db,"dangerReports",id),{status:"cancelled",cancelledAt:serverTimestamp()});
   return batch.commit();
+}
+
+export function completeRescuer(r) {
+  try {return !!qualifications(r);} catch {return false;}
+}
+export function permissions(profile,r) {
+  if(profile?.verificationStatus!=="verified" || r?.status!=="verified") return [];
+  return (r.approved || []).filter(k=>Object.hasOwn(skills,k) && r.specialties?.includes(k));
 }

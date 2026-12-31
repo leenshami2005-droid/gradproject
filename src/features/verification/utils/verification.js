@@ -1,8 +1,8 @@
 export const statusLabels = {
-  unverified: "غير موثق",
+  unverified: "غير موثّق",
   pending: "قيد المراجعة",
-  verified: "موثق",
-  revoked: "سُحب التوثيق",
+  verified: "موثّق",
+  revoked: "مسحوب التوثيق",
   rejected: "مرفوض",
 };
 

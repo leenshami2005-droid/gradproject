@@ -1,9 +1,10 @@
+import { requiredClinic } from "../../veterinarian/utils/clinic.js";
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { licenseFields } from "../utils/verification.js";
 import { qualifications } from "../../rescuer/cases.js";
 
 export async function editPending(db, uid, original, draft) {
-  const fields = original.specialty === "veterinarian" ? licenseFields(draft) : qualifications(draft);
+  const fields = original.specialty === "veterinarian" ? {...licenseFields(draft),clinic:requiredClinic(draft.clinic || original.clinic)} : qualifications(draft);
   const ref = doc(db, "verificationRequests", uid);
   await runTransaction(db, async tx => {
     const current = (await tx.get(ref)).data();

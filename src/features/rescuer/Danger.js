@@ -155,7 +155,7 @@ export function Cases({source}) {
   </>;
 }
 
-export function DangerList({mode,approved}) {
+export function DangerList({mode,approved,status}) {
   const surface = useServiceTheme();
   const [selected,open]=useState(null);
   const uid=auth.currentUser.uid;
@@ -172,7 +172,7 @@ export function DangerList({mode,approved}) {
   },[approved,discover,mode,uid]));
   const rows=sortByDistance([...source.rows].sort(newest).map(r=>({...r,
     location:{latitude:(r.latCell+0.5)/50,longitude:(r.lngCell+0.5)/50}})),discover && located && userLocation);
-  if(discover && !approved?.length) return <Copy style={styles.muted}>يتطلب الوصول توثيق الحساب واعتماد التخصص من الإدارة.</Copy>;
+  if(discover && !approved?.length) return <Copy style={styles.muted}>{status==="verified"?"حسابك موثّق، لكن تخصصات الإنقاذ لم تُحدّد بعد. تواصل مع الإدارة لتصحيحها.":status==="pending"?"طلب التوثيق قيد المراجعة.":"يرجى توثيق حسابك للوصول إلى البلاغات."}</Copy>;
   return <>
     {discover && <Copy style={styles.muted}>{located?"المسافات تقريبية من موقعك":"المسافة غير متاحة. الترتيب حسب الأحدث."}</Copy>}
     {source.error && discover && <Copy style={styles.muted}>تحقق من اعتماد تخصصاتك وعدم وجود تقييد على حسابك.</Copy>}

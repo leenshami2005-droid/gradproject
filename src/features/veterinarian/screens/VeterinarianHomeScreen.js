@@ -1,3 +1,5 @@
+import Completion from "../../verification/Completion";
+import useApplication from "../../verification/services/useApplication";
 import MetricStrip from "../../../shared/components/MetricStrip";
 import { type } from "../../../shared/theme/sage";
 import SageScroll from "../../../shared/components/SageScroll";
@@ -32,6 +34,7 @@ function AppointmentSummary({ today = 0, requests = 0, completed = 0, open }) {
 export default function VeterinarianHomeScreen({ navigation }) {
   const { state: { profile, user } } = useContext(AuthContext);
   const source = useBookings();
+  const application=useApplication(profile.uid);
   const now = useClock();
   const groups = groupBookings(source.rows, now);
   return <ServiceSurface edges={["top", "left", "right"]} style={home.page}>
@@ -45,6 +48,7 @@ export default function VeterinarianHomeScreen({ navigation }) {
       </View>
     </View>
     <SageScroll showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, home.content]}>
+      {!application.loading && !application.error && <Completion profile={profile} request={application.rows[0]} navigation={navigation} />}
       <AppointmentSummary today={groups.today.length} requests={groups.pending.length}
         completed={groups.completed.length} open={() => navigation.navigate("Appointments")} />
       <Feedback source={source} />

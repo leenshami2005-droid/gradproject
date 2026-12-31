@@ -12,7 +12,7 @@ import VetPage from "../veterinarian/components/VetPage";
 import { Options, Submit, useFields } from "./Controls";
 import { canEditVerification } from "../verification/utils/verification";
 import { editPending } from "../verification/services/editPending";
-import { apply, skills } from "./cases";
+import { apply, skills, completeRescuer } from "./cases";
 
 export function Profile({data:r}) {
   return <View style={styles.card}>
@@ -21,8 +21,9 @@ export function Profile({data:r}) {
     <Copy>سنوات الخبرة · {r.years}</Copy>
     {!!r.organization && <Copy>{r.organization}</Copy>}
     <Copy>التخصصات · {r.specialties.map(k=>skills[k]).join("، ")}</Copy>
-    <Copy bold>المعتمد للتدخل · {r.approved.map(k=>skills[k]).join("، ") || "لا يوجد"}</Copy>
-    <Copy selectable>مرجع المؤهل · {r.evidence}</Copy>
+    <Copy bold>التخصصات المعتمدة · {(r.approved || []).map(k=>skills[k]).join("، ") || "لا يوجد"}</Copy>
+    {!!r.experience && <Copy>الخبرة · {r.experience}</Copy>}
+    {!!r.evidence && <Copy selectable>معلومات داعمة · {r.evidence}</Copy>}
     <Copy style={styles.muted}>تاريخ الطلب · {formatted(r.submittedAt)}</Copy>
     <Copy style={styles.muted}>آخر تعديل · {formatted(r.updatedAt)}</Copy>
     {!!r.rejectionReason && <Copy style={styles.error}>{r.rejectionReason}</Copy>}
@@ -30,15 +31,16 @@ export function Profile({data:r}) {
 }
 export function RescuerReview({request:r,decision,reload}) {
   const [approved,set]=useState([]);
-  const actions={pending:["approve","reject"],verified:["revoke"],revoked:["restore"]};
+  const correction=r.status==="verified" && !r.approved?.length;
+  const actions={pending:completeRescuer(r)?["approve","reject"]:["reject"],verified:correction?["correct","revoke"]:["revoke"],revoked:["restore"]};
   return <>
     <Profile data={r} />
-    {["pending","revoked"].includes(r.status) && <>
+    {(correction || ["pending","revoked"].includes(r.status)) && <>
       <Copy bold style={styles.heading}>تخصصات التدخل المعتمدة</Copy>
-      <Copy>تحقق من المؤهل يدوياً قبل الاعتماد. ترك الخيارات فارغة يوثّق الحساب دون صلاحية للتدخل.</Copy>
+      <Copy>راجع الخبرة واختر تخصصاً واحداً على الأقل للموافقة. يقتصر الوصول إلى البلاغات على ما تختاره.</Copy>
       <Options multiple values={Object.fromEntries(r.specialties.map(k=>[k,skills[k]]))} value={approved} onChange={set} />
     </>}
-    <Decision key={approved.join()} options={(actions[r.status]||[]).map(action=>({...decision(action),approved}))} reload={reload} />
+    <Decision key={approved.join()} options={(actions[r.status]||[]).filter(a=>approved.length || ["reject","revoke"].includes(a)).map(action=>({...decision(action),approved}))} reload={reload} />
   </>;
 }
 function ApplicationForm({request,close}) {
@@ -48,15 +50,15 @@ function ApplicationForm({request,close}) {
   const {data,change,field}=useFields(original || {fullName:profile.name,specialties:[]});
   return <>
     {!!original?.rejectionReason && <Copy style={styles.error}>{original.rejectionReason}</Copy>}
-    <Copy style={styles.muted}>تراجع الإدارة أحدث بيانات طلبك قبل الاعتماد.</Copy>
+    <Copy style={styles.muted}>أدخل الاسم ورقم واتساب وسنوات الخبرة، واختر تخصصاً واحداً على الأقل.</Copy>
     {field("fullName","الاسم الكامل",100)}
     {field("phone","رقم واتساب للمهمات",25,{keyboardType:"phone-pad"})}
     {field("years","سنوات الخبرة",2,{keyboardType:"number-pad"})}
     <Copy bold style={styles.heading}>تخصصات التعامل مع الحيوانات</Copy>
     <Options multiple values={skills} value={data.specialties} onChange={specialties=>change({specialties})} />
     {field("organization","الجمعية أو المؤسسة (اختياري)",120)}
-    <Copy style={styles.muted}>اكتب اسم المؤهل والجهة المصدرة أو رقم المرجع فقط. لا ترفق مستندات أو روابط خاصة.</Copy>
-    {field("evidence","مرجع المؤهل المهني",250,{multiline:true})}
+    {field("experience","صف خبرتك في الإنقاذ *",500,{multiline:true})}
+    {field("evidence","معلومات داعمة (اختياري)",250,{multiline:true})}
     <Submit label={editing?"حفظ التعديلات":"إرسال للمراجعة"} run={async()=>{
       if(editing) await editPending(db,profile.uid,original,data);
       else await apply(db,profile.uid,data);

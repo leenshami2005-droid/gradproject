@@ -1,3 +1,4 @@
+import ClinicForm from "../components/ClinicForm";
 import SageScroll from "../../../shared/components/SageScroll";
 import { useContext, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -19,7 +20,7 @@ const fields = [
   ["clinicLicenseNumber", "رقم ترخيص العيادة"],
 ];
 
-function VerificationForm({ uid, request, close }) {
+function VerificationForm({ profile, uid, request, close }) {
   const [original] = useState(request);
   const editing = original?.status === "pending";
   const [draft, setDraft] = useState(() => Object.fromEntries(fields.map(([key]) => [key, original?.[key] ?? ""])));
@@ -27,7 +28,7 @@ function VerificationForm({ uid, request, close }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  async function submit() {
+  async function submit(clinic) {
     if (lock.current) return;
     const validation = Object.fromEntries(fields.map(([key]) => [key, licenseError(draft[key])]));
     setErrors(validation);
@@ -36,14 +37,15 @@ function VerificationForm({ uid, request, close }) {
     setBusy(true);
     try {
       if (editing) {
-        await editPending(db, uid, original, draft);
+        await editPending(db, uid, original, {...draft,clinic});
         close();
         return;
       }
-      await submitVerification(db, uid, draft);
+      await submitVerification(db, uid, {...draft,clinic});
+      close();
       // The live profile listener replaces this form with the pending state.
     } catch (error) {
-      const message = error.message === "unchanged" ? "صحّح رقم المزاولة أو رقم ترخيص العيادة قبل إعادة الإرسال."
+      const message = error.message === "unchanged" ? "عدّل بيانات الطلب قبل إرساله."
         : error.message === "ineligible" ? "لا يمكن إرسال طلب آخر في حالة التوثيق الحالية."
         : /^[ء-ي]/.test(error.message) ? error.message
         : "تعذّر إرسال الطلب. تحقق من الاتصال وحاول مجدداً.";
@@ -71,20 +73,19 @@ function VerificationForm({ uid, request, close }) {
       </View>)}
     <Copy style={[local.arabic, styles.muted]}>تُستخدم الأرقام للتحقق فقط، ولا تظهر في ملف العيادة أو للمستخدمين الآخرين.</Copy>
     {!!errors.submit && <Copy accessibilityRole="alert" style={[local.arabic, styles.error]}>{errors.submit}</Copy>}
-    <Pressable accessibilityRole="button" disabled={busy} onPress={submit}
-      style={({ pressed }) => [styles.button, (pressed || busy) && styles.disabled]}>
-      <Copy bold style={[styles.white, styles.center]}>{busy ? "جارٍ الإرسال…" : editing ? "حفظ التعديلات" : "إرسال طلب التوثيق"}</Copy>
-    </Pressable>
+    {profile.verificationStatus==="verified" && <Copy style={styles.error}>عند إرسال تعديل، يتوقف ظهور العيادة والحجز حتى الموافقة على البيانات الجديدة.</Copy>}
+    <ClinicForm profile={{clinic:profile.verificationStatus==="verified"?profile.clinic:original?.clinic || profile.clinic}}
+      close={close} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} />
   </>;
 }
 
 export default function VerificationScreen({ navigation }) {
   const { state: { profile } } = useContext(AuthContext);
   const status = profile.verificationStatus;
-  const source = useApplication(["pending", "rejected", "revoked"].includes(status) ? profile.uid : null);
+  const source = useApplication(profile.uid);
   const request = source.rows[0];
   const reason = request?.status === status && request.rejectionReason;
-  const editable = canEditVerification(status);
+  const editable = canEditVerification(status) || status==="verified";
   return <ServiceSurface style={styles.page}>
     <View style={[styles.header, local.header]}>
       <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={navigation.goBack}
@@ -103,7 +104,7 @@ export default function VerificationScreen({ navigation }) {
         <Feedback source={source} />
         {editable && !source.loading && !source.error && (
           request?.status === status || (!request && status !== "pending")
-            ? <VerificationForm key={profile.uid + status} uid={profile.uid} request={request} close={navigation.goBack} />
+            ? <VerificationForm profile={profile} key={profile.uid + status} uid={profile.uid} request={request} close={navigation.goBack} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
       </SageScroll>

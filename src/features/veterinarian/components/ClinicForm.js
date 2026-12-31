@@ -1,3 +1,5 @@
+import {resolveImageForSave} from "../../../shared/services/cloudinaryImageService";
+import {requiredClinic} from "../utils/clinic";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, View } from "react-native";
 import SectionAction from "./SectionAction";
@@ -30,7 +32,7 @@ function Choices({ label, options, selected, change }) {
   </>;
 }
 
-export default function ClinicForm({ profile, close }) {
+export default function ClinicForm({ profile, close, onSubmit, submitLabel }) {
   const [draft, setDraft] = useState(() => clinicDraft(profile.clinic));
   const [custom, setCustom] = useState("");
   const [saving, setSaving] = useState(false);
@@ -45,11 +47,17 @@ export default function ClinicForm({ profile, close }) {
     lock.current = true;
     setSaving(true);
     try {
+      requiredClinic(data);
+      if(onSubmit){
+        const image=await resolveImageForSave(data.imageUrl,data.imagePublicId);
+        await onSubmit({...data,...image});
+        return;
+      }
       await saveClinic(profile.uid, data);
       close();
       Alert.alert("تم حفظ معلومات العيادة");
     } catch (err) {
-      Alert.alert("تعذّر الحفظ", err instanceof ImageUploadError ? err.message : "تحقق من الاتصال ثم حاول مجدداً.");
+      Alert.alert("تعذّر الحفظ", err instanceof ImageUploadError || /^[ء-ي]/.test(err.message) ? err.message : "تحقق من الاتصال ثم حاول مجدداً.");
     } finally {
       lock.current = false;
       setSaving(false);
@@ -58,14 +66,15 @@ export default function ClinicForm({ profile, close }) {
 
   return <View style={styles.stack} pointerEvents={saving ? "none" : "auto"}>
     <View style={styles.stack}>
+      {onSubmit && <Copy style={styles.muted}>أكمل بيانات العيادة وحدّد الخدمات وأيام الدوام وساعاته. الصورة اختيارية.</Copy>}
       <Copy bold>صورة العيادة</Copy>
       <ImagePickerField value={draft.imageUrl} disabled={saving} aspectRatio={2.2}
         onChange={imageUrl => change({ imageUrl, imagePublicId: null })} />
-      <FormInput label="اسم العيادة *" value={draft.name} maxLength={100} onChangeText={name => change({ name })} />
+      {onSubmit && <> <FormInput label="اسم العيادة *" value={draft.name} maxLength={100} onChangeText={name => change({ name })} />
       <FormInput label="نبذة عن العيادة" value={draft.description} multiline maxLength={500}
         onChangeText={description => change({ description })} />
       <ClinicLocation clinic={draft} change={change} />
-      <FormInput label="العنوان" value={draft.address} maxLength={250} onChangeText={address => change({ address })} />
+      <FormInput label="العنوان" value={draft.address} maxLength={250} onChangeText={address => change({ address })} /></>}
     </View>
     <View style={group}>
       <Choices label="أيام الدوام" options={days} selected={draft.workingDays} change={workingDays => change({ workingDays })} />
@@ -86,12 +95,12 @@ export default function ClinicForm({ profile, close }) {
         change({ services: selected });
         setCustom("");
       }} />
-      <FormInput label="رقم الواتساب" value={draft.whatsappNumber} keyboardType="phone-pad"
-        placeholder="07XXXXXXXX" maxLength={30} onChangeText={whatsappNumber => change({ whatsappNumber })} />
+      {onSubmit && <FormInput label="رقم واتساب العيادة *" value={draft.whatsappNumber} keyboardType="phone-pad"
+        placeholder="07XXXXXXXX" maxLength={30} onChangeText={whatsappNumber => change({ whatsappNumber })} />}
     </View>
     {saving && <ActivityIndicator color={colors.green} />}
     <View style={[styles.row, { gap: 16 }]}>
-      <Button style={[styles.fill, { borderRadius: 17 }]} label={saving ? "جارٍ الحفظ…" : "حفظ التغييرات"} disabled={saving} onPress={save} />
+      <Button style={[styles.fill, { borderRadius: 17 }]} label={saving ? "جارٍ الحفظ…" : submitLabel || "حفظ التغييرات"} disabled={saving} onPress={save} />
       <SectionAction label="إلغاء" disabled={saving} style={{ paddingHorizontal: 16 }} onPress={close} />
     </View>
   </View>;

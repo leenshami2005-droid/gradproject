@@ -30,7 +30,8 @@ export default function ClinicManagementScreen({ navigation }) {
         <Copy>{clinic.description || "لم تُضف نبذة عن العيادة بعد."}</Copy>
         <Copy style={[styles.muted, { fontSize: 14 }]}>{profile.clinicDisabled ? "الحجز معطّل بقرار الإدارة." : bookingReady(profile) ? "بيانات الحجز مكتملة" :
           "لإتاحة الحجز، يلزم توثيق الحساب وإكمال الدوام والخدمات ورقم الواتساب."}</Copy>
-        <SectionAction label="تعديل معلومات العيادة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />
+        {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"تعديل بيانات العيادة والترخيص":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
+        {profile.verificationStatus==="verified" && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
       </View>
       <ClinicLocation clinic={clinic} />
       <View style={styles.card}>
