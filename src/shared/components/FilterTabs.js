@@ -1,6 +1,7 @@
 import { Pressable, ScrollView } from "react-native";
 import Copy from "./Copy";
-import { colors, styles } from "../theme/rifqTheme";
+import { tone } from "../theme/sage";
+import { styles } from "../theme/rifqTheme";
 
 export default function FilterTabs({ options, value, onChange }) {
   return (
@@ -9,8 +10,8 @@ export default function FilterTabs({ options, value, onChange }) {
       {options.map(({ id, label }) => {
         const selected = id === value;
         return <Pressable key={id}
-          onPress={() => onChange(id)} style={[styles.tab, selected && { backgroundColor: colors.green }]}>
-          <Copy bold style={selected && styles.white}>{label}</Copy>
+          onPress={() => onChange(id)} style={[styles.tab, selected && { backgroundColor: tone.forest }]}>
+          <Copy bold style={[styles.center, selected && styles.white]}>{label}</Copy>
         </Pressable>;
       })}
     </ScrollView>

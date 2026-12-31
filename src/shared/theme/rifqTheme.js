@@ -1,3 +1,4 @@
+import { controls, design, tone } from "./sage";
 import { ltr, rtl } from "./direction";
 import { StyleSheet } from "react-native";
 
@@ -8,11 +9,11 @@ export const colors = {
 };
 
 export const styles = StyleSheet.create({
-  text: { color: colors.ink, fontFamily: "RifqRegular", fontSize: 16, textAlign: "right", writingDirection: "rtl" },
+  text: { color: tone.ink, fontFamily: "RifqRegular", fontSize: 16, textAlign: "right", writingDirection: "rtl" },
   bold: { fontFamily: "RifqBold" },
-  title: { fontSize: 25, color: colors.green },
-  heading: { fontSize: 20 },
-  muted: { color: colors.muted },
+  title: { fontSize: 24, color: tone.forest },
+  heading: { fontSize: 20, color: tone.forest },
+  muted: { color: tone.muted },
   center: { textAlign: "center" },
   photoRow: { ...ltr, flexDirection: "row", alignItems: "center" },
   rtl,
@@ -25,21 +26,21 @@ export const styles = StyleSheet.create({
   headerSide: { width: 65, alignItems: "center" },
   back: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   logo: { width: 60, height: 36 },
-  card: { backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 16, padding: 13, gap: 6 },
-  elevated: { boxShadow: "0px 4px 10px rgba(48, 40, 32, 0.12)" },
-  button: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 15, justifyContent: "center", alignItems: "center", backgroundColor: colors.green },
+  card: { backgroundColor: "#FFFCF88C", borderRadius: design.radius, boxShadow: design.shadow, padding: 15, gap: 9 },
+  elevated: { boxShadow: design.shadow },
+  button: { ...controls.pill, ...controls.primary, minHeight: 50, borderRadius: design.radius },
   disabled: { opacity: 0.55 },
   white: { color: colors.white },
-  input: { minHeight: 48, borderWidth: 1, borderColor: "#938c7b", borderRadius: 12, backgroundColor: colors.paper, paddingHorizontal: 12, paddingVertical: 7 },
+  input: { ...controls.field, minHeight: 50, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
   multiline: { minHeight: 90, textAlignVertical: "top", ...rtl },
   description: { ...rtl, alignSelf: "stretch" },
   error: { color: colors.red },
-  pill: { alignSelf: "flex-start", borderRadius: 100, paddingHorizontal: 11, paddingVertical: 3, backgroundColor: colors.sageTint, maxWidth: "100%" },
-  tab: { minHeight: 44, justifyContent: "center", borderRadius: 24, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13 },
+  pill: { alignSelf: "flex-start", borderRadius: 100, paddingHorizontal: 11, paddingVertical: 3, backgroundColor: tone.leafTint, maxWidth: "100%" },
+  tab: { minHeight: 44, justifyContent: "center", borderRadius: 17, borderWidth: 1, borderColor: tone.edge, backgroundColor: tone.fallback, paddingHorizontal: 13 },
   petImage: { width: "38%", minHeight: 125, alignSelf: "stretch", borderRadius: 13, backgroundColor: colors.sageTint, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  petName: { fontSize: 24, color: "#876023" },
+  petName: { fontSize: 24, color: tone.forest },
   image: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   empty: { paddingVertical: 22, gap: 12 },
-  overlay: { flex: 1, backgroundColor: "#30282088", justifyContent: "center", alignItems: "center", padding: 24 },
-  dialog: { width: "100%", maxWidth: 330, padding: 20, backgroundColor: colors.paper, gap: 12, ...rtl },
+  overlay: { flex: 1, backgroundColor: "#172D23A3", justifyContent: "center", alignItems: "center", padding: 24 },
+  dialog: { width: "100%", maxWidth: 390, padding: 20, borderRadius: design.panelRadius, backgroundColor: tone.ivory, gap: 12, ...rtl },
 });

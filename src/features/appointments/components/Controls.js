@@ -1,3 +1,4 @@
+import { tone } from "../../../shared/theme/sage";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, View } from "react-native";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
@@ -18,7 +19,7 @@ export function Feedback({ source, empty }) {
 export function Photo({ uri, pet, cover, fallback = "clinic" }) {
   const [failed, setFailed] = useState(null);
   return <View style={[{ borderRadius: 12, overflow: "hidden", alignItems: "center",
-    justifyContent: "center", backgroundColor: colors.goldTint },
+    justifyContent: "center", backgroundColor: tone.leafTint },
     cover ? { width: "100%", height: 158 } : { width: 60, height: 60 }]}>
     {uri && failed !== uri
       ? <Image source={{ uri }} resizeMode="cover" style={styles.image} onError={() => setFailed(uri)} />
@@ -28,9 +29,9 @@ export function Photo({ uri, pet, cover, fallback = "clinic" }) {
 
 export function Chip({ selected, label, onPress }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
-    style={({ pressed }) => [styles.tab, { maxWidth: 300, borderRadius: 12, paddingVertical: 6 },
-      selected && { backgroundColor: colors.sageTint, borderColor: colors.green }, pressed && styles.disabled]}>
-    <Copy bold={selected} style={{ fontSize: 14, color: selected ? colors.green : colors.ink }}>{label}</Copy>
+    style={({ pressed }) => [styles.tab, { maxWidth: 300, borderRadius: 17, paddingVertical: 6 },
+      selected && { backgroundColor: tone.sage, borderColor: "transparent" }, pressed && styles.disabled]}>
+    <Copy bold={selected} style={{ textAlign: "center", fontSize: 14, color: tone.ink }}>{label}</Copy>
   </Pressable>;
 }
 

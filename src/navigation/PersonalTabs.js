@@ -8,6 +8,11 @@ import {
 import { ltr } from "../shared/theme/direction";
 import Copy from "../shared/components/Copy";
 
+const tabIcons = {
+  Dashboard: "Homescreen", Statistics: "chart", Review: "shield", AdminAccount: "account",
+  VetHome: "Homescreen", RescuerHome: "Homescreen", Community: "communityposts", Account: "account",
+};
+
 export default function PersonalTabs({
   state,
   descriptors,
@@ -60,9 +65,9 @@ export default function PersonalTabs({
                 opacity: pressed ? 0.75 : 1,
               })}
             >
-              <HomeIcon name={route.name} size={21} color={color} />
+              <HomeIcon name={tabIcons[route.name] || route.name} size={21} color={color} />
               <Copy
-                bold={selected}
+                numberOfLines={1} adjustsFontSizeToFit bold={selected}
                 style={[type.caption, { textAlign: "center", color }]}
               >
                 {descriptors[route.key].options.title}

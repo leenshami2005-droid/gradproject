@@ -1,3 +1,4 @@
+import { tone, type } from "../theme/sage";
 import { styles } from "../theme/rifqTheme";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -65,9 +66,8 @@ export const homeStyles = StyleSheet.create({
     gap: 8,
   },
   appName: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: "#1c1a1a",
+    ...type.hero,
+    color: tone.forest,
     textAlign: "right",
     writingDirection: "rtl",
   },
@@ -75,7 +75,7 @@ export const homeStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#f8d58d",
+    backgroundColor: tone.leafTint,
     alignItems: "center",
     justifyContent: "center",
   },

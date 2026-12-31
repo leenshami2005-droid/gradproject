@@ -10,9 +10,9 @@ export default function FormInput({ label, error, ...props }) {
   const admin = useContext(AdminLayout);
   const arabic = useContext(ArabicLayout);
   return (
-    <View>
+    <View style={{ gap: 5 }}>
       <Copy bold>{label}</Copy>
-      <TextInput placeholderTextColor={colors.muted} {...props}
+      <TextInput accessibilityLabel={label} placeholderTextColor={colors.muted} {...props}
         style={[styles.text, styles.input, !error && surface.field, props.multiline && styles.multiline, (admin || arabic) && adminText,
           (admin || arabic) && ["url","phone-pad","email-address","decimal-pad"].includes(props.keyboardType) && adminLatin, error && { borderColor: colors.red }]} />
       {error && <Copy style={styles.error}>{error}</Copy>}
