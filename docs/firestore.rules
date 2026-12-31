@@ -1443,7 +1443,7 @@ service cloud.firestore {
 
     function validCommunityPost(data) {
       return data.keys().hasOnly([
-          'authorVerified', 'authorId', 'authorName', 'authorPhotoUrl', 'text',
+          'authorRole','authorVerified', 'authorId', 'authorName', 'authorPhotoUrl', 'text',
           'images', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasAll([
@@ -1453,6 +1453,8 @@ service cloud.firestore {
         && validCommunityAuthor(data)
         && data.authorName is string && data.authorName.size() > 0
         && data.authorName.size() <= 80
+        && (!('authorRole' in data) || data.authorRole == (get(communityUserPath(request.auth.uid)).data.accountType=='personal'
+          ? 'personal' : get(communityUserPath(request.auth.uid)).data.specialty))
         && validCommunityPhoto(data.authorPhotoUrl)
         && data.text is string && data.text.size() <= 2000
         && (data.text.size() == 0 || data.text.matches('(?s).*[^\\s].*'))

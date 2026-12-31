@@ -4,13 +4,12 @@ import { Pressable, View } from "react-native";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import VetPage from "../../veterinarian/components/VetPage";
-import { petImageUri } from "../../pets/utils/petPayload";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
 import FormInput from "../../../shared/components/FormInput";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { ClinicTitle } from "../components/ClinicCard";
-import { Chip, Feedback, Photo, Strip } from "../components/Controls";
+import { Chip, Feedback, Strip } from "../components/Controls";
 import { createBooking, conflict } from "../services/bookings";
 import { useAvailability, useClock, useDirectory, useOwnerPets } from "../services/useAppointments";
 import { slotId, slots, timeLabel } from "../utils/schedule";
@@ -57,7 +56,7 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const selectablePets = pets.rows.filter((p) => !p.deletingHealth);
+  const selectablePets = pets.rows.filter((p) => !p.deletingHealth && p.name?.trim());
   const reserved = new Set(availability.rows.map((r) => r.id));
   const times = slots(clinic, dateKey, new Set(), now);
   const stale =
@@ -108,9 +107,8 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
             )}
             {selectablePets.map((p) => (
               <View key={p.id} style={styles.row}>
-                <Photo uri={petImageUri(p)} pet />
                 <Chip
-                  label={p.name + " · " + p.species}
+                  label={p.name.trim()}
                   selected={petId === p.id}
                   onPress={() => update({ petId: petId === p.id ? null : p.id })}
                 />

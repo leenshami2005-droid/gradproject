@@ -103,7 +103,8 @@ before(async () => {
 });
 
 test("posts are authenticated, profile-bound, and owner-managed", async () => {
-  await createPost(alice, `owner-post-${run}`);
+  await createPost(alice, `owner-post-${run}`,postData({authorRole:"personal"}));
+  await assertFails(createPost(alice,`fake-role-${run}`,postData({authorRole:"veterinarian"})));
   await assertSucceeds(getDoc(doc(bob.firestore(), "communityPosts", `owner-post-${run}`)));
   await assertFails(getDoc(doc(anonymous.firestore(), "communityPosts", `owner-post-${run}`)));
   await assertFails(getDoc(doc(bob.firestore(), "users", "alice")));

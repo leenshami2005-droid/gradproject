@@ -78,10 +78,10 @@ export default function CommunityPostsView({
     }
   }
 
-  async function contactAuthor(uid) {
+  async function contactAuthor(uid,role) {
     setActionError("");
     try {
-      const url = await service.getPostAuthorContact(uid);
+      const url = await service.getPostAuthorContact(uid,role);
       await Linking.openURL(url);
     } catch (error) {
       notifyActionError(error?.message || "تعذّر فتح واتساب.");

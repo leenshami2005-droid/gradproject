@@ -1,3 +1,4 @@
+import ContactUs from "../../../shared/components/ContactUs";
 import {incomplete} from "../../verification/Completion";
 import useApplication from "../../verification/services/useApplication";
 import { tone, design } from "../../../shared/theme/sage";
@@ -91,6 +92,7 @@ export default function AccountView({
       <AccountCard title="الإعدادات">
         <CommunitySettings uid={profile.uid} />
       </AccountCard>
+      <ContactUs />
       <LogoutButton onPress={confirmLogout} />
       <View style={local.footer}>
         <Copy style={local.caption}>رفق · منصة رعاية وإنقاذ الحيوانات</Copy>

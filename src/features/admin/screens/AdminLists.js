@@ -1,3 +1,4 @@
+import ContactUs from "../../../shared/components/ContactUs";
 import LogoutButton, { confirmLogout } from "../../../shared/components/LogoutButton";
 import { Counter } from "../../impact/Charts";
 import { AdminMetricRows, metricCard, ImpactGroup } from "../components/StatisticsScroll";
@@ -94,7 +95,8 @@ export function AdminAccount() {
       <Copy selectable style={[styles.center,styles.muted,{writingDirection:"ltr",fontSize:14}]}>{auth.currentUser?.email}</Copy>
       {!!auth.currentUser?.displayName && <Copy>مسؤول رفق</Copy>}
     </View>
-    <LogoutButton onPress={confirmLogout} />
+    <ContactUs />
+      <LogoutButton onPress={confirmLogout} />
   </Page>;
 }
 

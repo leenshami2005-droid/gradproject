@@ -34,7 +34,7 @@ function currentUser() {
   return user;
 }
 
-async function currentProfile(uid) {
+async function currentProfile(uid, post=false) {
   const profileSnapshot = await getDocFromServer(doc(db, "users", uid));
   const profile = profileSnapshot.data();
   if (!profileSnapshot.exists() || profile?.uid !== uid || typeof profile.name !== "string") {
@@ -42,7 +42,7 @@ async function currentProfile(uid) {
   }
   const name = profile.name.trim();
   if (!name) throw new Error("أضف اسمًا إلى ملف حسابك قبل النشر.");
-  return { authorName: name, authorVerified: profile.accountType === "professional" &&
+  return { ...(post?{authorRole:profile.specialty || "personal"}:{}),authorName: name, authorVerified: profile.accountType === "professional" &&
     profile.verificationStatus === "verified" && !profile.clinicDisabled };
 }
 
@@ -111,7 +111,17 @@ export function watchPostAuthorContact(uid, onContact, onError) {
   }, onError);
 }
 
-export async function getPostAuthorContact(uid) {
+export async function getPostAuthorContact(uid,role) {
+  const visible=await getDocFromServer(doc(db,"communityVisibility",uid));
+  if(!visible.data()?.enabled) throw new Error("التواصل غير متاح حالياً.");
+  if(role==="veterinarian" || !role){
+    const clinic=await getDocFromServer(doc(db,"publicClinics",uid));
+    if(role==="veterinarian" || clinic.exists()){
+      const number=normalizeWhatsAppNumber(clinic.data()?.whatsappNumber || "");
+      if(!number) throw new Error("التواصل مع العيادة غير متاح حالياً.");
+      return whatsappContactUrl(number);
+    }
+  }
   let snapshot;
   try {
     snapshot = await getDocFromServer(doc(db, "communityContacts", uid));
@@ -142,7 +152,7 @@ export async function createCommunityPost(text, images) {
   await checkPublishing();
   const user = currentUser();
   const fields = prepareCommunityPost(text, images);
-  const author = await currentProfile(user.uid);
+  const author = await currentProfile(user.uid,true);
   const savedImages = await uploadedImages(fields.images, resolveImageForSave);
   const ref = doc(postsRef);
   await setDoc(ref, {
@@ -165,7 +175,7 @@ export async function updateCommunityPost(postId, text, images) {
   if (!snapshot.exists() || snapshot.data().authorId !== user.uid) {
     throw new Error("لا يمكنك تعديل هذا المنشور.");
   }
-  const author = await currentProfile(user.uid);
+  const author = await currentProfile(user.uid,true);
   const savedImages = await uploadedImages(fields.images, resolveImageForSave);
   await updateDoc(ref, {
     ...author,
