@@ -1,5 +1,6 @@
+import SageScroll from "../../../shared/components/SageScroll";
 import { useContext, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { canEditVerification, licenseError, statusLabels } from "../../verification/utils/verification";
@@ -10,8 +11,8 @@ import { submitVerification } from "../../verification/services/submitVerificati
 import Copy from "../../../shared/components/Copy";
 import LineIcon from "../../../shared/components/LineIcon";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ltr } from "../../../shared/theme/direction";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
+import { adminText, adminLatin } from "../../../shared/theme/AdminLayout";
 
 const fields = [
   ["practiceLicenseNumber", "رقم مزاولة المهنة"],
@@ -84,7 +85,7 @@ export default function VerificationScreen({ navigation }) {
   const request = source.rows[0];
   const reason = request?.status === status && request.rejectionReason;
   const editable = canEditVerification(status);
-  return <SafeAreaView style={styles.page}>
+  return <ServiceSurface style={styles.page}>
     <View style={[styles.header, local.header]}>
       <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={navigation.goBack}
         style={({ pressed }) => [styles.back, local.back, pressed && styles.disabled]}>
@@ -93,7 +94,7 @@ export default function VerificationScreen({ navigation }) {
       <Copy bold accessibilityRole="header" style={[styles.heading, local.arabic]}>توثيق الحساب</Copy>
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
+      <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
         {status !== "unverified" && <View style={local.status}>
           <LineIcon name="shield" color={status === "verified" && !profile.clinicDisabled ? colors.green : colors.muted} />
           <Copy bold style={[local.arabic, local.statusLabel]}>{status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
@@ -105,19 +106,19 @@ export default function VerificationScreen({ navigation }) {
             ? <VerificationForm key={profile.uid + status} uid={profile.uid} request={request} close={navigation.goBack} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
-      </ScrollView>
+      </SageScroll>
     </KeyboardAvoidingView>
-  </SafeAreaView>;
+  </ServiceSurface>;
 }
 
 const local = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 },
-  back: { alignItems: "center" },
-  content: { ...ltr, paddingHorizontal: 20, gap: 16 },
-  status: { ...styles.row, ...styles.rtl, justifyContent: "flex-start" },
+  back: { backgroundColor: "#FFFCF887", borderRadius: 22, alignItems: "center" },
+  content: { ...styles.rtl, paddingHorizontal: 20, gap: 16 },
+  status: { ...styles.card, ...styles.row, ...styles.rtl, justifyContent: "flex-start" },
   statusLabel: { flexShrink: 1 },
   // Keep the physical layout separate from the Arabic reading direction.
-  arabic: { ...ltr, writingDirection: "rtl", textAlign: "right" },
-  number: { writingDirection: "ltr" },
+  arabic: adminText,
+  number: adminLatin,
   invalid: { borderColor: colors.red },
 });

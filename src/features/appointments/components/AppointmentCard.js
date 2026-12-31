@@ -54,17 +54,20 @@ export function AppointmentInfo({ item, vet, now }) {
   return <>
     <View style={styles.row}>
       <View style={styles.fill}>
-        <Copy bold>{vet ? item.ownerName : item.clinicName}</Copy>
+        <Copy bold style={{ fontSize: 18 }}>{vet ? item.ownerName : item.clinicName}</Copy>
         {!vet && <Copy style={styles.muted}>د. {item.veterinarianName}</Copy>}
         <Copy>{pet ? pet.name + " (" + pet.species + ") · " : ""}{item.visitReason}</Copy>
       </View>
       <Photo pet={vet} uri={vet ? pet?.imageUrl : item.clinicImageUrl} />
     </View>
-    <View style={[styles.row, { flexWrap: "wrap" }]}>
-      <Copy style={{ fontSize: 14 }}>{dateLabel(item.dateKey)} · {timeLabel(item.timeKey)}</Copy>
-      <Copy style={{ fontSize: 13, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10,
+    <View style={[styles.row, { flexWrap: "wrap", justifyContent: "space-between" }]}>
+      <View style={{ flexShrink: 1 }}>
+        <Copy bold style={styles.heading}>{timeLabel(item.timeKey)}</Copy>
+        <Copy style={[styles.muted, { fontSize: 14 }]}>{dateLabel(item.dateKey)}</Copy>
+      </View>
+      <Copy style={{ fontSize: 13, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 14, maxWidth: "100%",
         backgroundColor: item.status === "pending" || late ? colors.goldTint : colors.sageTint,
-        color: late ? colors.red : colors.ink }}>
+        color: late || ["cancelled", "rejected"].includes(item.status) ? colors.red : colors.ink }}>
         {labels[item.status]}{late ? " · مضى الوقت" : ""}
       </Copy>
     </View>

@@ -12,5 +12,5 @@ export default function HomeSectionHeader({ title, action, onPress }) {
 
 const header = StyleSheet.create({
   row: { ...styles.rtl, ...styles.row, width: "100%", justifyContent: "space-between" },
-  title: { flexShrink: 1, fontSize: 19, lineHeight: 28 },
+  title: { flexShrink: 1, fontSize: 21, color: "#49634F" },
 });

@@ -1,12 +1,15 @@
+import MetricStrip from "../../../shared/components/MetricStrip";
+import { type } from "../../../shared/theme/sage";
+import SageScroll from "../../../shared/components/SageScroll";
 import { useBookings, useClock } from "../../appointments/services/useAppointments";
 import { Feedback } from "../../appointments/components/Controls";
 import AppointmentCard from "../../appointments/components/AppointmentCard";
 import { groupBookings } from "../../appointments/utils/schedule";
 import { useContext } from "react";
-import { StyleSheet, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Pressable, View } from "react-native";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
-import { colors, styles } from "../../../shared/theme/rifqTheme";
+import { styles } from "../../../shared/theme/rifqTheme";
 import { homeStyles } from "../../../shared/components/HomeHeader";
 import Copy from "../../../shared/components/Copy";
 import HomeSectionHeader from "../components/HomeSectionHeader";
@@ -20,15 +23,9 @@ function AppointmentSummary({ today = 0, requests = 0, completed = 0, open }) {
     ["طلبات الحجز", requests],
     ["المكتملة", completed],
   ];
-  return <View>
+  return <View style={{ gap: 10 }}>
     <HomeSectionHeader title="المواعيد" action="كل المواعيد" onPress={open} />
-    <View style={home.counts}>
-      {counts.map(([label, count]) =>
-        <View key={label} style={home.stat} accessible accessibilityLabel={label + "، " + count}>
-          <Copy bold style={home.number}>{count}</Copy>
-          <Copy style={home.label}>{label}</Copy>
-        </View>)}
-    </View>
+    <MetricStrip items={counts} />
   </View>;
 }
 
@@ -37,7 +34,7 @@ export default function VeterinarianHomeScreen({ navigation }) {
   const source = useBookings();
   const now = useClock();
   const groups = groupBookings(source.rows, now);
-  return <SafeAreaView edges={["top", "left", "right"]} style={home.page}>
+  return <ServiceSurface edges={["top", "left", "right"]} style={home.page}>
     <View style={[homeStyles.headerRow, home.header]}>
       <Pressable accessibilityRole="button" accessibilityLabel="حسابي" onPress={() => navigation.navigate("Account")} style={homeStyles.avatarWrap}>
         <ProfilePhoto uri={user.photoURL} name={profile.name} size={38} />
@@ -47,30 +44,21 @@ export default function VeterinarianHomeScreen({ navigation }) {
         <View style={homeStyles.appBadge}><LineIcon name="paw" size={21} /></View>
       </View>
     </View>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, home.content]}>
+    <SageScroll showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, home.content]}>
       <AppointmentSummary today={groups.today.length} requests={groups.pending.length}
         completed={groups.completed.length} open={() => navigation.navigate("Appointments")} />
       <Feedback source={source} />
-      {!!groups.today.length && <Copy bold>مواعيد اليوم</Copy>}
+      {!!groups.today.length && <Copy bold style={type.section}>مواعيد اليوم</Copy>}
       {groups.today.map(item => <AppointmentCard compact key={item.id} item={item} source={source} now={now} />)}
-      {!!groups.pending.length && <Copy bold>طلبات الحجز</Copy>}
+      {!!groups.pending.length && <Copy bold style={type.section}>طلبات الحجز</Copy>}
       {groups.pending.slice(0, 2).map(item => <AppointmentCard compact key={item.id} item={item} source={source} now={now} />)}
-        <View style={{height:10}}></View>
       <NearbyEmergencies navigation={navigation} />
-    </ScrollView>
-  </SafeAreaView>;
+    </SageScroll>
+  </ServiceSurface>;
 }
 
 const home = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f5f0e7" },
+  page: { flex: 1, ...styles.rtl },
   header: { maxWidth: styles.content.maxWidth, alignSelf: "center", marginBottom: 0, paddingVertical: 6 },
-  content: { ...styles.rtl, paddingTop: 14, gap: 10 },
-  counts: { flexDirection: "row", gap: 8 },
-  stat: {
-    ...styles.fill, alignItems: "center", justifyContent: "center", paddingHorizontal: 4,
-    paddingVertical: 10, backgroundColor: colors.white, borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
-  },
-  number: { fontSize: 24, lineHeight: 31, textAlign: "center" },
-  label: { fontSize: 13, lineHeight: 19, color: colors.muted, textAlign: "center" },
+  content: { ...styles.rtl, paddingTop: 10, gap: 14 },
 });

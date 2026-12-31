@@ -1,10 +1,12 @@
+import { tone, design } from "../../../shared/theme/sage";
+import SageScroll from "../../../shared/components/SageScroll";
 import { ArabicLayout } from "../../../shared/theme/AdminLayout";
 import LogoutButton from "../../../shared/components/LogoutButton";
 import CommunitySettings from "../../community/components/CommunitySettings";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
 import LineIcon from "../../../shared/components/LineIcon";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { styles, colors } from "../../../shared/theme/rifqTheme";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
@@ -16,7 +18,7 @@ import useRejectionReason from "../../verification/services/useRejectionReason";
 export function Option({ icon, label, onPress }) {
   return <Pressable accessibilityRole="button" onPress={onPress}
     style={({ pressed }) => [styles.row, local.option, pressed && styles.disabled]}>
-    <LineIcon name={icon} size={21} />
+    <View style={local.icon}><LineIcon name={icon} size={21} color={tone.forest} /></View>
     <View style={local.optionLabel}>
       <Copy>{label}</Copy>
     </View>
@@ -41,8 +43,8 @@ export default function AccountView({
     status === "pending" ? "تعديل طلب التوثيق" :
     status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
 
-  return <ArabicLayout.Provider value={pawClearance}><SafeAreaView edges={["top", "left", "right"]} style={[styles.page, local.page]}>
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
+  return <ArabicLayout.Provider value={true}><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
+    <SageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
       {!pawClearance && <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>}
       <View style={local.profile}>
         <View style={local.avatar}>
@@ -74,7 +76,7 @@ export default function AccountView({
           editable={!saving} onChangeText={setDraft} error={nameError} placeholder="اكتب اسمك" />
         <Copy style={styles.muted}>يظهر اسمك لصاحب البلاغ عند تقديم المساعدة.</Copy>
         <View style={styles.row}>
-          <Button style={[styles.fill, { borderRadius: 8 }]} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
+          <Button style={[styles.fill, { borderRadius: 17 }]} label={saving ? "جارٍ الحفظ…" : "حفظ الاسم"}
             disabled={saving} onPress={saveName} />
           <SectionAction label="إلغاء" style={{ paddingHorizontal: 16 }} disabled={saving} onPress={() => setDraft(null)} />
         </View>
@@ -91,8 +93,8 @@ export default function AccountView({
         <Copy style={local.caption}>رفق · منصة رعاية وإنقاذ الحيوانات</Copy>
         <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
       </View>
-    </ScrollView>
-  </SafeAreaView></ArabicLayout.Provider>;
+    </SageScroll>
+  </ServiceSurface></ArabicLayout.Provider>;
 }
 
 export function AccountCard({ title, children }) {
@@ -103,11 +105,11 @@ export function AccountCard({ title, children }) {
 }
 
 const local = StyleSheet.create({
-  page: { backgroundColor: "#f5f0e7" },
+  page: { backgroundColor: tone.ivory },
   content: { ...styles.rtl, flexGrow: 1, gap: 16, paddingBottom: 16 },
-  title: { alignSelf: "flex-start", textAlign: "right" },
+  title: { alignSelf: "flex-start" },
   profile: { alignItems: "center", gap: 3 },
-  avatar: { borderWidth: 3, borderColor: colors.white, borderRadius: 44 },
+  avatar: { borderWidth: 3, borderColor: colors.white, borderRadius: 44, boxShadow: design.shadow },
   nameRow: { width: "100%", flexDirection: "row", justifyContent: "center", alignItems: "center" },
   name: { fontSize: 22, lineHeight: 30, flexShrink: 1 },
   edit: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -115,8 +117,9 @@ const local = StyleSheet.create({
   email: { writingDirection: "ltr", fontSize: 14 },
   role: { marginVertical: 4, flexWrap: "wrap", justifyContent: "center" },
   badge: { ...styles.row, gap: 4, paddingHorizontal: 10, paddingVertical: 2, borderRadius: 14 },
-  options: { borderRadius: 16, backgroundColor: colors.white, paddingHorizontal: 16 },
+  options: { ...styles.card, gap: 0, paddingVertical: 2, paddingHorizontal: 16 },
   option: { ...styles.rtl, minHeight: 56, paddingVertical: 12, gap: 12 },
+  icon: { width: 36, height: 36, borderRadius: 15, backgroundColor: tone.leafTint, justifyContent: "center", alignItems: "center" },
   optionLabel: { ...styles.fill, alignItems: "flex-start" },
   footer: { marginTop: "auto", paddingTop: 8 },
 });

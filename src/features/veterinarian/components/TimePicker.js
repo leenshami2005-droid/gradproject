@@ -13,7 +13,7 @@ function Column({ count, value, select, label }) {
       {Array.from({ length: count }, (_, index) => {
         const number = String(index).padStart(2, "0");
         return <Pressable key={number} onPress={() => select(number)}
-          style={{ height: 44, justifyContent: "center", borderRadius: 8, backgroundColor: number === value ? colors.goldTint : colors.paper }}>
+          style={{ height: 44, justifyContent: "center", borderRadius: 15, backgroundColor: number === value ? colors.sageTint : "transparent" }}>
           <Copy bold={number === value} style={styles.center}>{number}</Copy>
         </Pressable>;
       })}
@@ -31,7 +31,7 @@ export default function TimePicker({ label, value, change }) {
   return <View style={styles.fill}>
     <Copy bold>{label}</Copy>
     <Pressable style={({ pressed }) => [styles.input, { justifyContent: "center" }, pressed && styles.disabled]} onPress={() => setDraft(value || "09:00")}>
-      <Copy>{value || "اختر الوقت"}</Copy>
+      <Copy style={styles.center}>{value || "اختر الوقت"}</Copy>
     </Pressable>
     {draft && <Modal visible transparent animationType="fade" onRequestClose={() => setDraft(null)}>
       <View style={styles.overlay}>

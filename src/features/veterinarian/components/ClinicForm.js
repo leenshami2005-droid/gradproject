@@ -12,7 +12,7 @@ import { saveClinic } from "../services/clinicService";
 import ClinicLocation from "./ClinicLocation";
 import TimePicker from "./TimePicker";
 
-const group = { gap: 12, paddingTop: 16, borderTopWidth: 1, borderColor: colors.line };
+const group = [styles.card, styles.stack];
 
 function Choices({ label, options, selected, change }) {
   return <>
@@ -21,7 +21,7 @@ function Choices({ label, options, selected, change }) {
       {options.map(item => {
         const active = selected.includes(item);
         return <Pressable key={item} onPress={() => change(toggle(selected, item))}
-          style={({ pressed }) => [styles.tab, { maxWidth: "100%", borderRadius: 8, paddingHorizontal: 12 },
+          style={({ pressed }) => [styles.tab, { maxWidth: "100%", borderRadius: 17, paddingHorizontal: 12 },
             active && { backgroundColor: colors.sageTint, borderColor: colors.green }, pressed && styles.disabled]}>
           <Copy bold={active} style={active && { color: colors.green }}>{active ? "✓ " : ""}{item}</Copy>
         </Pressable>;
@@ -91,7 +91,7 @@ export default function ClinicForm({ profile, close }) {
     </View>
     {saving && <ActivityIndicator color={colors.green} />}
     <View style={[styles.row, { gap: 16 }]}>
-      <Button style={[styles.fill, { borderRadius: 8 }]} label={saving ? "جارٍ الحفظ…" : "حفظ التغييرات"} disabled={saving} onPress={save} />
+      <Button style={[styles.fill, { borderRadius: 17 }]} label={saving ? "جارٍ الحفظ…" : "حفظ التغييرات"} disabled={saving} onPress={save} />
       <SectionAction label="إلغاء" disabled={saving} style={{ paddingHorizontal: 16 }} onPress={close} />
     </View>
   </View>;

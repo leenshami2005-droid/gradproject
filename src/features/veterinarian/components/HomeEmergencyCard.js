@@ -52,8 +52,8 @@ export default function HomeEmergencyCard({ report, onPress }) {
 
 const card = StyleSheet.create({
   container: {
-    ...styles.photoRow, padding: 10, gap: 10, marginTop: 8,
-    backgroundColor: "#f7eddc", borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
+    ...styles.card, ...styles.photoRow, ...styles.rtl, padding: 10, gap: 10, marginTop: 8,
+    borderStartWidth: 3, borderStartColor: colors.red,
   },
   thumbnail: {
     width: 76, height: 68, borderRadius: 11, overflow: "hidden",
@@ -66,7 +66,7 @@ const card = StyleSheet.create({
   title: { fontSize: 16, lineHeight: 24 },
   status: { flexDirection: "row", alignItems: "center", gap: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  address: { writingDirection: "auto", textAlign: "right", fontSize: 14, lineHeight: 20 },
+  address: { fontSize: 14, lineHeight: 20 },
   detail: { fontSize: 13, lineHeight: 19, color: colors.muted },
   separator: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.muted },
 });
