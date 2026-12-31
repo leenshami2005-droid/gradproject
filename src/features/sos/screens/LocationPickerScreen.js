@@ -1,8 +1,9 @@
+import PlaceSearch from "../components/PlaceSearch";
 import { AdminLayout, adminText } from "../../../shared/theme/AdminLayout";
 import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
-  ActivityIndicator,
+  Keyboard, ActivityIndicator,
   Platform,
   StyleSheet,
   Text,
@@ -42,6 +43,7 @@ export default function LocationPickerScreen({  onClose,
   const [loading, setLoading] = useState(null);
   const [error, setError] = useState("");
   const map = useRef(null);
+  const [searchKey,clearSearch]=useState(0);
   const latestRequest = useRef(0);
 
   async function selectLocation(coordinates, request, centerMap = false) {
@@ -85,6 +87,8 @@ export default function LocationPickerScreen({  onClose,
   }
 
   async function getLocation() {
+    Keyboard.dismiss();
+    clearSearch(v=>v+1);
     const request = ++latestRequest.current;
     setLoading("gps");
     setError("");
@@ -109,13 +113,15 @@ export default function LocationPickerScreen({  onClose,
   }
 
   async function handleMapPress(event) {
+    clearSearch(v=>v+1);
+    Keyboard.dismiss();
     setError("");
     await selectLocation(event.nativeEvent.coordinate, ++latestRequest.current);
   }
 
   const addressText = address
     ? [...new Set([address.street || address.name, address.district, address.city || address.region, address.country]
-      .map((part) => part?.trim()).filter(Boolean))].join("، ")
+      .map((part) => part?.trim()).filter(part=>part && /[ء-يa-z]/i.test(part)))].join("، ")
     : "";
   const addressStatus = loading === "gps"
     ? "جارٍ تحديد موقعك الحالي…"
@@ -132,7 +138,7 @@ export default function LocationPickerScreen({  onClose,
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={[styles.title,(admin || surface.card) && adminText]}>{title}</Text>
-          <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{hint || (initialLocation ? "اختر موقع العيادة على الخريطة." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
+          <Text style={[styles.secondary,(admin || surface.card) && adminText]}>{hint || (initialLocation ? "اضغط على الخريطة لتعديل الموقع." : "حدد مكان الحيوان بدقة ليتمكن الآخرون من مساعدته.")}</Text>
         </View>
         <TouchableOpacity
           accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose}
@@ -142,6 +148,7 @@ export default function LocationPickerScreen({  onClose,
         </TouchableOpacity>
       </View>
 
+      <PlaceSearch key={searchKey} select={point=>{setError("");selectLocation(point,++latestRequest.current,true);}} />
       <View style={styles.mapContainer}>
         <MapView
           ref={map}
@@ -196,7 +203,7 @@ const styles = StyleSheet.create({
     ...rtl,
     paddingHorizontal: 16,
     paddingBottom: 12,
-    gap: 12,
+    gap: 6,
   },
   handleArea: {
     alignSelf: "center",

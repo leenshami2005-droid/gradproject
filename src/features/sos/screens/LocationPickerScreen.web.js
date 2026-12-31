@@ -49,7 +49,7 @@ export default function LocationPickerScreen({
       </Text>
       <Text style={[styles.message,location && {writingDirection:"ltr"}]}>
         {loading ? "جارٍ تحديد موقعك…" : error || (location
-          ? `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
+          ? "تم تحديد الموقع الحالي"
           : "")}
       </Text>
       <TouchableOpacity

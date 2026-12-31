@@ -16,3 +16,11 @@ export function destination(start, current, vx) {
         : 0;
   return Math.round(start) + direction;
 }
+
+export const horizontalDrag=(dx,dy)=>Math.abs(dx)>6 && Math.abs(dx)>Math.abs(dy)*1.3;
+
+// The visible dots form a sliding window, rightmost first. Freeze its origin while dragging.
+export function indicatorSlot(x,width,first,count) {
+  const fraction=Math.min(1,Math.max(0,1-x/Math.max(1,width)));
+  return first+Math.round(fraction*(count-1));
+}
