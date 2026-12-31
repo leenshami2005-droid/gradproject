@@ -48,7 +48,9 @@ export default function Snapshot({ path, refreshing = false, children }) {
     : "لم تُنشر إحصائيات الأثر بعد."}</Copy>;
   return (
     <>
-      <Copy style={[alignment, styles.muted, { fontSize: 14 }]}>حتى {result.date}</Copy>
+      <Copy style={[alignment, styles.muted, { fontSize: 14 }]}>{path === "impact/public"
+        ? "آخر نشر حتى " + result.date + " · " + result.time + " بتوقيت عمّان"
+        : "حتى " + result.date}</Copy>
       {children(result.data, result.stats)}
     </>
   );

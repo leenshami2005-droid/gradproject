@@ -1,7 +1,7 @@
 import { createViewport } from "./visibility";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused } from "@react-navigation/native";
 import Copy from "../../shared/components/Copy";
 import LineIcon from "../../shared/components/LineIcon";
@@ -15,7 +15,19 @@ const sections = [
   ["مجتمع يستجيب", "", "#f8e4bf", Donut],
   ["قوة المجتمع", "معاً نصنع حياة أفضل للحيوانات", "#f7ded4", Participation],
 ];
-function Chapter({ index, height, top, size, measure, offset, tracker, viewportHeight, reduce, data, width }) {
+function Chapter({
+  index,
+  height,
+  top,
+  size,
+  measure,
+  offset,
+  tracker,
+  viewportHeight,
+  reduce,
+  data,
+  width,
+}) {
   const [title, subtitle, , Chart] = sections[index];
   const active = useSyncExternalStore(tracker.subscribe, () =>
     tracker.visible(top, size, viewportHeight, 0.32),
@@ -29,7 +41,9 @@ function Chapter({ index, height, top, size, measure, offset, tracker, viewportH
     return { opacity: interpolate([0.86, 1, 0.86]) };
   }, [offset, top, size, viewportHeight, reduce]);
   const note = [
-    data.trend.length ? "كل عمود نتيجة مكتملة في فئته. الإنقاذ ولمّ الشمل يتطلبان تأكيد الطرفين." : "كل أثر يبدأ بخطوة",
+    data.trend.length
+      ? "كل عمود نتيجة مكتملة في فئته. الإنقاذ ولمّ الشمل يتطلبان تأكيد الطرفين."
+      : "كل أثر يبدأ بخطوة",
     "من اليسار إلى اليمين يتراكم عدد النتائج بمرور الوقت، وقد يستفيد الحيوان أكثر من مرة.",
     data.rate == null ? "" : "الأخضر هو نسبة البلاغات المؤهلة التي تلقّت عرض مساعدة واحدًا على الأقل.",
     "نحسب كل مساعد مرة واحدة، وكل مساعدة مؤكدة له في بلاغ مختلف مساهمة مستقلة.",
@@ -55,6 +69,7 @@ function Chapter({ index, height, top, size, measure, offset, tracker, viewportH
           data={data}
           p={p}
           large
+          publicStory
           height={Math.min(320, height * 0.37)}
           size={Math.min(width * 0.76, height * 0.48, 310)}
         />
@@ -77,7 +92,8 @@ function Chapter({ index, height, top, size, measure, offset, tracker, viewportH
   );
 }
 
-function Story({ data }) {
+function Story({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [offset] = useState(() => new Animated.Value(0));
   const [chapters, setChapters] = useState([]);
   const [layout, setLayout] = useState({});
@@ -93,64 +109,37 @@ function Story({ data }) {
     [offset, tracker],
   );
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setLayout(e.nativeEvent.layout)}>
-      {!!layout.height && reduce !== null && (
-        <>
-          {!reduce &&
-            sections.slice(1).map(([title, , backgroundColor], i) => (
-              <Animated.View
-                pointerEvents="none"
-                key={title}
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    backgroundColor,
-                    opacity: offset.interpolate({
-                      inputRange: [chapters[i]?.y ?? i * height, (chapters[i]?.y ?? i * height) + (chapters[i]?.height || height)],
-                      outputRange: [0, 1],
-                      extrapolate: "clamp",
-                    }),
-                  },
-                ]}
-              />
-            ))}
-          <Animated.ScrollView
-            onScroll={scroll}
-            scrollEventThrottle={16}
-            showsVerticalScrollIndicator={false}
-          >
-            {sections.map(([title], i) => (
-              <Chapter
-                key={title}
-                data={data}
-                index={i}
-                top={chapters[i]?.y}
-                size={chapters[i]?.height}
-                measure={({ nativeEvent: { layout: box } }) => {
-                  setChapters(previous => {
-                    const next = previous.slice();
-                    next[i] = box;
-                    return next;
-                  });
-                }}
-                height={height}
-                width={layout.width}
-                offset={offset}
-                tracker={tracker}
-                viewportHeight={layout.height}
-                reduce={reduce}
-              />
-            ))}
-          </Animated.ScrollView>
-        </>
-      )}
-    </View>
-  );
-}
-export default function ImpactScreen({ navigation }) {
-  const focused = useIsFocused();
-  return (
-    <SafeAreaView style={s.page}>
+    <View
+      style={[
+        s.page,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingHorizontal: Math.max(insets.left, insets.right),
+        },
+      ]}
+    >
+      {reduce === false &&
+        sections.slice(1).map(([title, , backgroundColor], i) => (
+          <Animated.View
+            pointerEvents="none"
+            key={title}
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor,
+                opacity: offset.interpolate({
+                  inputRange: [
+                    chapters[i]?.y ?? i * height,
+                    (chapters[i]?.y ?? i * height) + (chapters[i]?.height || height),
+                  ],
+                  outputRange: [0, 1],
+                  extrapolate: "clamp",
+                }),
+              },
+            ]}
+          />
+        ))}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="رجوع"
@@ -158,9 +147,48 @@ export default function ImpactScreen({ navigation }) {
         style={[s.row, { paddingHorizontal: 18, minHeight: 44, alignSelf: "flex-start" }]}
       >
         <LineIcon name="back" />
-        <Copy bold>رجوع</Copy>
       </Pressable>
-      {focused && <Snapshot path="impact/public">{(data) => <Story data={data} />}</Snapshot>}
-    </SafeAreaView>
+      <Snapshot path="impact/public">
+        {(data) => (
+          <View style={{ flex: 1 }} onLayout={(e) => setLayout(e.nativeEvent.layout)}>
+            {!!layout.height && reduce !== null && (
+              <Animated.ScrollView
+                onScroll={scroll}
+                scrollEventThrottle={16}
+                showsVerticalScrollIndicator={false}
+              >
+                {sections.map(([title], i) => (
+                  <Chapter
+                    key={title}
+                    data={data}
+                    index={i}
+                    top={chapters[i]?.y}
+                    size={chapters[i]?.height}
+                    measure={({ nativeEvent: { layout: box } }) => {
+                      setChapters((previous) => {
+                        const next = previous.slice();
+                        next[i] = box;
+                        return next;
+                      });
+                    }}
+                    height={height}
+                    width={layout.width}
+                    offset={offset}
+                    tracker={tracker}
+                    viewportHeight={layout.height}
+                    reduce={reduce}
+                  />
+                ))}
+              </Animated.ScrollView>
+            )}
+          </View>
+        )}
+      </Snapshot>
+    </View>
   );
+}
+
+export default function ImpactScreen({ navigation }) {
+  const focused = useIsFocused();
+  return focused ? <Story navigation={navigation} /> : null;
 }
