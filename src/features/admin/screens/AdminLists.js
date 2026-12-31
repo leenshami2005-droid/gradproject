@@ -133,7 +133,7 @@ function List({ navigation, route }) {
   function reset(setter,value) { setCursors([]); setter(value); }
   function render(item) {
     if (type === "History") {
-      const role=item.specialty==="rescuer"?"المنقذ":"الطبيب";
+      const role=item.specialty==="rescuer"?"المنقذ":item.specialty==="veterinarian"?"الطبيب":"الحساب";
       const label={approve:"تمت الموافقة على توثيق "+role,reject:"تم رفض طلب توثيق "+role,
         restrict:"تم تقييد الحساب",lift:"تم رفع التقييد عن الحساب",revoke:"تم سحب التوثيق"}[item.action] || actions[item.action] || "قرار إداري";
       return <Row key={item.id} title={label} subtitle={"صاحب الحساب أو الجهة · "+item.subjectName+"\nالمسؤول · "+item.adminName}
@@ -141,7 +141,7 @@ function List({ navigation, route }) {
     }
     if (type === "Reports") {
       const target = item.path.split("/")[1];
-      return <Row key={item.path} title={flagReasons[item.reason] || item.reason}
+      return <Row key={item.path} title={flagReasons[item.reason] || "شكوى أخرى"}
         subtitle={(kind === "sos" ? "حالة الإنقاذ" : "المنشور")}
         note={formatted(item.createdAt)+" · "+reportStatus[item.status]}
         onPress={() => navigation.navigate("ReportDetail",{id:target,kind,reporter:item.id})} />;

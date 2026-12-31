@@ -281,7 +281,14 @@ test("dashboard aggregates and server pages scope the admin queues, search, hist
     assert.ok(result.rows.every(r=>r.path.startsWith(kind+"/")));
     assert.equal((await reportDetail(admin.db,{kind,id,reporter:a.uid})).owner,b.uid);
   }
+  // Pagination now excludes every professional, so supply two full personal pages independently.
+  await Promise.all(Array.from({length:12},()=>account()));
   const first=await accounts(admin.db,{filter:"all"});
+  assert.ok(first.rows.every(p=>p.accountType==="personal"));
+  assert.ok(first.next);
+  const entry=(await history(admin.db,{id:a.uid})).rows[0];
+  assert.equal(entry.subjectName,id);
+  assert.notEqual(entry.adminName,admin.uid);
   assert.equal(first.rows.length,10);
   const second=await accounts(admin.db,{filter:"all",cursor:first.next});
   assert.ok(second.rows.length && !second.rows.some(r=>first.rows.some(prev=>prev.id===r.id)));
@@ -438,4 +445,30 @@ test("clinic changes are reviewed before publication and restriction removes lis
   assert.equal(await listing(),undefined);
   await act("lift",v.uid,{expected:(await read(admin,"restrictions",v.uid)).auditId});
   assert.ok(await listing());
+});
+
+test("full clinic submission and routine edits retain the approved location",async()=>{
+  const v=await account(true);
+  const full={...clinic,services:Array.from({length:12},(_,i)=>"Service "+i)};
+  await submitVerification(v.db,v.uid,{...licenses,clinic:full});
+  const original=await read(v,"verificationRequests",v.uid);
+  await editPending(v.db,v.uid,original,{...licenses,clinic:{...full,description:"Edited"}});
+  await vetAction("approve",v);
+  const {syncClinic}=await import("../src/features/appointments/services/directory.js");
+  const approved=(await read(v,"users",v.uid)).clinic;
+  await syncClinic(v.db,v.uid,{clinic:{...approved,openingTime:"08:30"}});
+  assert.equal((await read(v,"publicClinics",v.uid)).openingTime,"08:30");
+});
+
+test("personal management excludes active administrators and incomplete clinic submissions fail closed",async()=>{
+  const {accounts}=await import("../src/features/admin/services/queries.js");
+  const u=await account(),v=await account(true);
+  await updateDoc(ref(root,"users",u.uid),{name:u.uid});
+  await setDoc(ref(root,"administrators",u.uid),{active:true});
+  assert.deepEqual((await accounts(admin.db,{search:u.uid})).rows,[]);
+  const batch=writeBatch(v.db);
+  batch.update(ref(v,"users",v.uid),{verificationStatus:"pending",updatedAt:stamp()});
+  batch.set(ref(v,"verificationRequests",v.uid),{...licenses,clinic:{...clinic,address:""},ownerId:v.uid,
+    specialty:"veterinarian",status:"pending",rejectionReason:null,submittedAt:stamp(),updatedAt:stamp()});
+  await deny(batch.commit());
 });

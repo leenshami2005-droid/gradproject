@@ -35,6 +35,7 @@ export function RescuerReview({request:r,decision,reload}) {
   const actions={pending:completeRescuer(r)?["approve","reject"]:["reject"],verified:correction?["correct","revoke"]:["revoke"],revoked:["restore"]};
   return <>
     <Profile data={r} />
+    {r.status==="pending" && !completeRescuer(r) && <Copy style={styles.error}>بيانات الطلب ناقصة. يجب استكمالها قبل الموافقة.</Copy>}
     {(correction || ["pending","revoked"].includes(r.status)) && <>
       <Copy bold style={styles.heading}>تخصصات التدخل المعتمدة</Copy>
       <Copy>راجع الخبرة واختر تخصصاً واحداً على الأقل للموافقة. يقتصر الوصول إلى البلاغات على ما تختاره.</Copy>
@@ -51,9 +52,9 @@ function ApplicationForm({request,close}) {
   return <>
     {!!original?.rejectionReason && <Copy style={styles.error}>{original.rejectionReason}</Copy>}
     <Copy style={styles.muted}>أدخل الاسم ورقم واتساب وسنوات الخبرة، واختر تخصصاً واحداً على الأقل.</Copy>
-    {field("fullName","الاسم الكامل",100)}
-    {field("phone","رقم واتساب للمهمات",25,{keyboardType:"phone-pad"})}
-    {field("years","سنوات الخبرة",2,{keyboardType:"number-pad"})}
+    {field("fullName","الاسم الكامل *",100)}
+    {field("phone","رقم واتساب للمهمات *",25,{keyboardType:"phone-pad"})}
+    {field("years","سنوات الخبرة *",2,{keyboardType:"number-pad"})}
     <Copy bold style={styles.heading}>تخصصات التعامل مع الحيوانات</Copy>
     <Options multiple values={skills} value={data.specialties} onChange={specialties=>change({specialties})} />
     {field("organization","الجمعية أو المؤسسة (اختياري)",120)}

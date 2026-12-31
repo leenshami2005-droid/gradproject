@@ -15,14 +15,15 @@ export function publicClinic(profile) {
 
 // Run on verified session entry and on each clinic/name edit. Re-read the profile
 // in the transaction so a concurrent review or edit cannot publish stale data.
-export function syncClinic(db, uid, changes = {}) {
+export function syncClinic(db, uid, changes = {}, operations=null) {
   const user = doc(db, "users", uid);
   const listing = doc(db, "publicClinics", uid);
   return runTransaction(db, async tx => {
     const current = (await tx.get(user)).data();
     if (current?.uid !== uid) throw new Error("Session changed");
-    const next = { ...current, ...changes };
-    const editing = Object.keys(changes).length > 0;
+    const patch=operations?{clinic:{...current.clinic,...operations}}:changes;
+    const next = { ...current, ...patch };
+    const editing = Object.keys(patch).length > 0;
     const restriction = isVeterinarian(current) && (await tx.get(doc(db,"restrictions",uid))).data();
     const projection = restriction?.expiresAt?.toMillis()>Date.now()?null:publicClinic(next);
     if (isVeterinarian(current)) {
@@ -34,7 +35,7 @@ export function syncClinic(db, uid, changes = {}) {
         }
       } else if (previous.exists()) tx.delete(listing);
     }
-    if (editing) tx.update(user, { ...changes, updatedAt: serverTimestamp() });
+    if (editing) tx.update(user, { ...patch, updatedAt: serverTimestamp() });
     return next;
   });
 }

@@ -173,20 +173,28 @@ service cloud.firestore {
             && int(c.openingTime.replace(':', '')) < int(c.closingTime.replace(':', '')));
       }
 
-      function serviceAt(items, i) {
-        return items.size() <= i || (items[i] is string && items[i].size() <= 60
-          && items[i].matches('(?s).*[^\\s].*'));
-      }
-
+      // Inline the bounded checks to stay within the expression budget for a
+      // full twelve-service submission. matches also requires a string.
       function validServices(items) {
-        return items is list && items.size() <= 12 && items.toSet().size() == items.size()
-          && serviceAt(items, 0) && serviceAt(items, 1) && serviceAt(items, 2)
-          && serviceAt(items, 3) && serviceAt(items, 4) && serviceAt(items, 5)
-          && serviceAt(items, 6) && serviceAt(items, 7) && serviceAt(items, 8)
-          && serviceAt(items, 9) && serviceAt(items, 10) && serviceAt(items, 11);
+        let n=items.size();
+        let text='(?s).{1,60}';
+        let nonblank='(?s).*[^\\s].*';
+        return items is list && n <= 12 && items.toSet().size() == n
+          && (n <= 0 || (items[0].matches(text) && items[0].matches(nonblank)))
+          && (n <= 1 || (items[1].matches(text) && items[1].matches(nonblank)))
+          && (n <= 2 || (items[2].matches(text) && items[2].matches(nonblank)))
+          && (n <= 3 || (items[3].matches(text) && items[3].matches(nonblank)))
+          && (n <= 4 || (items[4].matches(text) && items[4].matches(nonblank)))
+          && (n <= 5 || (items[5].matches(text) && items[5].matches(nonblank)))
+          && (n <= 6 || (items[6].matches(text) && items[6].matches(nonblank)))
+          && (n <= 7 || (items[7].matches(text) && items[7].matches(nonblank)))
+          && (n <= 8 || (items[8].matches(text) && items[8].matches(nonblank)))
+          && (n <= 9 || (items[9].matches(text) && items[9].matches(nonblank)))
+          && (n <= 10 || (items[10].matches(text) && items[10].matches(nonblank)))
+          && (n <= 11 || (items[11].matches(text) && items[11].matches(nonblank)));
       }
 
-      function managedClinic(data) {
+      function managedClinic(data, checkServices) {
         let c = data.clinic;
         return c is map && c.keys().hasOnly(['name', 'location', 'description', 'address',
             'imageUrl', 'imagePublicId', 'workingDays', 'openingTime', 'closingTime',
@@ -199,7 +207,7 @@ service cloud.firestore {
           && c.workingDays is list && c.workingDays.size() <= 7
           && c.workingDays.hasOnly(['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'])
           && c.workingDays.toSet().size() == c.workingDays.size()
-          && validHours(c) && validServices(c.services)
+          && validHours(c) && (!checkServices || validServices(c.services))
           && c.whatsappNumber is string && (c.whatsappNumber == ''
             || (c.whatsappNumber.matches('[+][1-9][0-9]{7,14}')
               && (!c.whatsappNumber.matches('[+]962.*') || c.whatsappNumber.matches('[+]9627[0-9]{8}'))));
@@ -419,7 +427,7 @@ service cloud.firestore {
             && (resource.data.verificationStatus!='verified' ||
               (request.resource.data.clinic.diff(resource.data.clinic).affectedKeys().hasOnly(['openingTime','closingTime','workingDays','services','imageUrl','imagePublicId'])
                 && completeClinic(request.resource.data)))
-            && managedClinic(request.resource.data)));
+            && managedClinic(request.resource.data,true)));
       allow update: if request.resource.data.verificationStatus != resource.data.verificationStatus
         && verificationProfileChange(uid);
       allow delete: if false;
@@ -443,7 +451,7 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked))
         && (!exists(path) || get(path).data.status == before.verificationStatus)
         && getAfter(path).data.status == after.verificationStatus
-        && managedClinic(getAfter(path).data) && completeClinic(getAfter(path).data);
+        && managedClinic(getAfter(path).data,false) && completeClinic(getAfter(path).data);
     }
 
     match /verificationRequests/{uid} {
@@ -469,7 +477,7 @@ service cloud.firestore {
           && d.keys().hasOnly(['ownerId', 'specialty', 'practiceLicenseNumber', 'clinicLicenseNumber','clinic',
               'status', 'submittedAt', 'updatedAt', 'rejectionReason'])
           && d.ownerId == uid && d.specialty == 'veterinarian'
-          && validNumber(d.practiceLicenseNumber) && validNumber(d.clinicLicenseNumber)
+          && validServices(d.clinic.services) && validNumber(d.practiceLicenseNumber) && validNumber(d.clinicLicenseNumber)
           && d.status == 'pending' && d.rejectionReason == null
           && d.submittedAt == request.time && d.updatedAt == request.time;
       }
@@ -478,7 +486,7 @@ service cloud.firestore {
       allow list, delete: if false;
       allow create: if submission() && paired(get(/databases/$(database)/documents/users/$(uid)).data.verificationStatus,'pending');
       allow update: if resource.data.status=='pending' && pendingEdit(uid,resource.data,request.resource.data,'veterinarian',
-          ['practiceLicenseNumber','clinicLicenseNumber','clinic']) && managedClinic(request.resource.data) && completeClinic(request.resource.data)
+          ['practiceLicenseNumber','clinicLicenseNumber','clinic']) && managedClinic(request.resource.data,true) && completeClinic(request.resource.data)
         && validNumber(request.resource.data.practiceLicenseNumber)
         && validNumber(request.resource.data.clinicLicenseNumber);
       allow update: if resource.data.ownerId == uid && resource.data.specialty == 'veterinarian'

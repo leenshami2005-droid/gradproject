@@ -28,11 +28,14 @@ function VerificationForm({ profile, uid, request, close }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
-  async function submit(clinic) {
-    if (lock.current) return;
+  function validateEvidence() {
     const validation = Object.fromEntries(fields.map(([key]) => [key, licenseError(draft[key])]));
     setErrors(validation);
-    if (Object.values(validation).some(Boolean)) return;
+    return !Object.values(validation).some(Boolean);
+  }
+
+  async function submit(clinic) {
+    if(lock.current) return;
     lock.current = true;
     setBusy(true);
     try {
@@ -43,7 +46,7 @@ function VerificationForm({ profile, uid, request, close }) {
       }
       await submitVerification(db, uid, {...draft,clinic});
       close();
-      // The live profile listener replaces this form with the pending state.
+
     } catch (error) {
       const message = error.message === "unchanged" ? "عدّل بيانات الطلب قبل إرساله."
         : error.message === "ineligible" ? "لا يمكن إرسال طلب آخر في حالة التوثيق الحالية."
@@ -52,11 +55,12 @@ function VerificationForm({ profile, uid, request, close }) {
       setErrors({ submit: message });
       lock.current = false;
       setBusy(false);
+      throw new Error(message);
     }
   }
 
   return <>
-    <Copy style={local.arabic}>أدخل الرقمين كما يظهران في الرخصتين. تتم مراجعة الطلب قبل توثيق الحساب.</Copy>
+    <Copy style={local.arabic}>أدخل الرقمين كما يظهران في الرخصتين. تراجع الإدارة بيانات العيادة والترخيص معاً.</Copy>
     {fields.map(([key, label]) =>
       <View key={key} style={styles.rtl}>
         <Copy bold style={local.arabic}>{label}</Copy>
@@ -75,7 +79,7 @@ function VerificationForm({ profile, uid, request, close }) {
     {!!errors.submit && <Copy accessibilityRole="alert" style={[local.arabic, styles.error]}>{errors.submit}</Copy>}
     {profile.verificationStatus==="verified" && <Copy style={styles.error}>عند إرسال تعديل، يتوقف ظهور العيادة والحجز حتى الموافقة على البيانات الجديدة.</Copy>}
     <ClinicForm profile={{clinic:profile.verificationStatus==="verified"?profile.clinic:original?.clinic || profile.clinic}}
-      close={close} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} />
+      close={close} validateEvidence={validateEvidence} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} />
   </>;
 }
 

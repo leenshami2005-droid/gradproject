@@ -221,7 +221,7 @@ function AuthorSheet({post,service,close,contact}){
   const rating=ratingLabel(role,stats);
   return <Sheet close={close}>
     <View style={theme.row}>
-      <ProfilePhoto name={post.authorName} uri={post.authorPhotoUrl} size={60}/>
+      <ProfilePhoto name={post.authorName || "عضو في رفق"} uri={post.authorPhotoUrl} size={60}/>
       <View style={theme.fill}>
         <AuthorName item={{...post,authorVerified:!!clinic || post.authorVerified}}/>
         <Copy style={theme.muted}>{{personal:"حساب شخصي",rescuer:"منقذ حيوانات",veterinarian:"طبيب بيطري"}[role] || "عضو في رفق"}</Copy>

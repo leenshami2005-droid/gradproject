@@ -61,7 +61,7 @@ export async function accounts(db, { clinics, rescuers, filter, search, cursor, 
     const correction=rescuers && p.verificationStatus==="verified" && !permissions(p,r).length;
     const states={restricted,active:!restricted,available,unavailable:!available,incomplete,correction};
     if(Object.hasOwn(states,filter) && !states[filter]) return null;
-    return {...p,incomplete,restricted,available,correction};
+    return {...p,clinic:clinics && r?.status==="pending"?r.clinic || p.clinic:p.clinic,incomplete,restricted,available,correction};
   }));
   return {...result,rows:rows.filter(Boolean)};
 }

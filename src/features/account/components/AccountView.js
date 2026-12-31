@@ -15,7 +15,6 @@ import Copy from "../../../shared/components/Copy";
 import FormInput from "../../../shared/components/FormInput";
 import SectionAction from "../../veterinarian/components/SectionAction";
 import { statusLabels } from "../../verification/utils/verification";
-import useRejectionReason from "../../verification/services/useRejectionReason";
 
 export function Option({ icon, label, onPress }) {
   return <Pressable accessibilityRole="button" onPress={onPress}
@@ -35,7 +34,6 @@ export default function AccountView({
   const status = openVerification && (profile.verificationStatus || "unverified");
   const application=useApplication(status?profile.uid:null);
   const missing=status && !application.loading && !application.error && incomplete(profile,application.rows[0]);
-  const reason = useRejectionReason(status ? profile : {});
   const tone = {
     verified: { color: colors.green, backgroundColor: colors.sageTint },
     pending: { color: colors.ink, backgroundColor: colors.goldTint },
@@ -73,7 +71,6 @@ export default function AccountView({
         {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}
         {status === "pending" && <Copy style={local.caption}>طلب التوثيق قيد المراجعة</Copy>}
         {profile.clinicDisabled && <Copy style={styles.error}>العيادة غير متاحة للحجز بقرار الإدارة</Copy>}
-        {!!reason && <Copy style={local.caption}>{reason}</Copy>}
       </View>
       {draft !== null && <View style={styles.stack}>
         <FormInput label="الاسم" autoComplete="name" maxLength={80} value={draft}

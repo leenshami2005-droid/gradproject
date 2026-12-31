@@ -253,3 +253,23 @@ test("legacy empty permissions require an explicit audited correction",async()=>
   await deny(getDocs(available(a.db,["snakes"])));
   await assert.rejects(review(a,"correct",["snakes"]));
 });
+
+test("rules block empty or unrequested approval even with a matching audit and current version",async()=>{
+  const u=await register();
+  const original=await read(u,"verificationRequests",u.uid);
+  await editPending(u.db,u.uid,original,{...form,evidence:""});
+  const current=await read(u,"verificationRequests",u.uid);
+  for(const approved of [[],["cats"],["dogs","dogs"]]){
+    const batch=writeBatch(admin.db), audit=doc(collection(admin.db,"moderationAudit"));
+    const decision={status:"verified",reviewedVersion:current.updatedAt,auditId:audit.id,updatedAt:stamp(),approved};
+    batch.update(ref(admin,"verificationRequests",u.uid),decision);
+    batch.update(ref(admin,"users",u.uid),{verificationStatus:"verified",auditId:audit.id,updatedAt:stamp()});
+    batch.set(ref(admin,"badgeBlocks",u.uid),{blocked:false});
+    batch.set(audit,{action:"approve",targetId:u.uid,subjectId:u.uid,adminId:admin.uid,reason:"review",at:stamp()});
+    await deny(batch.commit());
+  }
+  await review(u);
+  const {accounts}=await import("../src/features/admin/services/queries.js");
+  const rows=(await accounts(admin.db,{rescuers:true,filter:"verified"})).rows;
+  assert.ok(rows.length && rows.every(r=>r.specialty==="rescuer" && r.verificationStatus==="verified"));
+});

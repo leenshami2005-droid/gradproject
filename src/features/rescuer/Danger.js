@@ -1,3 +1,5 @@
+import {activeRestriction} from "../admin/services/moderation";
+import {useClock} from "../appointments/services/useAppointments";
 import { useServiceTheme } from "../../shared/theme/ServiceTheme";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Modal, Platform, Pressable, View } from "react-native";
@@ -160,6 +162,9 @@ export function DangerList({mode,approved,status}) {
   const [selected,open]=useState(null);
   const uid=auth.currentUser.uid;
   const discover=mode==="discover";
+  const restriction=useRecords(useMemo(()=>discover?doc(db,"restrictions",uid):null,[discover,uid]));
+  const restricted=activeRestriction(restriction.rows[0],useClock());
+  const checking=restriction.loading || restriction.error;
   const {state:{userLocation},getUserLocation}=useContext(LocationContext);
   const [located,setLocated]=useState(false);
   useEffect(()=>{
@@ -167,15 +172,17 @@ export function DangerList({mode,approved,status}) {
   },[discover,getUserLocation]);
   const source=useRecords(useMemo(()=>{
     const reports=collection(db,"dangerReports");
-    if(discover) return approved?.length?available(db,approved):null;
+    if(discover) return !checking && !restricted && approved?.length?available(db,approved):null;
     return mode==="owner"?query(reports,where("ownerId","==",uid)):reports;
-  },[approved,discover,mode,uid]));
+  },[approved,discover,mode,uid,checking,restricted]));
   const rows=sortByDistance([...source.rows].sort(newest).map(r=>({...r,
     location:{latitude:(r.latCell+0.5)/50,longitude:(r.lngCell+0.5)/50}})),discover && located && userLocation);
+  if(discover && checking) return <Feedback source={restriction}/>;
+  if(discover && restricted) return <Copy style={styles.muted}>الوصول إلى البلاغات متوقف بسبب تقييد الحساب.</Copy>;
   if(discover && !approved?.length) return <Copy style={styles.muted}>{status==="verified"?"حسابك موثّق، لكن تخصصات الإنقاذ لم تُحدّد بعد. تواصل مع الإدارة لتصحيحها.":status==="pending"?"طلب التوثيق قيد المراجعة.":"يرجى توثيق حسابك للوصول إلى البلاغات."}</Copy>;
   return <>
     {discover && <Copy style={styles.muted}>{located?"المسافات تقريبية من موقعك":"المسافة غير متاحة. الترتيب حسب الأحدث."}</Copy>}
-    {source.error && discover && <Copy style={styles.muted}>تحقق من اعتماد تخصصاتك وعدم وجود تقييد على حسابك.</Copy>}
+
     <Feedback source={source} empty={!rows.length && "لا توجد بلاغات حالياً"} />
     {rows.map(r=><Pressable key={r.id} style={({ pressed }) => [styles.card, surface.card, pressed && styles.disabled]} accessibilityRole="button" onPress={()=>open(r)}>
       <Summary report={r} />

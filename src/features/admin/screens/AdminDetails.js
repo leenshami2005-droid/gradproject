@@ -14,7 +14,7 @@ import { Decision, Page, Row, useAdminData } from "../components/AdminUI";
 import { reportStatus } from "./AdminLists";
 
 function Clinic({ clinic }) {
-  const { latitude,longitude } = clinic.location;
+  const { latitude,longitude } = clinic.location || {};
   return <View style={styles.stack}>
     <Copy bold style={styles.heading}>{clinic.name}</Copy>
     {!!clinic.imageUrl && <Evidence uri={clinic.imageUrl} />}
@@ -32,7 +32,7 @@ export function AdminMember({ route, navigation }) {
   const { id,review } = route.params;
   const { profile:p,request:r,restriction,available } = source.data || {};
   const vet = p?.specialty === "veterinarian";
-  const clinic=review && r?.status==="pending"?r.clinic:p?.clinic;
+  const clinic=review && ["pending","rejected"].includes(r?.status)?r.clinic || p?.clinic:p?.clinic;
   const restricted=activeRestriction(restriction);
   const decision = (action) => ({ action,id,expected:p.updatedAt,submittedAt:r?.submittedAt,requestUpdatedAt:r?.updatedAt });
   return <Page title={review ? "مراجعة التوثيق" : "تفاصيل الحساب"} source={source} back>
