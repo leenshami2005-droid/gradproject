@@ -178,9 +178,10 @@ export default function LocationPickerScreen({  onClose,
       <TouchableOpacity
         disabled={!canConfirm}
         onPress={() => onConfirm(location, address)}
-        style={[styles.confirmButton,admin && {alignItems:"center"}, !canConfirm && styles.confirmDisabled]}
+        accessibilityRole="button"
+        style={[styles.confirmButton, !canConfirm && styles.confirmDisabled]}
       >
-        <Text style={[styles.confirmText,admin && {textAlign:"center"}, !canConfirm && styles.confirmDisabledText]}>
+        <Text style={[styles.confirmText, !canConfirm && styles.confirmDisabledText]}>
           تأكيد الموقع
         </Text>
       </TouchableOpacity>
@@ -299,6 +300,8 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   confirmButton: {
+    alignSelf: "stretch",
+    alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
     paddingVertical: 12,
@@ -312,7 +315,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     fontWeight: "800",
-    textAlign: "right",
+    textAlign: "center",
     writingDirection: "rtl",
   },
   confirmDisabledText: {
