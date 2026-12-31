@@ -273,3 +273,58 @@ test("rules block empty or unrequested approval even with a matching audit and c
   const rows=(await accounts(admin.db,{rescuers:true,filter:"verified"})).rows;
   assert.ok(rows.length && rows.every(r=>r.specialty==="rescuer" && r.verificationStatus==="verified"));
 });
+
+import {recoverPending} from "../src/features/verification/services/recoverPending.js";
+import {completeRescuer,skills} from "../src/features/rescuer/cases.js";
+
+test("orphan rescuer can only recreate a private pending application once",async()=>{
+  const u=await register(),other=await register();
+  await deleteDoc(ref(root,"verificationRequests",u.uid));
+  await deleteDoc(ref(root,"badgeBlocks",u.uid));
+  const profile=await read(u,"users",u.uid);
+  const raw=(actor,patch)=>{
+    const batch=writeBatch(actor.db);
+    batch.set(ref(actor,"badgeBlocks",u.uid),{blocked:true});
+    batch.set(ref(actor,"verificationRequests",u.uid),{...form,years:5,organization:"",approved:[],ownerId:u.uid,specialty:"rescuer",
+      status:"pending",rejectionReason:null,submittedAt:stamp(),updatedAt:stamp(),...patch});
+    return batch.commit();
+  };
+  await deny(raw(other,{}));
+  for(const bad of [{status:"verified"},{approved:["dogs"]},{specialties:[]},{experience:""},{ownerId:other.uid},{specialty:"veterinarian"}])
+    await deny(raw(u,bad));
+  const submit=()=>recoverPending(u.db,u.uid,"rescuer",{...form,evidence:""});
+  const race=await Promise.allSettled([submit(),submit()]);
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1,String(race[0].reason));
+  assert.deepEqual(await read(u,"users",u.uid),profile);
+  await deny(raw(u,{}));
+  await deny(getDocs(available(u.db,["dogs"])));
+  await review(u,"approve",["dogs"]);
+  await getDocs(available(u.db,["dogs"]));
+  await deny(getDocs(available(u.db,["snakes"])));
+  await assert.rejects(submit());
+});
+
+for(const subset of [["dogs"],["snakes","wildlife"]]) test("legacy six requested, zero approved, no narrative, correction "+subset.join(),async()=>{
+  const {a,id}=await setup();
+  const assignment=await take(a,id);
+  const originalJob=await read(a,"dangerAssignments",assignment);
+  const {experience,...previous}=await read(a,"verificationRequests",a.uid);
+  const audit=await read(admin,"moderationAudit",previous.auditId);
+  const legacy={...previous,specialties:Object.keys(skills),approved:[]};
+  await setDoc(ref(root,"verificationRequests",a.uid),legacy);
+  assert.ok(completeRescuer(legacy));
+  await deny(getDocs(available(a.db,["dogs"])));
+  await deny(updateDoc(ref(a,"verificationRequests",a.uid),{approved:subset,updatedAt:stamp()}));
+  await assert.rejects(review(a,"correct",[]));
+  await review(a,"correct",subset);
+  const current=await read(a,"verificationRequests",a.uid);
+  for(const k of ["years","specialties","experience","evidence","submittedAt","ownerId","phone","status"])
+    assert.deepEqual(current[k],legacy[k]);
+  assert.deepEqual(current.approved,subset);
+  assert.equal((await read(admin,"moderationAudit",current.auditId)).action,"correct");
+  assert.deepEqual(await read(admin,"moderationAudit",legacy.auditId),audit);
+  assert.deepEqual(await read(a,"dangerAssignments",assignment),originalJob);
+  await getDocs(available(a.db,subset));
+  await deny(getDocs(available(a.db,["cats"])));
+  await assert.rejects(review(a,"correct",["cats"]));
+});

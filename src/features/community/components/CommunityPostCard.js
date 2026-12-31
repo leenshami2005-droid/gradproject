@@ -1,3 +1,4 @@
+import {completeListing} from "../../veterinarian/utils/clinic";
 import Sheet from "../../../shared/components/Sheet";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
 import Button from "../../../shared/components/Button";
@@ -215,7 +216,7 @@ function AuthorSheet({post,service,close,contact}){
   const [clinic,setClinic]=useState(null);
   useEffect(()=>service.watchPostAuthorContact(id,setVisible,()=>setVisible(false)),[id,service]);
   useEffect(()=>onSnapshot(doc(db,"publicClinics",id),{includeMetadataChanges:true},
-    snap=>setClinic(snap.metadata.fromCache?null:snap.data()?.clinicName),()=>setClinic(null)),[id]);
+    snap=>setClinic(snap.metadata.fromCache || !completeListing(snap.data())?null:snap.data().clinicName),()=>setClinic(null)),[id]);
   const role=clinic?"veterinarian":post.authorRole;
   const stats=useHelperStats(role==="veterinarian"?null:id);
   const rating=ratingLabel(role,stats);

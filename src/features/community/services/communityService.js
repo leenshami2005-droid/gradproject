@@ -1,3 +1,4 @@
+import {completeListing} from "../../veterinarian/utils/clinic";
 import { checkPublishing } from "../../admin/services/checkPublishing";
 import { watchFeed } from "./communityFeed";
 import { removePost, saveContact, setLike, submitReport } from "./communityWrites";
@@ -117,7 +118,7 @@ export async function getPostAuthorContact(uid,role) {
   if(role==="veterinarian" || !role){
     const clinic=await getDocFromServer(doc(db,"publicClinics",uid));
     if(role==="veterinarian" || clinic.exists()){
-      const number=normalizeWhatsAppNumber(clinic.data()?.whatsappNumber || "");
+      const number=completeListing(clinic.data()) && normalizeWhatsAppNumber(clinic.data().whatsappNumber);
       if(!number) throw new Error("التواصل مع العيادة غير متاح حالياً.");
       return whatsappContactUrl(number);
     }

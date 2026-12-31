@@ -42,6 +42,7 @@ export function AdminMember({ route, navigation }) {
         <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
         <Copy style={styles.muted}>تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
       </View>
+      {p.verificationStatus==="pending" && !r && <Copy style={styles.error}>تفاصيل الطلب غير موجودة. يمكن لصاحب الحساب تقديم طلب جديد من الصفحة الرئيسية.</Copy>}
       {vet && clinic && <Clinic clinic={clinic} />}
       {vet && <Copy>بيانات العيادة · {completeClinic(clinic)?"مكتملة":"غير مكتملة"}</Copy>}
       {p.specialty==="rescuer" && <>

@@ -8,7 +8,7 @@ import Copy from "../../../shared/components/Copy";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
 import ClinicForm from "../components/ClinicForm";
 import ClinicLocation from "../components/ClinicLocation";
-import { bookingReady, clinicDraft } from "../utils/clinic";
+import { bookingReady, clinicDraft, completeClinic } from "../utils/clinic";
 
 export default function ClinicManagementScreen({ navigation }) {
   const { state: { profile } } = useContext(AuthContext);
@@ -28,10 +28,10 @@ export default function ClinicManagementScreen({ navigation }) {
           <Copy bold style={[styles.fill, { fontSize: 22 }]}>{clinic.name}</Copy>
         </View>
         <Copy>{clinic.description || "لم تُضف نبذة عن العيادة بعد."}</Copy>
-        <Copy style={[styles.muted, { fontSize: 14 }]}>{profile.clinicDisabled ? "الحجز معطّل بقرار الإدارة." : profile.verificationStatus==="pending"?"طلبك قيد المراجعة. يمكنك تعديل البيانات من نموذج التوثيق.":profile.verificationStatus==="revoked"?"سُحب توثيق الحساب.":bookingReady(profile) ? "بيانات الحجز مكتملة" : profile.verificationStatus==="verified"?"أكمل بيانات العيادة لإتاحة الحجز.":
+        <Copy style={[styles.muted, { fontSize: 14 }]}>{profile.clinicDisabled ? "الحجز معطّل بقرار الإدارة." : profile.verificationStatus==="pending"?"افتح نموذج التوثيق لمراجعة بيانات الطلب أو استكمالها.":profile.verificationStatus==="revoked"?"سُحب توثيق الحساب.":bookingReady(profile) ? "بيانات الحجز مكتملة" : profile.verificationStatus==="verified"?"أكمل بيانات العيادة لإتاحة الحجز.":
           "لإتاحة الحجز، يلزم توثيق الحساب وإكمال الدوام والخدمات ورقم الواتساب."}</Copy>
-        {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"تعديل بيانات العيادة والترخيص":profile.verificationStatus==="pending"?"تعديل طلب التوثيق":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
-        {profile.verificationStatus==="verified" && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
+        {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"تعديل بيانات العيادة والترخيص":profile.verificationStatus==="pending"?"فتح طلب التوثيق":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
+        {profile.verificationStatus==="verified" && completeClinic(profile.clinic) && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
       </View>
       <ClinicLocation clinic={clinic} />
       <View style={styles.card}>

@@ -426,11 +426,21 @@ service cloud.firestore {
             && !(resource.data.verificationStatus in ['pending','revoked'])
             && (resource.data.verificationStatus!='verified' ||
               (request.resource.data.clinic.diff(resource.data.clinic).affectedKeys().hasOnly(['openingTime','closingTime','workingDays','services','imageUrl','imagePublicId'])
-                && completeClinic(request.resource.data)))
+                && completeClinic(resource.data) && completeClinic(request.resource.data)))
             && managedClinic(request.resource.data,true)));
       allow update: if request.resource.data.verificationStatus != resource.data.verificationStatus
         && verificationProfileChange(uid);
       allow delete: if false;
+    }
+
+    // Called only by create grants. Recovery cannot replace a request or change a role.
+    function pendingOwner(uid, role) {
+      let path = /databases/$(database)/documents/users/$(uid);
+      let p = get(path).data;
+      return request.auth != null && request.auth.uid == uid && p.uid == uid
+        && p.accountType == 'professional' && p.specialty == role
+        && p.verificationStatus == 'pending' && getAfter(path).data == p
+        && getAfter(/databases/$(database)/documents/badgeBlocks/$(uid)).data.blocked == true;
     }
 
     // Applicant writes only. Decisions use the audited admin grants above.
@@ -484,7 +494,10 @@ service cloud.firestore {
 
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list, delete: if false;
-      allow create: if submission() && paired(get(/databases/$(database)/documents/users/$(uid)).data.verificationStatus,'pending');
+      allow create: if submission() && (
+        paired(get(/databases/$(database)/documents/users/$(uid)).data.verificationStatus,'pending') ||
+        (pendingOwner(uid, 'veterinarian') && managedClinic(request.resource.data,false)
+          && completeClinic(request.resource.data)));
       allow update: if resource.data.status=='pending' && pendingEdit(uid,resource.data,request.resource.data,'veterinarian',
           ['practiceLicenseNumber','clinicLicenseNumber','clinic']) && managedClinic(request.resource.data,true) && completeClinic(request.resource.data)
         && validNumber(request.resource.data.practiceLicenseNumber)
@@ -540,6 +553,7 @@ service cloud.firestore {
     function eligibleClinic(p) {
       let c = p.clinic;
       return verifiedVet(p) && !p.get('clinicDisabled',false) && bookingText(c.name, 100)
+        && bookingText(c.get('description',''),500) && c.get('address','').matches('(?s).*\\p{L}.*')
         && (c.location is latlng || (c.location is map
           && c.location.keys().hasOnly(['latitude', 'longitude'])
           && c.location.latitude is number && c.location.latitude >= -90 && c.location.latitude <= 90
@@ -1686,6 +1700,8 @@ service cloud.firestore {
           && (d.status == 'verified' ? d.rejectionReason == null :
             d.approved == [] && d.rejectionReason == auditData(d.auditId).reason);
       }
+      allow create: if pendingOwner(uid,'rescuer') && applicant(request.resource.data)
+        && request.resource.data.submittedAt == request.time && request.resource.data.updatedAt == request.time;
       allow create, update: if request.auth != null && request.auth.uid == uid && applicant(request.resource.data)
         && request.resource.data.submittedAt == request.time && pairedApplicant(request.resource.data)
         && get(rescuerProfile(uid)).data.verificationStatus in ['unverified','rejected'];

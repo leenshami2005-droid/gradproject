@@ -1,3 +1,4 @@
+import {recoverPending} from "../verification/services/recoverPending";
 import { useState, useContext } from "react";
 import { View } from "react-native";
 import useApplication from "../verification/services/useApplication";
@@ -35,6 +36,7 @@ export function RescuerReview({request:r,decision,reload}) {
   const actions={pending:completeRescuer(r)?["approve","reject"]:["reject"],verified:correction?["correct","revoke"]:["revoke"],revoked:["restore"]};
   return <>
     <Profile data={r} />
+    {correction && <Copy style={styles.error}>الحساب موثّق دون تخصصات معتمدة. راجع الطلب الأصلي وسنوات الخبرة قبل اختيار التخصصات.</Copy>}
     {r.status==="pending" && !completeRescuer(r) && <Copy style={styles.error}>بيانات الطلب ناقصة. يجب استكمالها قبل الموافقة.</Copy>}
     {(correction || ["pending","revoked"].includes(r.status)) && <>
       <Copy bold style={styles.heading}>تخصصات التدخل المعتمدة</Copy>
@@ -47,9 +49,11 @@ export function RescuerReview({request:r,decision,reload}) {
 function ApplicationForm({request,close}) {
   const {state:{profile}}=useContext(AuthContext);
   const [original]=useState(request);
+  const recovering=profile.verificationStatus==="pending" && !original;
   const editing=original?.status==="pending";
   const {data,change,field}=useFields(original || {fullName:profile.name,specialties:[]});
   return <>
+    {recovering && <Copy style={styles.error}>تفاصيل الطلب السابق غير متاحة. أدخل بياناتك لإرسال طلب جديد.</Copy>}
     {!!original?.rejectionReason && <Copy style={styles.error}>{original.rejectionReason}</Copy>}
     <Copy style={styles.muted}>أدخل الاسم ورقم واتساب وسنوات الخبرة، واختر تخصصاً واحداً على الأقل.</Copy>
     {field("fullName","الاسم الكامل *",100)}
@@ -62,6 +66,7 @@ function ApplicationForm({request,close}) {
     {field("evidence","معلومات داعمة (اختياري)",250,{multiline:true})}
     <Submit label={editing?"حفظ التعديلات":"إرسال للمراجعة"} run={async()=>{
       if(editing) await editPending(db,profile.uid,original,data);
+      else if(recovering) await recoverPending(db,profile.uid,"rescuer",data);
       else await apply(db,profile.uid,data);
       close();
     }} />
@@ -74,7 +79,7 @@ export function Application({navigation}) {
   return <VetPage title="الملف المهني" onBack={navigation.goBack}>
     <Feedback source={source} />
     {!source.loading && !source.error && (canEditVerification(profile.verificationStatus) &&
-      (request ? request.status === profile.verificationStatus : profile.verificationStatus === "unverified")
+      (request ? request.status === profile.verificationStatus : ["pending","unverified"].includes(profile.verificationStatus))
       ? <ApplicationForm key={request?.status || "new"} request={request} close={navigation.goBack} />
       : request ? <Profile data={request} /> : <Copy>بيانات الطلب غير متاحة. تواصل مع الإدارة.</Copy>)}
   </VetPage>;

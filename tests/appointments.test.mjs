@@ -8,7 +8,7 @@ import { days } from "../src/features/veterinarian/utils/clinic.js";
 
 const key = 20270101;
 const now = startMillis(key, 600);
-const clinic = { name: "عيادة", location: { latitude: 31, longitude: 35 }, workingDays: days, services: ["فحص"],
+const clinic = { address:"عمان", description:"عيادة", name: "عيادة", location: { latitude: 31, longitude: 35 }, workingDays: days, services: ["فحص"],
   openingTime: "10:00", closingTime: "12:00", whatsappNumber: "+962791234567" };
 test("Amman midnight, day names, boundaries and Arabic time labels", () => {
   const midnight = Date.parse("2026-12-31T21:00:00Z");

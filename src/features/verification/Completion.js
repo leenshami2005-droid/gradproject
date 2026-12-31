@@ -7,6 +7,7 @@ import { completeRescuer } from "../rescuer/cases";
 import { statusLabels } from "./utils/verification";
 
 export function incomplete(p, r) {
+  if (p.verificationStatus === "pending" && !r) return true;
   return p.specialty === "rescuer"
     ? !completeRescuer(r)
     : !completeClinic(p.verificationStatus === "verified" ? p.clinic : r?.clinic || p.clinic);
@@ -24,6 +25,18 @@ export default function Completion({ profile: p, request: r, navigation }) {
       </View>
     );
   if (status === "verified" && (!vet || !missing)) return null;
+  if (status === "pending" && !r)
+    return (
+      <View style={[styles.card, { backgroundColor: "#FCEBE8", borderColor: "#DDA29A", borderWidth: 1 }]}>
+        <Copy bold style={styles.error}>
+          لم نجد تفاصيل طلب التوثيق. أكمل بياناتك وأرسل طلباً جديداً للمراجعة.
+        </Copy>
+        <Button
+          label="إرسال طلب جديد"
+          onPress={() => navigation.navigate(vet ? "Verification" : "Application")}
+        />
+      </View>
+    );
   const warn = missing && status !== "revoked";
   return (
     <View
@@ -32,7 +45,7 @@ export default function Completion({ profile: p, request: r, navigation }) {
       <Copy bold style={warn && styles.error}>
         {warn
           ? status === "verified"
-            ? "استكمل بيانات عيادتك لتحديث ملفها."
+            ? "ملف عيادتك غير مكتمل. استكمل البيانات وأرسلها للمراجعة قبل نشرها."
             : vet
               ? "استكمل معلومات عيادتك لتتمكن من تقديم طلب التوثيق."
               : "استكمل معلوماتك المهنية لتتمكن من تقديم طلب التوثيق."

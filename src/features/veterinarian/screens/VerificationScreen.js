@@ -1,3 +1,4 @@
+import {recoverPending} from "../../verification/services/recoverPending";
 import ClinicForm from "../components/ClinicForm";
 import SageScroll from "../../../shared/components/SageScroll";
 import { useContext, useRef, useState } from "react";
@@ -22,6 +23,7 @@ const fields = [
 
 function VerificationForm({ profile, uid, request, close }) {
   const [original] = useState(request);
+  const recovering=profile.verificationStatus==="pending" && !original;
   const editing = original?.status === "pending";
   const [draft, setDraft] = useState(() => Object.fromEntries(fields.map(([key]) => [key, original?.[key] ?? ""])));
   const [errors, setErrors] = useState({});
@@ -44,7 +46,8 @@ function VerificationForm({ profile, uid, request, close }) {
         close();
         return;
       }
-      await submitVerification(db, uid, {...draft,clinic});
+      if(recovering) await recoverPending(db,uid,"veterinarian",{...draft,clinic});
+      else await submitVerification(db, uid, {...draft,clinic});
       close();
 
     } catch (error) {
@@ -88,6 +91,7 @@ export default function VerificationScreen({ navigation }) {
   const status = profile.verificationStatus;
   const source = useApplication(profile.uid);
   const request = source.rows[0];
+  const recovering=status==="pending" && !source.loading && !source.error && !request;
   const reason = request?.status === status && request.rejectionReason;
   const editable = canEditVerification(status) || status==="verified";
   return <ServiceSurface style={styles.page}>
@@ -102,13 +106,13 @@ export default function VerificationScreen({ navigation }) {
       <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
         {status !== "unverified" && <View style={local.status}>
           <LineIcon name="shield" color={status === "verified" && !profile.clinicDisabled ? colors.green : colors.muted} />
-          <Copy bold style={[local.arabic, local.statusLabel]}>{status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
+          <Copy bold style={[local.arabic, local.statusLabel]}>{recovering?"تفاصيل الطلب السابق غير متاحة. أدخل بياناتك لإرسال طلب جديد.":status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
         </View>}
         {!!reason && <Copy style={[local.arabic, styles.muted]}>{reason}</Copy>}
         <Feedback source={source} />
         {editable && !source.loading && !source.error && (
-          request?.status === status || (!request && status !== "pending")
-            ? <VerificationForm profile={profile} key={profile.uid + status} uid={profile.uid} request={request} close={navigation.goBack} />
+          request?.status === status || !request
+            ? <VerificationForm profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={navigation.goBack} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
       </SageScroll>

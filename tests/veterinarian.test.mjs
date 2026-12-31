@@ -9,7 +9,7 @@ const user = { uid: "vet", email: "vet@example.com" };
 const location = { latitude: 31.95, longitude: 35.91 };
 const clinic = { name: "عيادة رفق", location };
 const profile = profileFields(user, { name: "سارة", accountType: "professional", specialty: "veterinarian", clinic }, () => 1);
-const filled = { ...clinic, workingDays: days.slice(0, 3), openingTime: "08:30", closingTime: "17:00",
+const filled = { address:"عمان", description:"عيادة", ...clinic, workingDays: days.slice(0, 3), openingTime: "08:30", closingTime: "17:00",
   services: [...services, "العناية"], whatsappNumber: "٠٧٩١٢٣٤٥٦٧" };
 
 test("only completed, matching sessions enter the vet navigator across verification states", () => {

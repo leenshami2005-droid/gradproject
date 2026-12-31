@@ -106,8 +106,8 @@ const fetchers = { Rescuers:accounts, Users:accounts, Clinics:accounts, Review:r
 const reviewFilters = { pending:"قيد المراجعة", verified:"مقبولة", rejected:"مرفوضة", revoked:"مسحوبة" };
 const filters = {
   Users:{ all:"الكل", active:"نشط", restricted:"مقيّد" },
-  Clinics:{ all:"الكل", incomplete:"غير مكتمل", ...statusLabels, restricted:"مقيّد", disabled:"معطّل", available:"منشور", unavailable:"غير منشور" },
-  Rescuers:{all:"الكل",incomplete:"غير مكتمل",...statusLabels, restricted:"مقيّد",correction:"تخصصات تحتاج مراجعة"},
+  Clinics:{ all:"الكل", incomplete:"غير مكتمل",orphan:"طلب مفقود", ...statusLabels, restricted:"مقيّد", disabled:"معطّل", available:"منشور", unavailable:"غير منشور" },
+  Rescuers:{all:"الكل",incomplete:"غير مكتمل",orphan:"طلب مفقود",...statusLabels, restricted:"مقيّد",correction:"تخصصات تحتاج مراجعة"},
   Review:reviewFilters, Reports:{ pending:"بانتظار المراجعة", reviewed:"تمت المراجعة" },
 };
 
@@ -151,7 +151,7 @@ function List({ navigation, route }) {
       note={formatted(item.updatedAt)} onPress={open} />;
     return <Row key={item.id} title={clinics ? item.clinic.name : item.name}
       subtitle={clinics ? "د. "+item.name : specialtyLabel(item.specialty) || accountTypes[item.accountType]}
-      note={[item.incomplete && "غير مكتمل",statusLabels[item.verificationStatus],item.correction && "راجع التخصصات",item.clinicDisabled && "معطّل",item.restricted && "مقيّد",
+      note={[item.incomplete && "غير مكتمل",item.orphan?"طلب مفقود":statusLabels[item.verificationStatus],item.correction && "راجع التخصصات",item.clinicDisabled && "معطّل",item.restricted && "مقيّد",
         clinics && (item.available ? "منشور" : "غير منشور")].filter(Boolean).join(" · ")} onPress={open} />;
   }
   return <Page title={titles[type]} source={source} back={type !== "Review"}>

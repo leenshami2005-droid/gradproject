@@ -51,9 +51,11 @@ export function validateClinic(input) {
 
 export function bookingReady(profile) {
   if (profile?.accountType !== "professional" || profile.specialty !== "veterinarian" || !profile.clinic?.location) return false;
-  const { data } = validateClinic(profile.clinic);
-  return Boolean(profile.verificationStatus === "verified" && !profile.clinicDisabled && data?.workingDays.length &&
-    data.openingTime && data.closingTime && data.services.length && data.whatsappNumber);
+  return profile.verificationStatus === "verified" && !profile.clinicDisabled && completeClinic(profile.clinic);
+}
+
+export function completeListing(listing) {
+  return !!listing && completeClinic({...listing,name:listing.clinicName});
 }
 
 export function requiredClinic(input) {

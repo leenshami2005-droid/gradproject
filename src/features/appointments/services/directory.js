@@ -1,5 +1,5 @@
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { bookingReady } from "../../veterinarian/utils/clinic.js";
+import { bookingReady,completeClinic } from "../../veterinarian/utils/clinic.js";
 import { isVeterinarian } from "../../auth/utils/registration.js";
 
 export function publicClinic(profile) {
@@ -24,6 +24,8 @@ export function syncClinic(db, uid, changes = {}, operations=null) {
     const patch=operations?{clinic:{...current.clinic,...operations}}:changes;
     const next = { ...current, ...patch };
     const editing = Object.keys(patch).length > 0;
+    // Do not rewrite historical listings just because the owner signed in.
+    if (!editing && current.verificationStatus==="verified" && !current.clinicDisabled && !completeClinic(current.clinic)) return current;
     const restriction = isVeterinarian(current) && (await tx.get(doc(db,"restrictions",uid))).data();
     const projection = restriction?.expiresAt?.toMillis()>Date.now()?null:publicClinic(next);
     if (isVeterinarian(current)) {

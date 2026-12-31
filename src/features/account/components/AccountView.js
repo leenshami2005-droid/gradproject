@@ -33,6 +33,7 @@ export default function AccountView({
 }) {
   const status = openVerification && (profile.verificationStatus || "unverified");
   const application=useApplication(status?profile.uid:null);
+  const orphan=status==="pending" && !application.loading && !application.error && !application.rows.length;
   const missing=status && !application.loading && !application.error && incomplete(profile,application.rows[0]);
   const tone = {
     verified: { color: colors.green, backgroundColor: colors.sageTint },
@@ -41,7 +42,7 @@ export default function AccountView({
     rejected: { color: colors.red, backgroundColor: "#f8e9e5" },
     unverified: { color: colors.muted, backgroundColor: colors.paper },
   }[status] || { color: colors.muted, backgroundColor: colors.paper };
-  const action = status === "unverified" ? "توثيق الحساب" :
+  const action = orphan?"إرسال طلب جديد":status==="verified" && missing && profile.specialty==="veterinarian"?"استكمال معلومات العيادة":status === "unverified" ? "توثيق الحساب" :
     status === "pending" ? "تعديل طلب التوثيق" :
     status === "rejected" ? "إعادة تقديم الطلب" : "عرض الملف المهني";
 
@@ -69,7 +70,7 @@ export default function AccountView({
           </View>}
         </View>
         {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}
-        {status === "pending" && <Copy style={local.caption}>طلب التوثيق قيد المراجعة</Copy>}
+        {status === "pending" && !application.loading && !application.error && <Copy style={local.caption}>{orphan?"تفاصيل الطلب غير متاحة. يرجى تقديم طلب جديد.":"طلب التوثيق قيد المراجعة"}</Copy>}
         {profile.clinicDisabled && <Copy style={styles.error}>العيادة غير متاحة للحجز بقرار الإدارة</Copy>}
       </View>
       {draft !== null && <View style={styles.stack}>
