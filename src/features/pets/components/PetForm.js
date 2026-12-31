@@ -124,6 +124,6 @@ export default function PetForm({ pet, onDelete , onSubmit }) {
 
 const formStyles = StyleSheet.create({
   photo: { width: 122, height: 122, alignSelf: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.green, borderRadius: 61, overflow: "hidden", justifyContent: "center", alignItems: "center", marginVertical: 4 },
-  editPhoto: { borderRadius: 14, backgroundColor: colors.sageTint },
+  editPhoto: { borderRadius: 24, backgroundColor: colors.sageTint },
   delete: { minHeight: 44, justifyContent: "center" },
 });

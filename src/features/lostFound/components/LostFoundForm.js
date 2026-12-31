@@ -156,10 +156,10 @@ export default function LostFoundForm({ kind, report, onSaved }) {
 
 const picker = StyleSheet.create({
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { flexGrow: 1, alignItems: "center", backgroundColor: colors.white },
+  option: { flexGrow: 1, alignItems: "center", backgroundColor: "#FFFCF8AB" },
   active: { backgroundColor: colors.green, borderColor: colors.green },
-  label: { textAlign: "right", fontSize: 14 },
+  label: { textAlign: "center", fontSize: 14 },
   selected: { backgroundColor: colors.sageTint, borderColor: colors.green },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.line },
-  checked: { borderWidth: 5, borderColor: colors.green, backgroundColor: colors.white },
+  checked: { borderWidth: 5, borderColor: colors.green, backgroundColor: "#FFFCF8AB" },
 });

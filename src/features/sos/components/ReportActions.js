@@ -1,3 +1,4 @@
+import { adminText } from "../../../shared/theme/AdminLayout";
 import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import OutcomeChoice from "../../impact/OutcomeChoice";
 import React, { useContext, useRef, useState } from "react";
@@ -17,12 +18,12 @@ function HelperChoice({ offer, value, onChange, busy }) {
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!value }}
         disabled={busy} style={local.choice}
         onPress={() => onChange(value ? null : { helperId: offer.helperId, stars: null, comment: "" })}>
-        <Text style={[styles.text, styles.bold]}>{value ? "☑" : "☐"}  {name}</Text>
-        <Text style={[styles.text, styles.muted]}>{assistanceTypes[offer.assistanceType]}</Text>
+        <Text style={[styles.text, adminText, styles.bold]}>{value ? "☑" : "☐"}  {name}</Text>
+        <Text style={[styles.text, adminText, styles.muted]}>{assistanceTypes[offer.assistanceType]}</Text>
       </Pressable>
-      {value && confirmationOnly(offer) && <Text style={[styles.text, styles.muted]}>تأكيد المساعدة دون تقييم</Text>}
+      {value && confirmationOnly(offer) && <Text style={[styles.text, adminText, styles.muted]}>تأكيد المساعدة دون تقييم</Text>}
       {value && !confirmationOnly(offer) && <>
-        <Text style={styles.text}>التقييم (اختياري)</Text>
+        <Text style={[styles.text, adminText]}>التقييم (اختياري)</Text>
         <View style={local.stars}>
           {[1, 2, 3, 4, 5].map(n => (
             <Pressable key={n} disabled={busy} accessibilityRole="button"
@@ -35,7 +36,7 @@ function HelperChoice({ offer, value, onChange, busy }) {
         </View>
         <TextInput value={value.comment} editable={!busy} multiline maxLength={500}
           placeholder="تعليق اختياري" placeholderTextColor={colors.muted}
-          style={[styles.input, surface.field, styles.text, styles.multiline]}
+          style={[styles.input, surface.field, styles.text, adminText, styles.multiline]}
           onChangeText={comment => onChange({ ...value, comment })} />
       </>}
     </View>
@@ -89,11 +90,11 @@ export default function ReportActions({ details, uid, onResolved, children }) {
     <View style={styles.stack}>
       {closing ? <>
         <OutcomeChoice value={reason} select={setReason} disabled={busy} />
-        <Text style={[styles.text, styles.bold]}>من ساعد فعلاً في الإنقاذ؟</Text>
-        <Text style={styles.text}>اختر من ساعدك حتى لو لم ترغب في تقييمه. يُحتسب الإنقاذ بعد تأكيد نجاحه منك ومن المساعد. لا يمكن تعديل إجابتك بعد الإغلاق.</Text>
-        {!offers && !offerError && <Text style={styles.text}>جارٍ تحميل العروض…</Text>}
-        {offerError && <Text style={[styles.text, styles.error]}>تعذّر تحميل العروض. أعد فتح البلاغ للمحاولة مجددًا.</Text>}
-        {offers?.length === 0 && !offerError && <Text style={styles.text}>لم يتقدّم أحد للمساعدة بعد.</Text>}
+        <Text style={[styles.text, adminText, styles.bold]}>من ساعد فعلاً في الإنقاذ؟</Text>
+        <Text style={[styles.text, adminText]}>اختر من ساعدك حتى لو لم ترغب في تقييمه. يُحتسب الإنقاذ بعد تأكيد نجاحه منك ومن المساعد. لا يمكن تعديل إجابتك بعد الإغلاق.</Text>
+        {!offers && !offerError && <Text style={[styles.text, adminText]}>جارٍ تحميل العروض…</Text>}
+        {offerError && <Text style={[styles.text, adminText, styles.error]}>تعذّر تحميل العروض. أعد فتح البلاغ للمحاولة مجددًا.</Text>}
+        {offers?.length === 0 && !offerError && <Text style={[styles.text, adminText]}>لم يتقدّم أحد للمساعدة بعد.</Text>}
         {eligible.map(offer => (
           <HelperChoice key={offer.helperId} offer={offer} busy={busy}
             value={choices.get(offer.helperId)}
@@ -103,9 +104,9 @@ export default function ReportActions({ details, uid, onResolved, children }) {
             })} />
         ))}
         {selected.length !== helpers.length && (
-          <Text style={[styles.text, styles.error]}>سُحب أحد العروض المحددة ولن يُحتسب.</Text>
+          <Text style={[styles.text, adminText, styles.error]}>سُحب أحد العروض المحددة ولن يُحتسب.</Text>
         )}
-        {tooMany && <Text style={[styles.text, styles.error]}>تجاوزت حد الإغلاق الآمن. قلّل عدد التعليقات أو المساعدين المحددين.</Text>}
+        {tooMany && <Text style={[styles.text, adminText, styles.error]}>تجاوزت حد الإغلاق الآمن. قلّل عدد التعليقات أو المساعدين المحددين.</Text>}
         <Button disabled={busy || !reason || tooMany || !offers || offerError} onPress={() => update("resolved")}
           label={busy ? "جارٍ الإغلاق…" : helpers.length ? "تأكيد المساعدة وإغلاق البلاغ" : "إغلاق البلاغ دون مساعدة"} />
         <Button label="إلغاء" tone="gold" disabled={busy} onPress={toggleClosure} />
@@ -113,21 +114,21 @@ export default function ReportActions({ details, uid, onResolved, children }) {
         {!report.hidden && canChangeStatus(report, uid, "in_progress") && (
           <Pressable accessibilityRole="button" disabled={busy} style={styles.button}
             onPress={() => update("in_progress")}>
-            <Text style={[styles.text, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
+            <Text style={[styles.text, adminText, styles.bold, styles.white]}>الإنقاذ جارٍ</Text>
           </Pressable>
         )}
         <Pressable accessibilityRole="button" disabled={busy} style={[styles.card, surface.card]} onPress={toggleClosure}>
-          <Text style={[styles.text, styles.bold]}>إغلاق البلاغ وتحديد النتيجة</Text>
+          <Text style={[styles.text, adminText, styles.bold]}>إغلاق البلاغ وتحديد النتيجة</Text>
         </Pressable>
       </>}
-      {!!error && <Text style={[styles.text, styles.error]}>{error}</Text>}
+      {!!error && <Text style={[styles.text, adminText, styles.error]}>{error}</Text>}
       {!closing && children}
     </View>
   );
 }
 
 const local = StyleSheet.create({
-  selected: { backgroundColor: colors.sageTint, borderColor: colors.green },
+  selected: { backgroundColor: colors.sageTint, borderColor: colors.green, borderWidth: 1, boxShadow: "none" },
   choice: { minHeight: 48, justifyContent: "center" },
   stars: { flexDirection: "row-reverse", justifyContent: "center" },
   starButton: { flex: 1, maxWidth: 52, minHeight: 44, justifyContent: "center", alignItems: "center" },

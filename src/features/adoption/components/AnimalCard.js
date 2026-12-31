@@ -1,6 +1,5 @@
 import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
-import { useEffect, useState } from "react";
-import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import Icon from "../../lostFound/components/LostFoundIcon";
@@ -9,15 +8,7 @@ import { AnimalImage } from "./AdoptionUI";
 
 export default function AnimalCard({ item, onPress }) {
   const surface = useServiceTheme();
-  const [opacity] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const fade = Animated.timing(opacity, { toValue: 1, duration: 210, useNativeDriver: Platform.OS !== "web" });
-    fade.start();
-    return () => fade.stop();
-  }, [opacity]);
-
   return (
-    <Animated.View style={{ opacity }}>
       <Pressable accessibilityRole="button" onPress={onPress}
         style={({ pressed }) => [theme.card, styles.card, surface.card, pressed && styles.pressed]}>
         <AnimalImage url={item.imageUrl} />
@@ -41,18 +32,17 @@ export default function AnimalCard({ item, onPress }) {
           </View>
         </View>
       </Pressable>
-    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { ...theme.photoRow, gap: 12, padding: 10, borderWidth: 0 },
+  card: { ...theme.photoRow, ...theme.rtl, gap: 12, padding: 10, borderWidth: 0 },
   pressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
   body: { ...theme.rtl, gap: 5 },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   name: { fontSize: 18, lineHeight: 27, flexShrink: 1 },
   description: {
-    alignSelf: "flex-start", maxWidth: "90%", textAlign: "right", writingDirection: "rtl",
+    alignSelf: "flex-start", maxWidth: "90%",
     fontSize: 14, lineHeight: 20, color: colors.muted,
   },
   inline: { flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "100%" },

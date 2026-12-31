@@ -53,10 +53,10 @@ export default function PetHealth({ petId }) {
     {Object.entries(sections).map(([kind, spec]) => {
       const items = kind === "appointments" ? petTasks(upcoming(groups), bookings.rows, petId, clock)
         : history(kind, groups[kind]).map(record => ({ kind, record }));
-      return <View key={kind} style={{ gap: 8 }}>
+      return <View key={kind} style={{ gap: 12 }}>
         <View style={styles.row}>
           <Copy bold style={[styles.heading, styles.fill]}>{spec.heading}</Copy>
-          <Button label={"+ " + spec.add} style={{ maxWidth: "48%" }} onPress={() => setDialog({ kind, mode: "add" })} />
+          <Button label={"+ " + spec.add} style={{ maxWidth: "48%", minHeight: 44 }} onPress={() => setDialog({ kind, mode: "add" })} />
         </View>
         {kind === "appointments" && <Feedback source={bookings} />}
         {!items.length && (kind !== "appointments" || (!bookings.loading && !bookings.error)) && <BaseCard><Copy style={styles.muted}>{spec.empty}</Copy></BaseCard>}

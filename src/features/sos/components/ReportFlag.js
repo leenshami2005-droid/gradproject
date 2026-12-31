@@ -1,3 +1,4 @@
+import { adminText } from "../../../shared/theme/AdminLayout";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { doc, onSnapshot } from "firebase/firestore";
@@ -39,27 +40,27 @@ export default function ReportFlag({ reportId, uid, disabled }) {
     }
   }
 
-  if (sent) return <Text style={[styles.text, styles.muted]}>تم إرسال ملاحظتك للمراجعة.</Text>;
+  if (sent) return <Text style={[styles.text, adminText, styles.muted]}>تم إرسال ملاحظتك للمراجعة.</Text>;
   if (!open) return (
     <Pressable onPress={() => setOpen(true)} accessibilityRole="button" disabled={disabled} style={styles.card}>
-      <Text style={[styles.text, styles.error]}>الإبلاغ عن مشكلة في البلاغ</Text>
+      <Text style={[styles.text, adminText, styles.error]}>الإبلاغ عن مشكلة في البلاغ</Text>
     </Pressable>
   );
 
   return (
     <View style={styles.stack}>
-      <Text style={[styles.text, styles.bold]}>ما المشكلة في هذا البلاغ؟</Text>
+      <Text style={[styles.text, adminText, styles.bold]}>ما المشكلة في هذا البلاغ؟</Text>
       {Object.entries(flagReasons).map(([key, label]) => (
         <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: reason === key }}
           disabled={busy || disabled} onPress={() => setReason(key)}
           style={[styles.card, reason === key && { backgroundColor: colors.sageTint, borderColor: colors.green }]}>
-          <Text style={styles.text}>{reason === key ? "◉" : "○"}  {label}</Text>
+          <Text style={[styles.text, adminText]}>{reason === key ? "◉" : "○"}  {label}</Text>
         </Pressable>
       ))}
       <TextInput value={explanation} onChangeText={setExplanation} multiline editable={!busy && !disabled}
         maxLength={500} placeholder="توضيح اختياري" placeholderTextColor={colors.muted}
-        style={[styles.input, styles.text, styles.multiline]} />
-      {error && <Text style={[styles.text, styles.error]}>تعذّر الإرسال. تحقّق من الاتصال وحاول مجددًا.</Text>}
+        style={[styles.input, styles.text, adminText, styles.multiline]} />
+      {error && <Text style={[styles.text, adminText, styles.error]}>تعذّر الإرسال. تحقّق من الاتصال وحاول مجددًا.</Text>}
       <Button label={busy ? "جارٍ الإرسال…" : "إرسال للمراجعة"} onPress={submit} disabled={busy || disabled || !reason} />
       <Button label="إلغاء" tone="gold" disabled={busy} onPress={() => { setOpen(false); setError(false); }} />
     </View>

@@ -1,7 +1,8 @@
+import SageScroll from "../../../shared/components/SageScroll";
 import { ArabicLayout } from "../../../shared/theme/AdminLayout";
 import { useState } from "react";
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View,
+  ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, View,
 } from "react-native";
 import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
@@ -28,9 +29,9 @@ export function Page({ navigation, title, subtitle = "", headerAction = null, ch
       </View>
       <KeyboardAvoidingView style={theme.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {list ? children : (
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
+          <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={ui.content}>
             {children}
-          </ScrollView>
+          </SageScroll>
         )}
       </KeyboardAvoidingView>
     </ServiceSurface></ArabicLayout.Provider>
@@ -44,7 +45,7 @@ export function Choices({ options, selected, onSelect }) {
       {options.map(option => (
         <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: option === selected }}
           onPress={() => onSelect(option)} style={[ui.choice, surface.control, selected === option && [ui.gold,surface.active]]}>
-          <Copy bold={selected === option}>{option}</Copy>
+          <Copy style={theme.center} bold={selected === option}>{option}</Copy>
         </Pressable>
       ))}
     </View>
@@ -109,11 +110,11 @@ export const ui = StyleSheet.create({
   content: { ...theme.content, ...theme.rtl, maxWidth: 680, paddingTop: 4 },
   circle: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#f3d7a8", alignItems: "center", justifyContent: "center" },
   rightAligned: { alignItems: "flex-start" },
-  card: { backgroundColor: colors.white, borderRadius: 18, padding: 13, gap: 10 },
+  card: { ...theme.card, gap: 10 },
   picture: { width: "31%", aspectRatio: 1, borderRadius: 15, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#faf2e1" },
   large: { width: "100%", aspectRatio: 1.8 },
   wrap: { ...theme.rtl, flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  choice: { backgroundColor: colors.white, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, justifyContent: "center", flexGrow: 1 },
+  choice: { backgroundColor: "#FFFCF887", alignItems: "center", borderRadius: 15, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, justifyContent: "center", flexGrow: 1 },
   gold: { backgroundColor: "#f3d7a8" },
   badge: { ...theme.pill, backgroundColor: "#f5e7bf" },
   contact: { backgroundColor: colors.sageTint },

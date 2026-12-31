@@ -1,6 +1,7 @@
+import SearchField from "../../../shared/components/SearchField";
 import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useEffect, useContext, useState } from "react";
-import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { AdoptionContext } from "../context/AdoptionContext";
@@ -58,10 +59,8 @@ export default function AdoptionScreen({ navigation, route }) {
       {!mine && (
         <View style={[ui.content, styles.tools]}>
           <View style={theme.row}>
-            <View style={[theme.row, theme.fill, styles.search, surface.field]}>
-              <Icon name="search" color={colors.muted} />
-              <TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن اسم، نوع، أو وصف..."
-                placeholderTextColor={colors.muted} style={[theme.fill, theme.text, { minHeight: 46 }]} />
+            <View style={theme.fill}>
+              <SearchField value={search} onChangeText={setSearch} placeholder="ابحث عن اسم، نوع، أو وصف..." />
             </View>
             <Pressable accessibilityLabel="تصفية" accessibilityRole="button" onPress={() => setFilters(!filters)}
               style={[ui.circle, surface.active, !filtered && !filters && styles.white]}>

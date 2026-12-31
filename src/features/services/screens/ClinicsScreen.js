@@ -1,11 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { LocationContext } from "../../../shared/context/LocationContext";
-import { TextInput, View } from "react-native";
-import { adminText } from "../../../shared/theme/AdminLayout";
-import { styles, colors } from "../../../shared/theme/rifqTheme";
-import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
+import SearchField from "../../../shared/components/SearchField";
+import { styles } from "../../../shared/theme/rifqTheme";
 import Copy from "../../../shared/components/Copy";
-import LineIcon from "../../../shared/components/LineIcon";
 import VetPage from "../../veterinarian/components/VetPage";
 import ClinicCard from "../../appointments/components/ClinicCard";
 import { Strip, Chip, Feedback } from "../../appointments/components/Controls";
@@ -16,18 +13,13 @@ export default function ClinicsScreen({ navigation }) {
   const { state: { userLocation }, getUserLocation } = useContext(LocationContext);
   const [search, setSearch] = useState("");
   const [service, select] = useState("");
-  const surface = useServiceTheme();
   const source = useDirectory();
   const now = useClock();
   useEffect(() => { if (!userLocation) getUserLocation(); }, [userLocation, getUserLocation]);
   const services = new Set(source.rows.flatMap(c => c.services));
   const rows = filterClinics(source.rows, search, service, userLocation);
   return <VetPage arabic title="العيادات البيطرية" onBack={navigation.goBack}>
-    <View style={[styles.input, surface.field, styles.row]}>
-      <LineIcon name="search" size={21} />
-      <TextInput accessibilityLabel="البحث" placeholder="اسم العيادة أو الطبيب" placeholderTextColor={colors.muted}
-        style={[styles.fill, styles.text, adminText]} value={search} onChangeText={setSearch} />
-    </View>
+    <SearchField placeholder="اسم العيادة أو الطبيب" value={search} onChangeText={setSearch} />
     <Strip>
       {["", ...services].map(s => <Chip key={s} label={s || "كل الخدمات"}
         selected={s === service} onPress={() => select(s)} />)}

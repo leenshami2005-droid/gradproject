@@ -1,5 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SignedInTheme, ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { styles } from "../../../shared/theme/rifqTheme";
 import { useContext } from "react";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
@@ -15,13 +15,13 @@ export default function CommunityPostsScreen({route}) {
   const focused = useIsFocused();
   if (!focused) return null;
   return (
-    <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
+    <SignedInTheme><ServiceSurface style={styles.page} edges={["top", "left", "right"]}>
       <CommunityPostsView key={state.user?.uid}
         hasPaw={route?.name === "communityposts"} currentUid={state.user?.uid}
         service={communityService}
         selectImageFromGallery={selectImageFromGallery}
         captureImageWithCamera={captureImageWithCamera}
       />
-    </SafeAreaView>
+    </ServiceSurface></SignedInTheme>
   );
 }

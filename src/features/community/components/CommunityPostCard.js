@@ -189,7 +189,7 @@ export default function CommunityPostCard({
 }
 
 const styles = StyleSheet.create({
-  card: { ...theme.rtl, gap: 8, padding: 14, backgroundColor: colors.white, borderRadius: 16 },
+  card: { ...theme.card, ...theme.rtl, gap: 10 },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: {
     width: 44, height: 44, borderRadius: 22, overflow: "hidden",
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   date: { fontSize: 13 },
   postText: { ...adminText, lineHeight: 25 },
   commentPreview: { gap: 2 },
-  carousel: { width: "100%", overflow: "hidden", borderRadius: 14, backgroundColor: colors.sageTint },
+  carousel: { width: "100%", overflow: "hidden", borderRadius: 18, backgroundColor: colors.sageTint },
   carouselTrack: { ...ltr },
   carouselPage: { height: 250, alignItems: "center", justifyContent: "center", ...ltr },
   postImage: { width: "100%", height: "100%" },

@@ -1,4 +1,5 @@
-import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
+import VetPage from "../../veterinarian/components/VetPage";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { styles } from "../../../shared/theme/rifqTheme";
 import { caseTypeLabels } from "../constants/reportTypes";
 import { rescueStatuses } from "../utils/rescueLifecycle";
@@ -7,7 +8,7 @@ import React, { useContext } from "react";
 import { View, Text } from "react-native";
 import { SOSContext } from "../context/SOSContext";
 
-export default function RescueDetailsScreen({ route }) {
+export default function RescueDetailsScreen({ route, navigation }) {
   const surface = useServiceTheme();
   const { reportId } = route.params;
 
@@ -18,8 +19,7 @@ export default function RescueDetailsScreen({ route }) {
   );
 
   if (surface.card) return (
-    <ServiceSurface style={styles.page}>
-      <View style={styles.content}>
+    <VetPage title="تفاصيل البلاغ" onBack={navigation.goBack}>
         <View style={[styles.card, surface.card]}>
           {report ? <>
             <Copy bold style={[styles.title,surface.title]}>{caseTypeLabels[report.caseType] || report.caseType}</Copy>
@@ -28,8 +28,7 @@ export default function RescueDetailsScreen({ route }) {
             <Copy style={styles.muted}>{rescueStatuses[report.status] || report.status}</Copy>
           </> : <Copy>البلاغ غير موجود</Copy>}
         </View>
-      </View>
-    </ServiceSurface>
+    </VetPage>
   );
   if (!report) {
     return <Text>البلاغ غير موجود</Text>;

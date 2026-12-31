@@ -261,12 +261,12 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center", backgroundColor: colors.sageTint,
   },
   settingsText: { color: colors.green },
-  filter: { minHeight: 40, paddingHorizontal: 17, justifyContent: "center", borderRadius: 20 },
-  selected: { backgroundColor: colors.green },
+  filter: { minHeight: 44, paddingHorizontal: 17, justifyContent: "center", borderRadius: 20 },
+  selected: { backgroundColor: "#49634F" },
   selectedText: { color: colors.white },
   fab: {
     position: "absolute", bottom: 16, width: 56, height: 56, borderRadius: 28,
-    alignItems: "center", justifyContent: "center", backgroundColor: colors.green,
+    alignItems: "center", justifyContent: "center", backgroundColor: "#49634F",
     boxShadow: "0px 3px 8px rgba(0,0,0,0.16)",
   },
   errorBanner: {

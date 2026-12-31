@@ -1,12 +1,11 @@
 import { tone, design } from "../../../shared/theme/sage";
 import SageScroll from "../../../shared/components/SageScroll";
-import { ArabicLayout } from "../../../shared/theme/AdminLayout";
 import LogoutButton from "../../../shared/components/LogoutButton";
 import CommunitySettings from "../../community/components/CommunitySettings";
 import ProfilePhoto from "../../veterinarian/components/ProfilePhoto";
 import LineIcon from "../../../shared/components/LineIcon";
 import { Pressable, StyleSheet, View } from "react-native";
-import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
+import { SignedInTheme, ServiceSurface } from "../../../shared/theme/ServiceTheme";
 import { styles, colors } from "../../../shared/theme/rifqTheme";
 import Button from "../../../shared/components/Button";
 import Copy from "../../../shared/components/Copy";
@@ -43,7 +42,7 @@ export default function AccountView({
     status === "pending" ? "تعديل طلب التوثيق" :
     status === "rejected" ? "إعادة تقديم الطلب" : "عرض حالة التوثيق";
 
-  return <ArabicLayout.Provider value={true}><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
+  return <SignedInTheme><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
     <SageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
       {!pawClearance && <Copy bold accessibilityRole="header" style={[styles.title, local.title]}>حسابي</Copy>}
       <View style={local.profile}>
@@ -94,7 +93,7 @@ export default function AccountView({
         <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
       </View>
     </SageScroll>
-  </ServiceSurface></ArabicLayout.Provider>;
+  </ServiceSurface></SignedInTheme>;
 }
 
 export function AccountCard({ title, children }) {
