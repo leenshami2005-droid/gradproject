@@ -7,7 +7,7 @@ import {
   connectFirestoreEmulator, getFirestore, doc, setDoc, getDocFromServer, deleteDoc,
   updateDoc, writeBatch, collection, query, where, getDocsFromServer, serverTimestamp, setLogLevel,
 } from "firebase/firestore";
-import { watchHelperStats, resolveReport, submitFlag } from "../src/features/sos/services/reliability.js";
+import { watchHelperStats, resolveReport, submitFlag, withdrawAssistance } from "../src/features/sos/services/reliability.js";
 
 function readHelperStats(database, uid) {
   return new Promise((resolve, reject) => {
@@ -46,7 +46,7 @@ await setDoc(doc(db, "users", owner), {
   specialty: null, verificationStatus: "not_required", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
 });
 const report = id => doc(db, "sos", id);
-async function fixture(name, size = 2) {
+async function fixture(name, size = 2, rescuer = false) {
   const id = run + "-" + name;
   await setDoc(report(id), {
     ownerId: owner, status: "active", createdAt: serverTimestamp(), caseType: "sick",
@@ -54,10 +54,11 @@ async function fixture(name, size = 2) {
   });
   const helpers = Array.from({ length: size }, (_, i) => id + "-" + i);
   await Promise.all(helpers.map(uid => setDoc(doc(client(uid), "users", uid), {
-    uid, email: uid + "@example.com", name: "Helper", accountType: "personal",
-    specialty: null, verificationStatus: "not_required", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    uid, email: uid + "@example.com", name: "Helper",
+    accountType: rescuer ? "professional" : "personal", specialty: rescuer ? "rescuer" : null,
+    verificationStatus: rescuer ? "unverified" : "not_required", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   })));
-  await Promise.all(helpers.map(uid => setDoc(doc(client(uid), "sos", id, "offers", uid), {
+  if (!rescuer) await Promise.all(helpers.map(uid => setDoc(doc(client(uid), "sos", id, "offers", uid), {
     helperId: uid, ratingEligible: true, assistanceType: "rescue", message: "", createdAt: serverTimestamp(),
   })));
   return { id, helpers };
@@ -311,4 +312,47 @@ test("owner feed, owner offer list, helper reads and live Account statistics acr
   } finally {
     stop();
   }
+});
+
+test("SOS transaction race keeps selection, rating, vote and professional history atomic", async () => {
+  const rounds = Number(process.env.RIFQ_SOS_RACE_ROUNDS || 8);
+  assert.ok(Number.isInteger(rounds) && rounds >= 8);
+  let closures = 0;
+  for (let i = 0; i < rounds; i++) {
+    const { id, helpers: [a] } = await fixture("tx-race-" + i, 1, true);
+    const own = client(a);
+    const offer = doc(own, "sos", id, "offers", a);
+    const pointer = doc(own, "users", a, "assistance", id);
+    const batch = writeBatch(own);
+    batch.set(offer, { helperId: a, identityVersion: 2, helperName: "Helper",
+      assistanceType: "rescue", ratingEligible: true, message: "", createdAt: serverTimestamp() });
+    batch.set(pointer, { createdAt: serverTimestamp() });
+    await batch.commit();
+    const close = () => resolveReport(db, owner, id, [{ helperId: a, stars: 5, comment: "Thanks" }], "rescued");
+    const withdraw = () => withdrawAssistance(own, a, id);
+    const first = i % 2 ? close : withdraw;
+    const second = i % 2 ? withdraw : close;
+    const results = await Promise.allSettled([first(), second()]);
+    const closed = results[i % 2 ? 0 : 1].status === "fulfilled";
+    closures += Number(closed);
+    const state = (await getDocFromServer(report(id))).data();
+    const stats = await readHelperStats(db, a);
+    const votes = await getDocsFromServer(query(collection(own, "sosVotes"), where("peerId", "==", a)));
+    assert.equal(results.filter(r => r.status === "fulfilled").length, 1,
+      JSON.stringify({ round:i, status:state.status, errors:results.map(r=>r.reason?.message) }));
+    assert.equal(state.status, closed ? "resolved" : "active");
+    assert.equal((await getDocFromServer(offer)).exists(), closed);
+    assert.equal((await getDocFromServer(pointer)).exists(), closed);
+    assert.equal(stats.completedCount, Number(closed));
+    assert.equal(stats.ratingCount, Number(closed));
+    assert.equal(votes.size, Number(closed));
+    if (closed) {
+      assert.equal(stats.average, 5);
+      const vote = votes.docs[0].data();
+      assert.equal(vote.reportId, id);
+      assert.equal(vote.ownerYes, true);
+      assert.equal(vote.peerYes, undefined);
+    }
+  }
+  console.log("SOS race winners", {closures, withdrawals: rounds-closures});
 });

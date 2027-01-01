@@ -1,7 +1,7 @@
 import { checkPublishing } from "../../admin/services/checkPublishing";
 import { watchData } from "../services/watchData";
 import createDataContext from "../../../shared/context/createDataContext";
-import { resolveReport, submitFlag } from "../services/reliability";
+import { resolveReport, submitFlag, withdrawAssistance } from "../services/reliability";
 import { auth, db } from "../../../config/firebase";
 import { assistanceTypes, canOffer, mayOfferVeterinaryHelp, noteLimit } from "../utils/rescueOffers";
 import { canChangeStatus, canDeleteReport, personalReportStatuses } from "../utils/rescueLifecycle";
@@ -180,21 +180,7 @@ const offerHelp = () => async (id, assistanceType, note) => {
   });
 };
 
-const withdrawOffer = () => async id => {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error("Sign in required");
-  const parent = doc(db, "sos", id);
-  const ref = doc(parent, "offers", uid);
-  await runTransaction(db, async transaction => {
-    const report = await transaction.get(parent);
-    if (!canOffer(report.data(), uid)) throw new Error("Withdrawal unavailable");
-    const own = await transaction.get(ref);
-    if (own.exists() && own.data().helperId === uid) {
-      transaction.delete(ref);
-      if (own.data().identityVersion===2) transaction.delete(doc(db,"users",uid,"assistance",id));
-    }
-  });
-};
+const withdrawOffer = () => id => withdrawAssistance(db, auth.currentUser?.uid, id);
 
 const { Context, Provider } = createDataContext(
   reducer,
