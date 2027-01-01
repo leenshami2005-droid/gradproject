@@ -1,10 +1,11 @@
+import { licenseError, statusLabels } from "../../verification/utils/verification.js";
 import { validCoordinates } from "../../auth/utils/registration.js";
 import { normalizeWhatsAppNumber } from "../../sos/utils/whatsappNumber.js";
 
 export const days = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 export const services = ["فحص عام", "تطعيمات", "علاج الإصابات", "العمليات الجراحية", "التعقيم", "الأسنان", "الفحوصات المخبرية", "خدمات الطوارئ"];
 
-export function clinicDraft(clinic) {
+export function clinicDraft(clinic = {}) {
   const { latitude, longitude } = clinic.location || {};
   return {
     name: clinic.name || "", location: { latitude, longitude },
@@ -51,7 +52,7 @@ export function validateClinic(input) {
 
 export function bookingReady(profile) {
   if (profile?.accountType !== "professional" || profile.specialty !== "veterinarian" || !profile.clinic?.location) return false;
-  return profile.verificationStatus === "verified" && !profile.clinicDisabled && completeClinic(profile.clinic);
+  return profile.verificationStatus === "verified" && profile.clinicVisible !== false && !profile.clinicDisabled && completeClinic(profile.clinic);
 }
 
 export function completeListing(listing) {
@@ -70,4 +71,37 @@ export function requiredClinic(input) {
 }
 export function completeClinic(input) {
   try { return !!requiredClinic(input); } catch { return false; }
+}
+
+export const visibilityHint = "يتطلب إظهار العيادة استكمال البيانات وتوثيق الحساب";
+
+// Review the submitted clinic until approval. Later operational edits live on the profile.
+export function clinicState(p, r, listed = false, restricted = false) {
+  const status = p.verificationStatus;
+  const paired = !!r && r.ownerId === p.uid && r.specialty === "veterinarian" && r.status === status;
+  const clinic = (paired && ["pending","rejected"].includes(status) && r.clinic) || p.clinic || {};
+  const c = clinicDraft(clinic);
+  const missing = [];
+  if (!p.name?.trim()) missing.push("اسم الطبيب");
+  if (!p.email?.trim()) missing.push("البريد الإلكتروني");
+  if (!c.name.trim() || c.name.trim().length > 100) missing.push("اسم العيادة");
+  if (!validCoordinates(c.location.latitude,c.location.longitude)) missing.push("الموقع");
+  if (!/\p{L}/u.test(c.address) || c.address.length > 250) missing.push("العنوان");
+  if (!c.description.trim() || c.description.length > 500) missing.push("نبذة العيادة");
+  if (!c.workingDays.length || c.workingDays.some(d => !days.includes(d))) missing.push("أيام الدوام");
+  if (!time.test(c.openingTime) || !time.test(c.closingTime) || c.openingTime >= c.closingTime) missing.push("ساعات الدوام");
+  if (!c.services.length || c.services.length > 12 || c.services.some(s => !s.trim() || s.length > 60)) missing.push("الخدمات");
+  if (!normalizeWhatsAppNumber(c.whatsappNumber)) missing.push("واتساب العيادة");
+  if (licenseError(r?.practiceLicenseNumber)) missing.push("رقم مزاولة المهنة");
+  if (licenseError(r?.clinicLicenseNumber)) missing.push("رقم ترخيص العيادة");
+  const complete = !missing.length && completeClinic(clinic);
+  const eligible = complete && paired && status === "verified";
+  const allowed = !p.clinicDisabled;
+  // An absent legacy projection without a known block needs explicit owner opt-in.
+  const shown = p.clinicVisible ?? (listed || !allowed || restricted || status !== "verified");
+  const label = !complete && !["rejected","revoked"].includes(status) ? "غير مكتمل"
+    : !paired && ["pending","verified"].includes(status) ? "غير موثق" : statusLabels[status] || "غير موثق";
+  return { clinic, missing, complete, eligible, shown, allowed, label, paired,
+    reviewable: paired && status === "pending" && !!r.submittedAt?.toMillis && !!r.updatedAt?.toMillis && !!r.clinic,
+    visible: eligible && shown && allowed && listed && !restricted };
 }

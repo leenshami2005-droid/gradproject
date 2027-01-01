@@ -1,3 +1,4 @@
+import useReturnAfterSave from "../../shared/hooks/useReturnAfterSave";
 import { styles } from "../../shared/theme/rifqTheme";
 import { useMemo, useState } from "react";
 import { Alert, Modal } from "react-native";
@@ -68,10 +69,11 @@ function Form({store,close}) {
 }
 
 export default function StoreEditor({route,navigation}) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const id = route.params?.id;
   const source = useRecords(useMemo(()=>id?doc(db,"petStores",id):null,[id]));
   return <VetPage title={id?"تعديل المتجر":"إضافة متجر"} onBack={navigation.goBack}>
     <Feedback source={source} empty={id && !source.rows.length && "المتجر غير متاح."} />
-    {(!id || !!source.rows.length) && <Form store={source.rows[0]} close={navigation.goBack} />}
+    {(!id || !!source.rows.length) && <Form store={source.rows[0]} close={returnAfterSave} />}
   </VetPage>;
 }

@@ -5,7 +5,6 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Stores from "../features/stores/Directory";
 import StoreEditor from "../features/stores/StoreEditor";
 import PersonalTabs from "./PersonalTabs";
-import { AssistantSoon } from "./PawMenu";
 import { AdminLayout } from "../shared/theme/AdminLayout";
 import { AdminStatistics, AdminHome, AdminAccount, AdminList } from "../features/admin/screens/AdminLists";
 import { AdminMember, AdminReport } from "../features/admin/screens/AdminDetails";
@@ -35,7 +34,6 @@ export default function AdminNavigator() {
       <SignedInTheme><Stack.Navigator screenOptions={{ animation: reduce === false ? "fade" : "none",  headerShown: false }}>
         <Stack.Screen name="AdminTabs" component={AdminTabs} />
         <Stack.Screen name="Reports" component={AdminList} />
-        <Stack.Screen name="Assistant" component={AssistantSoon} />
         <Stack.Screen name="AdminStores" component={Stores} />
         <Stack.Screen name="StoreEditor" component={StoreEditor} />
         <Stack.Screen name="Users" component={AdminList} />

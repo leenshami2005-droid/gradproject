@@ -102,7 +102,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
         <Copy>المنطقة: {report.area}</Copy>
         <Copy>{lost ? "تاريخ الفقدان" : "تاريخ العثور"}: {displayPetBirthDate(report.eventDate)}</Copy>
         {contactUrl ? (
-          <Copy bold={false} style={theme.text} selectable>رقم الواتساب: {report.phone}</Copy>
+          <Copy bold={false} style={[theme.text,theme.center]} selectable>رقم الواتساب: {report.phone}</Copy>
         ) : (
           <Copy bold={false} style={theme.muted}>لا يتوفر رقم واتساب صالح لهذا الإعلان.</Copy>
         )}

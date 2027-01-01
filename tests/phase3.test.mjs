@@ -90,3 +90,14 @@ test("single history entry, named optional pet chips and native pin refinement",
   assert.match(post, /pagingEnabled/);
   assert.match(post, /open && !ownPost/);
 });
+
+import { contactFields } from "../src/config/support.js";
+test("official channels can be cleared independently and only open normalized contact URLs",()=>{
+  const valid=contactFields({whatsapp:"٠٧٩١٢٣٤٥٦٧",email:" help@example.org "});
+  assert.deepEqual(channels(valid).map(pair=>pair[1]),["https://wa.me/962791234567","mailto:help@example.org"]);
+  assert.deepEqual(contactFields({whatsapp:" ",email:""}),support);
+  assert.equal(channels({...valid,email:""}).length,1);
+  for (const email of ["a@-example.org","a..b@example.org","a@example.org?cc=x","name@domain"])
+    assert.throws(()=>contactFields({...valid,email}));
+  assert.throws(()=>contactFields({...valid,whatsapp:"123"}));
+});

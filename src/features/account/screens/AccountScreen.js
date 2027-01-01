@@ -1,7 +1,7 @@
 import { RescueInbox } from "../../impact/Confirmations";
 import { PersonalImpact } from "../../impact/ImpactPanels";
 import { useContext, useState, useEffect } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import AccountView, { AccountCard, Option } from "../components/AccountView";
 import Copy from "../../../shared/components/Copy";
 import { styles } from "../../../shared/theme/rifqTheme";
@@ -22,7 +22,6 @@ function PersonalOptions({ uid, navigation, personal }) {
 
   return <>
     <AccountCard title="إدارة الحساب">
-      <Option icon="paw" label={`حيواناتي (${pets.length.toLocaleString("ar")})`} onPress={() => navigation.navigate("MyPets")} />
       {personal && <>
         <Option icon="calendar" label="حجوزاتي" onPress={() => navigation.navigate("MyAppointments")} />
         <Option icon="inbox" label="بلاغاتي" onPress={() => navigation.navigate("MyReports")} />
@@ -31,6 +30,12 @@ function PersonalOptions({ uid, navigation, personal }) {
       </>}
     </AccountCard>
     <View style={styles.stack}>
+      <View style={[styles.row, styles.rtl, {justifyContent:"space-between"}]}>
+        <Copy bold style={styles.heading}>حيواناتي</Copy>
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => navigation.navigate("MyPets")}>
+          <Copy bold={false} style={[styles.muted,{fontSize:13}]}>عرض المزيد</Copy>
+        </Pressable>
+      </View>
       {!!pets.length && <ScrollView horizontal style={styles.rtl} showsHorizontalScrollIndicator={false}
         contentContainerStyle={[styles.rtl, { flexGrow: 1, gap: 12, paddingVertical: 6 }]}>
         {pets.map(pet => <View key={pet.id} style={{ width: Math.min(320, width - 54) }}>

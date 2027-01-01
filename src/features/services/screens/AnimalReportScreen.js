@@ -1,3 +1,4 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import { Alert, Linking, View } from "react-native";
 import { auth, db } from "../../../config/firebase";
 import { ArabicLayout } from "../../../shared/theme/AdminLayout";
@@ -10,6 +11,7 @@ import { checkPublishing } from "../../admin/services/checkPublishing";
 import { animals, dangerLocation, reportFields, publishDanger } from "../../rescuer/cases";
 
 export default function AnimalReportScreen({ navigation }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   async function submit({ category, description, phone, location, address, uri }) {
     const uid = auth.currentUser.uid;
     const data = { category, description, phone, ...dangerLocation(location, address) };
@@ -17,7 +19,7 @@ export default function AnimalReportScreen({ navigation }) {
     await checkPublishing();
     const image = await resolveImageForSave(uri);
     await publishDanger(db, uid, data, image);
-    navigation.goBack();
+    returnAfterSave();
     Alert.alert("تم إرسال البلاغ", "تابع حالته من بلاغاتي. رفق لا يضمن الاستجابة الفورية.");
     return true;
   }

@@ -1,3 +1,4 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -21,6 +22,7 @@ const blank = {
 };
 
 export default function AdoptionFormScreen({ navigation, route }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const surface = useServiceTheme();
   const id = route.params?.id;
   const uid = useContext(AuthContext).state.user?.uid;
@@ -70,8 +72,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
       listingFields(form);
       const image = await resolveImageForSave(form.imageUrl, form.imagePublicId);
       await saveListing({ ...form, ...image }, id);
-      if (!navigation.isFocused()) return;
-      navigation.goBack();
+      returnAfterSave();
     } catch (err) {
       setError(errorText(err));
     } finally {

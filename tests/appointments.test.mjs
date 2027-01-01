@@ -41,7 +41,7 @@ test("directory eligibility, minimal details, search and distance with or withou
   assert.equal(first.email, undefined);
   const second = { ...first, veterinarianName: "أحمد", services: ["تطعيم"], location: { latitude: 32, longitude: 35 } };
   const list = [first, second];
-  assert.deepEqual(filterClinics(list, " doct ", "", null), [first]);
+  assert.deepEqual(filterClinics(list, " doct ", "", null), []);
   assert.deepEqual(filterClinics(list, "عيادة", "تطعيم"), [second]);
   assert.equal(filterClinics(list, "", "", second.location)[0].distance, 0);
 });
@@ -95,4 +95,33 @@ test("invalid locations stay accessible after nearby clinics without coordinate 
   assert.deepEqual(filterClinics(rows, "", "", { latitude: NaN }).map(c => c.id), [0, 1, 2]);
   assert.equal(clinicAddress("31.952، 35.903"), "");
   assert.equal(clinicAddress("عمّان، شارع الجامعة"), "عمّان، شارع الجامعة");
+});
+
+import { clinicState } from "../src/features/veterinarian/utils/clinic.js";
+
+test("clinic visibility matrix, missing fields, review eligibility and legacy projection defaults", () => {
+  const p={uid:"vet",name:"Vet",email:"v@example.org",accountType:"professional",specialty:"veterinarian",verificationStatus:"verified",clinic};
+  const r={ownerId:p.uid,specialty:p.specialty,status:"verified",practiceLicenseNumber:"P1",clinicLicenseNumber:"C2",clinic};
+  for (const clinicVisible of [true,false]) for (const clinicDisabled of [true,false]) {
+    const profile={...p,clinicVisible,clinicDisabled};
+    assert.equal(clinicState(profile,r,true).visible,clinicVisible && !clinicDisabled);
+    assert.equal(!!publicClinic(profile),clinicVisible && !clinicDisabled);
+  }
+  assert.ok(clinicState(p,r,true).visible);
+  assert.equal(clinicState(p,r,false).shown,false);
+  assert.equal(clinicState(p,r,true,true).visible,false);
+  assert.equal(clinicState(p,null,true).eligible,false);
+  for (const status of ["pending","rejected","revoked","unverified"]) {
+    const state=clinicState({...p,verificationStatus:status},{...r,status},true);
+    assert.equal(state.eligible,false);
+    assert.equal(state.visible,false);
+  }
+  const pending={...p,verificationStatus:"pending"};
+  const stamp={toMillis:()=>1};
+  assert.equal(clinicState(pending,null).reviewable,false);
+  assert.equal(clinicState(pending,{...r,status:"pending",submittedAt:stamp,updatedAt:stamp}).reviewable,true);
+  assert.equal(clinicState(pending,{...r,status:"pending",ownerId:"other",submittedAt:stamp,updatedAt:stamp}).reviewable,false);
+  const incomplete=clinicState({...p,clinic:{...clinic,address:"",services:[]}},r,true);
+  assert.equal(incomplete.eligible,false);
+  assert.deepEqual(incomplete.missing,["العنوان","الخدمات"]);
 });

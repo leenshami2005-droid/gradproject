@@ -1,3 +1,5 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
+import {clinicState} from "../utils/clinic";
 import {recoverPending} from "../../verification/services/recoverPending";
 import ClinicForm from "../components/ClinicForm";
 import SageScroll from "../../../shared/components/SageScroll";
@@ -5,7 +7,7 @@ import { useContext, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
-import { canEditVerification, licenseError, statusLabels } from "../../verification/utils/verification";
+import { canEditVerification, licenseError } from "../../verification/utils/verification";
 import { editPending } from "../../verification/services/editPending";
 import useApplication from "../../verification/services/useApplication";
 import { Feedback } from "../../appointments/components/Controls";
@@ -87,10 +89,12 @@ function VerificationForm({ profile, uid, request, close }) {
 }
 
 export default function VerificationScreen({ navigation }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const { state: { profile } } = useContext(AuthContext);
   const status = profile.verificationStatus;
   const source = useApplication(profile.uid);
   const request = source.rows[0];
+  const state=clinicState(profile,request);
   const recovering=status==="pending" && !source.loading && !source.error && !request;
   const reason = request?.status === status && request.rejectionReason;
   const editable = canEditVerification(status) || status==="verified";
@@ -104,15 +108,16 @@ export default function VerificationScreen({ navigation }) {
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
-        {status !== "unverified" && <View style={local.status}>
-          <LineIcon name="shield" color={status === "verified" && !profile.clinicDisabled ? colors.green : colors.muted} />
-          <Copy bold style={[local.arabic, local.statusLabel]}>{recovering?"تفاصيل الطلب السابق غير متاحة. أدخل بياناتك لإرسال طلب جديد.":status === "pending" ? "طلب التوثيق قيد المراجعة" : statusLabels[status]}</Copy>
+        {!source.loading && !source.error && <View style={local.status}>
+          <LineIcon name="shield" color={state.eligible ? colors.green : colors.muted} />
+          <Copy bold style={[local.arabic, local.statusLabel]}>{recovering?"تفاصيل الطلب السابق غير متاحة. أدخل بياناتك لإرسال طلب جديد.":state.label}</Copy>
         </View>}
+        {!source.loading && !source.error && !!state.missing.length && <Copy style={styles.muted}>البيانات المطلوبة · {state.missing.join("، ")}</Copy>}
         {!!reason && <Copy style={[local.arabic, styles.muted]}>{reason}</Copy>}
         <Feedback source={source} />
         {editable && !source.loading && !source.error && (
           request?.status === status || !request
-            ? <VerificationForm profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={navigation.goBack} />
+            ? <VerificationForm profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={returnAfterSave} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
       </SageScroll>

@@ -262,18 +262,28 @@ test("trusted verification changes allow clinic and name edits without allowing 
   }
 });
 
-const readyClinic = { ...validateClinic({ ...clinic, description:"عيادة",address:"عمان",workingDays: days, openingTime: "10:00",
-  closingTime: "12:00", services: ["فحص"], whatsappNumber: "0791234567" }).data, location };
+const readyClinic = validateClinic({ ...clinic, description:"عيادة",address:"عمان",workingDays: days, openingTime: "10:00",
+  closingTime: "12:00", services: ["فحص"], whatsappNumber: "0791234567" }).data;
 const input = (timeKey = 600) => ({ dateKey: dateKey(Date.now() + dayMs), timeKey,
   reason: "فحص", notes: "test", phone: "0797654321" });
 const appointment = (account, id) => doc(account.db, "veterinaryAppointments", id);
 const slot = (account, vet, key) => doc(account.db, "clinicSlots", vet.uid, "slots", key);
 const readData = async ref => (await getDocFromServer(ref)).data();
 const listing = (account, vet) => doc(account.db, "publicClinics", vet.uid);
+async function approveClinic(vet) {
+  const adminId = randomUUID();
+  await seed("administrators/" + adminId, {active:{booleanValue:true}});
+  await submitVerification(vet.db,vet.uid,numbers);
+  await moderate(reviewer(adminId),adminId,{
+    action:"approve", id:vet.uid, expected:(await readData(vet.ref)).updatedAt,
+    submittedAt:(await readData(doc(vet.db,"verificationRequests",vet.uid))).submittedAt,
+  });
+}
+
 async function practice() {
   const vet = await register(true);
   await syncClinic(vet.db, vet.uid, { clinic: readyClinic });
-  await seedStatus(vet.uid, "verified");
+  await approveClinic(vet);
   await syncClinic(vet.db,vet.uid);
   return vet;
 }
@@ -288,7 +298,7 @@ test("only verified complete public projections, bound to profile changes, no pr
   assert.equal(await readData(ref), undefined);
   const forged = publicClinic({ ...(await readData(vet.ref)), verificationStatus: "verified" });
   await denied(setDoc(ref, { ...forged, updatedAt: serverTimestamp() }));
-  await seedStatus(vet.uid, "verified");
+  await approveClinic(vet);
   await syncClinic(vet.db, vet.uid);
   const data = await readData(listing(owner, vet));
   assert.equal(data.clinicName, readyClinic.name);

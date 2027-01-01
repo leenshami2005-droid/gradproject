@@ -61,3 +61,33 @@ for (const [role, expected] of Object.entries({
     }
   });
 }
+
+import { returnAfterSave } from "../src/shared/hooks/useReturnAfterSave.js";
+
+test("failed submissions stay open and one focused success returns to the subscribed list", () => {
+  let focused=true, pops=0;
+  const navigation={isFocused:()=>focused,goBack:()=>pops++};
+  const returned={current:false};
+  assert.equal(returnAfterSave(navigation,returned,false),false);
+  focused=false;
+  assert.equal(returnAfterSave(navigation,returned,true),false);
+  assert.equal(pops,0);
+  focused=true;
+  assert.ok(returnAfterSave(navigation,returned,true));
+  assert.equal(returnAfterSave(navigation,returned,true),false);
+  assert.equal(pops,1);
+  for (const path of ["pets/screens/MyPetsScreen","lostFound/screens/LostFoundScreen","appointments/services/useAppointments","rescuer/Controls"])
+    assert.match(read("features/"+path),/useFocusEffect/);
+});
+
+test("admin history has one account entry, four tabs and no duplicate clinic review screen", () => {
+  const admin=read("navigation/AdminNavigator");
+  assert.deepEqual([...admin.matchAll(/<Tabs.Screen name="(\w+)"/g)].map(m=>m[1]),["Dashboard","Statistics","Review","AdminAccount"]);
+  assert.doesNotMatch(admin,/Assistant/);
+  const lists=read("features/admin/screens/AdminLists");
+  assert.equal(lists.match(/navigate\("History"\)/g).length,1);
+  assert.match(lists.slice(lists.indexOf("function AdminAccount")),/navigate\("History"\)/);
+  const details=read("features/admin/screens/AdminDetails");
+  assert.doesNotMatch(details,/push\("Member"/);
+  assert.match(details,/state.reviewable/);
+});

@@ -1,19 +1,23 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import { rtl } from "../../../shared/theme/direction";
 import React, { useContext, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { adminText } from "../../../shared/theme/AdminLayout";
 import SOSForm from "../components/SOSForm";
 import { SOSContext } from "../context/SOSContext";
 
 export default function EmergencyScreen({ navigation }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const { addreport } = useContext(SOSContext);
   const [submissionResult, setSubmissionResult] = useState(null);
 
   async function handleSubmit(submission) {
     try {
       const submitted = await addreport(submission);
-      setSubmissionResult(submitted);
+      if (returnAfterSave(submitted)) {
+        Alert.alert("تم إرسال البلاغ بنجاح.");
+      } else setSubmissionResult(submitted);
       return submitted;
     } catch {
       setSubmissionResult(false);

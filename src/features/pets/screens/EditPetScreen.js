@@ -1,3 +1,4 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import { useContext, useState } from "react";
 import { Modal, View , Alert } from "react-native";
 import BaseCard from "../../../shared/components/BaseCard";
@@ -10,6 +11,7 @@ import { PetsContext } from "../context/PetsContext";
 import { styles } from "../../../shared/theme/rifqTheme";
 
 export default function EditPetScreen({ navigation, route }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const context = useContext(PetsContext);
 const { state, editpet, deletepet } = context;
 
@@ -26,9 +28,7 @@ const [loading, setLoading] = useState(false);
       return false;
     }
 
-    if (saved === true && navigation.isFocused()) {
-      navigation.goBack();
-    }
+    returnAfterSave(saved === true);
     return saved === true;
   }
 

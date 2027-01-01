@@ -1,4 +1,4 @@
-import { completeClinic } from "../../veterinarian/utils/clinic.js";
+import { clinicState, completeClinic } from "../../veterinarian/utils/clinic.js";
 import {completeRescuer, skills} from "../../rescuer/cases.js";
 import { collection, doc, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { publicClinic } from "../../appointments/services/directory.js";
@@ -7,7 +7,7 @@ export const actions = {
   correct:"تصحيح تخصصات المنقذ", createStore:"إضافة متجر", editStore:"تعديل متجر", activateStore:"نشر متجر", deactivateStore:"إخفاء متجر",
   hideDanger:"إخفاء البلاغ", restoreDanger:"إظهار البلاغ", releaseDanger:"تحرير المهمة",
   approve: "قبول التوثيق", reject: "رفض التوثيق", revoke: "سحب التوثيق", restore: "استعادة التوثيق",
-  disable: "تعطيل العيادة", enable: "تفعيل العيادة", restrict: "تقييد الحساب", lift: "رفع التقييد",
+  disable: "إيقاف ظهور العيادة", enable: "السماح بظهور العيادة", restrict: "تقييد الحساب", lift: "رفع التقييد",
   hidePost: "إخفاء المنشور", restorePost: "استعادة المنشور", hideSOS: "إخفاء حالة الإنقاذ",
   restoreSOS: "استعادة حالة الإنقاذ", dismiss: "رفض الشكوى", resolve: "اعتماد الشكوى",
 };
@@ -44,7 +44,8 @@ export async function moderate(db, adminId, input) {
       const account=(await tx.get(doc(db,"users",id))).data();
       if(account?.specialty==="veterinarian"){
         const listing=doc(db,"publicClinics",id);
-        const projection=publicClinic(account);
+        const application=(await tx.get(doc(db,"verificationRequests",id))).data();
+        const projection=clinicState(account,application).eligible && publicClinic(account);
         if(action==="lift" && projection) tx.set(listing,{...projection,updatedAt:at});
         else tx.delete(listing);
       }
@@ -124,22 +125,29 @@ export async function moderate(db, adminId, input) {
         const reviewing = ["approve","reject","correct"].includes(action);
         if (reviewing) check(data?.status === (action==="correct"?"verified":"pending") && data.submittedAt.isEqual(input.submittedAt)
           && data.updatedAt.isEqual(input.requestUpdatedAt ?? input.submittedAt));
+        if (!rescuer && reviewing) check(clinicState(vet,data).reviewable);
         if(action==="correct") check(rescuer && !data.approved?.length);
         if(status==="verified" && rescuer) {
-          check(input.approved?.length && input.approved.every(k=>Object.hasOwn(skills,k) && data.specialties.includes(k)));
+          if (!input.approved?.length) throw new Error("يرجى اعتماد تخصص واحد على الأقل");
+          check(input.approved.every(k=>Object.hasOwn(skills,k) && data.specialties.includes(k)));
           if(action==="approve") check(completeRescuer(data));
         }
         if(status==="verified" && !rescuer){
           if(action==="approve") updates.clinic=data?.clinic;
-          check(completeClinic(action==="approve"?updates.clinic:vet.clinic));
+          check(clinicState(vet,data).paired && clinicState(vet,data).complete && completeClinic(action==="approve"?updates.clinic:vet.clinic));
         }
         if (rescuer) check(data && Array.isArray(input.approved || []));
         if (data) tx.update(request, { ...(reviewing ? {reviewedVersion:data.updatedAt} : {}), ...(rescuer ? {approved:status === "verified" ? input.approved || [] : []} : {}), status, updatedAt: at, auditId, rejectionReason: status === "verified" ? null : reason });
         updates.verificationStatus = status;
-      } else updates.clinicDisabled = action === "disable";
+      } else {
+        const application=(await tx.get(doc(db,"verificationRequests",id))).data();
+        check(clinicState(vet,application).eligible);
+        updates.clinicDisabled = action === "disable";
+        updates.clinicVisibilityReason = updates.clinicDisabled ? reason : "";
+      }
       const next = { ...vet, ...updates };
       tx.update(userRef, updates);
-      tx.set(doc(db, "badgeBlocks", id), { blocked: next.verificationStatus !== "verified" || !!next.clinicDisabled });
+      tx.set(doc(db, "badgeBlocks", id), { blocked: next.verificationStatus !== "verified" });
       const projection = !restricted && !rescuer && publicClinic(next);
       if (projection) tx.set(listing, { ...projection, updatedAt: at });
       else if (listed) tx.delete(listing);

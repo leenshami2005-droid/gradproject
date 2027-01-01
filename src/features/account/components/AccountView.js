@@ -1,3 +1,4 @@
+import {clinicState} from "../../veterinarian/utils/clinic";
 import ContactUs from "../../../shared/components/ContactUs";
 import {incomplete} from "../../verification/Completion";
 import useApplication from "../../verification/services/useApplication";
@@ -35,6 +36,7 @@ export default function AccountView({
   const application=useApplication(status?profile.uid:null);
   const orphan=status==="pending" && !application.loading && !application.error && !application.rows.length;
   const missing=status && !application.loading && !application.error && incomplete(profile,application.rows[0]);
+  const clinic = profile.specialty === "veterinarian" && !application.loading && !application.error && clinicState(profile,application.rows[0]);
   const tone = {
     verified: { color: colors.green, backgroundColor: colors.sageTint },
     pending: { color: colors.ink, backgroundColor: colors.goldTint },
@@ -65,13 +67,14 @@ export default function AccountView({
         <View style={[styles.row, local.role]}>
           <Copy>{role}</Copy>
           {status && <View style={[local.badge, { backgroundColor: tone.backgroundColor }]}>
-            {status === "verified" && !profile.clinicDisabled && <LineIcon name="shield" size={15} />}
-            <Copy style={{ color: tone.color, fontSize: 13 }}>{missing?"غير مكتمل · ":""}{statusLabels[status]}</Copy>
+            {status === "verified" && (!clinic || clinic.eligible) && <LineIcon name="shield" size={15} />}
+            <Copy style={{ color: tone.color, fontSize: 13 }}>{clinic ? clinic.label : (missing?"غير مكتمل · ":"") + statusLabels[status]}</Copy>
           </View>}
         </View>
         {!!profile.clinic?.name && <Copy style={local.caption}>{profile.clinic.name}</Copy>}
         {status === "pending" && !application.loading && !application.error && <Copy style={local.caption}>{orphan?"تفاصيل الطلب غير متاحة. يرجى تقديم طلب جديد.":"طلب التوثيق قيد المراجعة"}</Copy>}
-        {profile.clinicDisabled && <Copy style={styles.error}>العيادة غير متاحة للحجز بقرار الإدارة</Copy>}
+        {clinic && !!clinic.missing.length && <Copy style={local.caption}>البيانات المطلوبة · {clinic.missing.join("، ")}</Copy>}
+        {profile.clinicDisabled && <Copy style={styles.error}>تم إيقاف ظهور عيادتك من قبل الإدارة {profile.clinicVisibilityReason}</Copy>}
       </View>
       {draft !== null && <View style={styles.stack}>
         <FormInput label="الاسم" autoComplete="name" maxLength={80} value={draft}

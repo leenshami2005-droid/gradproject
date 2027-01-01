@@ -532,3 +532,66 @@ test("orphan veterinarian recovers once with a complete private submission and n
   await assert.rejects(submit());
   assert.ok(completeListing(await read(v,"publicClinics",v.uid)));
 });
+
+test("contact configuration is limited to two optional public fields and active administrators",async()=>{
+  const member=await account();
+  const config=user=>ref(user,"configuration","contact");
+  const data={whatsapp:phone,email:"help+vet@example.org"};
+  await deny(setDoc(config(member),data));
+  await setDoc(ref(root,"administrators",member.uid),{active:false});
+  await deny(setDoc(config(member),data));
+  for (const bad of [{email:"x..x@example.com"},{whatsapp:"123"},{adminId:admin.uid}])
+    await deny(setDoc(config(admin),{...data,...bad}));
+  for (const fields of [data,{...data,email:""},{...data,whatsapp:""},{email:"",whatsapp:""}]) {
+    await setDoc(config(admin),fields);
+    assert.deepEqual((await getDocFromServer(config(member))).data(),fields);
+  }
+});
+
+test("independent clinic controls protect stale bookings and preserve prior appointments",async()=>{
+  const v=await practice(), owner=await account();
+  const id=await book(owner,v);
+  const listing=()=>read(owner,"publicClinics",v.uid);
+  const prior=await listing();
+  const show=clinicVisible=>syncClinic(v.db,v.uid,{clinicVisible});
+  await deny(updateDoc(ref(admin,"users",v.uid),{clinicVisible:false,updatedAt:stamp()}));
+  await deny(updateDoc(ref(v,"users",v.uid),{clinicVisible:false,updatedAt:stamp()}));
+  await show(false);
+  assert.equal(await listing(),undefined);
+  await deny(setDoc(ref(v,"publicClinics",v.uid),{...prior,updatedAt:stamp()}));
+  await assert.rejects(book(owner,v,630));
+  await changeBooking(v.db,v.uid,id,"accepted");
+  await vetAction("disable",v);
+  assert.equal((await read(v,"users",v.uid)).clinicVisible,false);
+  assert.equal(await listing(),undefined);
+  await show(true);
+  assert.equal(await listing(),undefined);
+  await assert.rejects(book(owner,v,630));
+  await vetAction("enable",v);
+  assert.ok(await listing());
+  await book(owner,v,630);
+  await show(false);
+  await vetAction("revoke",v);
+  await deny(updateDoc(ref(v,"users",v.uid),{clinicVisible:true,updatedAt:stamp()}));
+  await vetAction("restore",v);
+  assert.equal(await listing(),undefined);
+  assert.equal((await read(owner,"veterinaryAppointments",id)).status,"accepted");
+});
+
+test("unlisted legacy clinics require opt-in, and a missing approval cannot authorize a stale listing",async()=>{
+  const v=await practice(),owner=await account();
+  const listing=ref(root,"publicClinics",v.uid);
+  const {visibilityVersion,...legacy}=await read(owner,"publicClinics",v.uid);
+  assert.equal(visibilityVersion,1);
+  await setDoc(listing,legacy);
+  assert.ok(await read(owner,"publicClinics",v.uid));
+  await deleteDoc(listing);
+  await syncClinic(v.db,v.uid);
+  assert.equal(await read(owner,"publicClinics",v.uid),undefined);
+  await syncClinic(v.db,v.uid,{clinicVisible:true});
+  await setDoc(listing,legacy);
+  await deleteDoc(ref(root,"verificationRequests",v.uid));
+  await deny(read(owner,"publicClinics",v.uid));
+  await assert.rejects(book(owner,v));
+  await deny(updateDoc(ref(v,"users",v.uid),{clinicVisible:false,updatedAt:stamp()}));
+});

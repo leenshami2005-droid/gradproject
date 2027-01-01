@@ -1,3 +1,4 @@
+import useReturnAfterSave from "../../shared/hooks/useReturnAfterSave";
 import {recoverPending} from "../verification/services/recoverPending";
 import { useState, useContext } from "react";
 import { View } from "react-native";
@@ -21,7 +22,7 @@ export function Profile({data:r}) {
     <Copy selectable style={{direction:"ltr",writingDirection:"ltr",textAlign:"right"}}>{r.phone}</Copy>
     <Copy>سنوات الخبرة · {r.years}</Copy>
     {!!r.organization && <Copy>{r.organization}</Copy>}
-    <Copy>التخصصات · {r.specialties.map(k=>skills[k]).join("، ")}</Copy>
+    <Copy>التخصصات · {(r.specialties || []).map(k=>skills[k]).join("، ")}</Copy>
     <Copy bold>التخصصات المعتمدة · {(r.approved || []).map(k=>skills[k]).join("، ") || "لا يوجد"}</Copy>
     {!!r.experience && <Copy>الخبرة · {r.experience}</Copy>}
     {!!r.evidence && <Copy selectable>معلومات داعمة · {r.evidence}</Copy>}
@@ -41,7 +42,8 @@ export function RescuerReview({request:r,decision,reload}) {
     {(correction || ["pending","revoked"].includes(r.status)) && <>
       <Copy bold style={styles.heading}>تخصصات التدخل المعتمدة</Copy>
       <Copy>راجع الخبرة واختر تخصصاً واحداً على الأقل للموافقة. يقتصر الوصول إلى البلاغات على ما تختاره.</Copy>
-      <Options multiple values={Object.fromEntries(r.specialties.map(k=>[k,skills[k]]))} value={approved} onChange={set} />
+      {!approved.length && <Copy style={styles.error}>يرجى اعتماد تخصص واحد على الأقل</Copy>}
+      <Options multiple values={Object.fromEntries((r.specialties || []).filter(k=>Object.hasOwn(skills,k)).map(k=>[k,skills[k]]))} value={approved} onChange={set} />
     </>}
     <Decision key={approved.join()} options={(actions[r.status]||[]).filter(a=>approved.length || ["reject","revoke"].includes(a)).map(action=>({...decision(action),approved}))} reload={reload} />
   </>;
@@ -73,6 +75,7 @@ function ApplicationForm({request,close}) {
   </>;
 }
 export function Application({navigation}) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const {state:{profile}}=useContext(AuthContext);
   const source=useApplication(profile.uid);
   const request=source.rows[0];
@@ -80,7 +83,7 @@ export function Application({navigation}) {
     <Feedback source={source} />
     {!source.loading && !source.error && (canEditVerification(profile.verificationStatus) &&
       (request ? request.status === profile.verificationStatus : ["pending","unverified"].includes(profile.verificationStatus))
-      ? <ApplicationForm key={request?.status || "new"} request={request} close={navigation.goBack} />
+      ? <ApplicationForm key={request?.status || "new"} request={request} close={returnAfterSave} />
       : request ? <Profile data={request} /> : <Copy>بيانات الطلب غير متاحة. تواصل مع الإدارة.</Copy>)}
   </VetPage>;
 }

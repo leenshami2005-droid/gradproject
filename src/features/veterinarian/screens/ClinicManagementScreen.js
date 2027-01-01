@@ -1,4 +1,12 @@
-import { useContext, useState } from "react";
+import { doc } from "firebase/firestore";
+import { db } from "../../../config/firebase";
+import { activeRestriction } from "../../admin/services/moderation";
+import { Feedback } from "../../appointments/components/Controls";
+import { useClock, useDirectory } from "../../appointments/services/useAppointments";
+import { syncClinic } from "../../appointments/services/directory";
+import { useRecords, Submit } from "../../rescuer/Controls";
+import useApplication from "../../verification/services/useApplication";
+import { useContext, useMemo, useState } from "react";
 import { Image, View } from "react-native";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import VetPage from "../components/VetPage";
@@ -8,17 +16,23 @@ import Copy from "../../../shared/components/Copy";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
 import ClinicForm from "../components/ClinicForm";
 import ClinicLocation from "../components/ClinicLocation";
-import { bookingReady, clinicDraft, completeClinic } from "../utils/clinic";
+import { clinicState, clinicDraft, visibilityHint } from "../utils/clinic";
 
 export default function ClinicManagementScreen({ navigation }) {
   const { state: { profile } } = useContext(AuthContext);
   const [editing, setEditing] = useState(false);
   const [broken, setBroken] = useState(null);
-  const clinic = clinicDraft(profile.clinic);
+  const application = useApplication(profile.uid);
+  const directory = useDirectory(profile.uid);
+  const restriction = useRecords(useMemo(() => doc(db,"restrictions",profile.uid),[profile.uid]));
+  const restricted = activeRestriction(restriction.rows[0],useClock());
+  const pending = [application, directory, restriction].find(source => source.loading || source.error);
+  const state = clinicState(profile,application.rows[0],!!directory.rows.length,restricted);
+  const clinic = clinicDraft(state.clinic);
   const close = () => setEditing(false);
   return <VetPage key={String(editing)} title={editing ? "تعديل العيادة" : "إدارة العيادة"}
     onBack={editing ? close : navigation.goBack}>
-    {editing ? <ClinicForm profile={profile} close={close} /> : <>
+    {editing ? <ClinicForm profile={profile} close={close} /> : pending ? <Feedback source={pending} /> : <>
       <View style={styles.card}>
         {clinic.imageUrl && clinic.imageUrl !== broken &&
           <Image source={{ uri: clinic.imageUrl }} onError={() => setBroken(clinic.imageUrl)}
@@ -28,10 +42,20 @@ export default function ClinicManagementScreen({ navigation }) {
           <Copy bold style={[styles.fill, { fontSize: 22 }]}>{clinic.name}</Copy>
         </View>
         <Copy>{clinic.description || "لم تُضف نبذة عن العيادة بعد."}</Copy>
-        <Copy style={[styles.muted, { fontSize: 14 }]}>{profile.clinicDisabled ? "الحجز معطّل بقرار الإدارة." : profile.verificationStatus==="pending"?"افتح نموذج التوثيق لمراجعة بيانات الطلب أو استكمالها.":profile.verificationStatus==="revoked"?"سُحب توثيق الحساب.":bookingReady(profile) ? "بيانات الحجز مكتملة" : profile.verificationStatus==="verified"?"أكمل بيانات العيادة لإتاحة الحجز.":
-          "لإتاحة الحجز، يلزم توثيق الحساب وإكمال الدوام والخدمات ورقم الواتساب."}</Copy>
+        <Copy bold>{state.label}</Copy>
+        {!!state.missing.length && <Copy style={styles.muted}>البيانات المطلوبة · {state.missing.join("، ")}</Copy>}
+        {!state.paired && profile.verificationStatus === "pending" && <Copy>تفاصيل الطلب غير متاحة. راجع نموذج التوثيق.</Copy>}
+        <Copy style={styles.muted}>دليل العيادات · {state.visible ? "منشورة" : "غير منشورة"}</Copy>
+        {restricted && <Copy style={styles.error}>الحساب مقيّد</Copy>}
+        {!state.allowed && <Copy style={styles.error}>تم إيقاف ظهور عيادتك من قبل الإدارة {profile.clinicVisibilityReason}</Copy>}
+        {state.eligible ? <Submit label={state.shown ? "إخفاء العيادة من دليل العيادات" : "إظهار العيادة في دليل العيادات"}
+          run={() => syncClinic(db,profile.uid,{clinicVisible:!state.shown})} />
+          : <>
+            <SectionAction disabled label="إظهار العيادة في دليل العيادات" style={{opacity:0.45}} />
+            <Copy style={styles.muted}>{visibilityHint}</Copy>
+          </>}
         {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"تعديل بيانات العيادة والترخيص":profile.verificationStatus==="pending"?"فتح طلب التوثيق":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
-        {profile.verificationStatus==="verified" && completeClinic(profile.clinic) && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
+        {state.eligible && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
       </View>
       <ClinicLocation clinic={clinic} />
       <View style={styles.card}>

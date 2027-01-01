@@ -19,7 +19,7 @@ export default function ClinicsScreen({ navigation }) {
   const services = new Set(source.rows.flatMap(c => c.services));
   const rows = filterClinics(source.rows, search, service, userLocation);
   return <VetPage arabic title="العيادات البيطرية" onBack={navigation.goBack}>
-    <SearchField placeholder="اسم العيادة أو الطبيب" value={search} onChangeText={setSearch} />
+    <SearchField placeholder="اسم العيادة" onSubmitEditing={event => setSearch(event.nativeEvent.text)} value={search} onChangeText={setSearch} />
     <Strip>
       {["", ...services].map(s => <Chip key={s} label={s || "كل الخدمات"}
         selected={s === service} onPress={() => select(s)} />)}

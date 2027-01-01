@@ -82,7 +82,7 @@ export function accept(db,uid,id) {
     const r = (await tx.get(report)).data();
     requireValue(r?.status==="active" && !r.hidden && r.ownerId!==uid,"لم يعد البلاغ متاحاً");
     const p = (await tx.get(doc(db,"verificationRequests",uid))).data();
-    requireValue(p?.status==="verified" && p.approved.includes(r.category),"التخصص غير معتمد");
+    requireValue(p?.status==="verified" && p.approved?.includes(r.category) && p.specialties?.includes(r.category),"التخصص غير معتمد");
     const acceptedAt = serverTimestamp();
     tx.update(report,{status:"in_progress",assignedId:uid,assignmentId:job.id,firstAcceptedAt:r.firstAcceptedAt??acceptedAt});
     tx.set(job,{reportId:id,category:r.category,rescuerId:uid,acceptedAt,status:"in_progress",
@@ -117,5 +117,5 @@ export function completeRescuer(r) {
 }
 export function permissions(profile,r) {
   if(profile?.verificationStatus!=="verified" || r?.status!=="verified") return [];
-  return (r.approved || []).filter(k=>Object.hasOwn(skills,k) && r.specialties?.includes(k));
+  return (Array.isArray(r.approved) ? r.approved : []).filter(k=>Object.hasOwn(skills,k) && r.specialties?.includes(k));
 }

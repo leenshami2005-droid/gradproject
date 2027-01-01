@@ -1,4 +1,5 @@
-import {completeClinic} from "../../veterinarian/utils/clinic";
+import Button from "../../../shared/components/Button";
+import {clinicState,visibilityHint} from "../../veterinarian/utils/clinic";
 import {permissions,completeRescuer} from "../../rescuer/cases";
 import { RescuerReview } from "../../rescuer/Profile";
 import { Image, View } from "react-native";
@@ -27,46 +28,56 @@ function Clinic({ clinic }) {
   </View>;
 }
 
-export function AdminMember({ route, navigation }) {
+export function AdminMember({ route }) {
   const source = useAdminData(account,route.params);
   const { id,review } = route.params;
   const { profile:p,request:r,restriction,available } = source.data || {};
   const vet = p?.specialty === "veterinarian";
-  const clinic=review && ["pending","rejected"].includes(r?.status)?r.clinic || p?.clinic:p?.clinic;
   const restricted=activeRestriction(restriction);
+  const state = vet ? clinicState(p,r,available,restricted) : {};
+  const clinic = state.clinic;
   const decision = (action) => ({ action,id,expected:p.updatedAt,submittedAt:r?.submittedAt,requestUpdatedAt:r?.updatedAt });
   return <Page title={review ? "مراجعة التوثيق" : "تفاصيل الحساب"} source={source} back>
     {p && <>
       <View style={styles.card}>
         <Copy bold style={styles.heading}>{p.name}</Copy>
-        <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
-        <Copy style={styles.muted}>تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
+        <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {state.label || statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
+        <Copy style={styles.muted}>{p.email} · تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
       </View>
       {p.verificationStatus==="pending" && !r && <Copy style={styles.error}>تفاصيل الطلب غير موجودة. يمكن لصاحب الحساب تقديم طلب جديد من الصفحة الرئيسية.</Copy>}
       {vet && clinic && <Clinic clinic={clinic} />}
-      {vet && <Copy>بيانات العيادة · {completeClinic(clinic)?"مكتملة":"غير مكتملة"}</Copy>}
+      {vet && !!state.missing.length && <Copy style={styles.error}>البيانات المطلوبة · {state.missing.join("، ")}</Copy>}
       {p.specialty==="rescuer" && <>
         <Copy>الملف المهني · {completeRescuer(r)?"مكتمل":"غير مكتمل"}</Copy>
         <Copy>البلاغات الخطرة · {restricted?"الحساب مقيّد":permissions(p,r).length?"متاحة ضمن التخصصات المعتمدة":p.verificationStatus==="verified"?"راجع التخصصات لتصحيح صلاحيات المنقذ":"تتطلب التوثيق"}</Copy>
       </>}
-      {r?.specialty==="rescuer" && <RescuerReview key={r.updatedAt.toMillis()} request={r} decision={decision} reload={source.reload} />}
-      {review && vet && r && <View style={styles.card}>
+      {p.specialty==="rescuer" && r?.specialty==="rescuer" && <RescuerReview key={r.updatedAt?.toMillis?.()} request={r} decision={decision} reload={source.reload} />}
+      {vet && r?.specialty==="veterinarian" && <View style={styles.card}>
         <Copy bold>رقم مزاولة المهنة</Copy><Copy selectable>{r.practiceLicenseNumber}</Copy>
         <Copy bold>رقم ترخيص العيادة</Copy><Copy selectable>{r.clinicLicenseNumber}</Copy>
         <Copy style={styles.muted}>تاريخ الطلب · {formatted(r.submittedAt)}</Copy>
         <Copy style={styles.muted}>آخر تعديل · {formatted(r.updatedAt)}</Copy>
         {!!r.rejectionReason && <Copy style={styles.error}>{r.rejectionReason}</Copy>}
       </View>}
-      {review && !r && <Copy style={styles.muted}>لا يوجد طلب توثيق مسجّل.</Copy>}
-      {vet && !review && <Row icon="shield" title="مراجعة طلب التوثيق" onPress={() => navigation.push("Member",{id,review:true})} />}
+      {vet && !r && p.verificationStatus !== "pending" && <Copy style={styles.muted}>لا يوجد طلب توثيق مسجّل.</Copy>}
+      {vet && r && !state.paired && <Copy style={styles.error}>حالة الطلب لا تطابق الحساب. يلزم التحقق من السجل.</Copy>}
       {vet && <>
-        <Copy bold>دليل العيادات · {p.clinicDisabled?"غير منشور · العيادة معطّلة":restricted?"غير منشور · الحساب مقيّد":available?"منشور":p.verificationStatus!=="verified"?"غير منشور · يتطلب التوثيق":!completeClinic(p.clinic)?"غير منشور · بيانات ناقصة":"بانتظار مزامنة الدليل"}</Copy>
         <Decision options={[
-          ...(review && p.verificationStatus === "pending" && r?.status === "pending" ? [...(completeClinic(r.clinic)?[decision("approve")]:[]),decision("reject")] : []),
-          ...(p.verificationStatus === "verified" ? [decision("revoke")] : []),
-          ...(review && r && completeClinic(p.clinic) && p.verificationStatus === "revoked" ? [decision("restore")] : []),
-          decision(p.clinicDisabled ? "enable" : "disable"),
+          ...(state.reviewable ? [...(state.complete?[decision("approve")]:[]),decision("reject")] : []),
+          ...(p.verificationStatus === "verified" && (!r || state.paired) ? [decision("revoke")] : []),
+          ...(state.paired && state.complete && p.verificationStatus === "revoked" ? [decision("restore")] : []),
         ]} reload={source.reload} />
+        <View style={styles.card}>
+          <Copy bold>دليل العيادات · {state.visible?"منشورة":"غير منشورة"}</Copy>
+          <Copy>{p.clinicVisible === false ? "مخفية بناءً على رغبة الطبيب" : state.shown ? "الطبيب يسمح بالظهور" : "تفضيل الطبيب غير مسجّل"}</Copy>
+          <Copy>السماح بظهور العيادة · {state.allowed ? "نعم":"لا"}</Copy>
+          {!state.allowed && !!p.clinicVisibilityReason && <Copy>{p.clinicVisibilityReason}</Copy>}
+          {state.eligible ? <Decision options={[decision(state.allowed ? "disable" : "enable")]} reload={source.reload} />
+            : <>
+              <Button disabled tone="muted" label="السماح بظهور العيادة" />
+              <Copy style={styles.muted}>{visibilityHint}</Copy>
+            </>}
+        </View>
       </>}
       <Copy bold>حالة الحساب · {activeRestriction(restriction) ? "مقيّد" : "متاح"}</Copy>
       {activeRestriction(restriction) && <Copy>{restriction.reason} · {expiration(restriction)}</Copy>}

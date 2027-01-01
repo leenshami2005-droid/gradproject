@@ -1,8 +1,9 @@
+import {activeRestriction} from "../../admin/services/moderation";
 import {completeListing} from "../../veterinarian/utils/clinic";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { collection, doc, query, where } from "firebase/firestore";
+import { collection, doc, getDocFromServer, query, where } from "firebase/firestore";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import { isVeterinarian } from "../../auth/utils/registration";
@@ -20,23 +21,47 @@ export function useClock() {
   return now;
 }
 
+// Legacy listings predate the current publication checks. A direct server read
+// validates each one against the private approval without exposing that record.
+async function checkLegacy(row) {
+  if (row.visibilityVersion === 1) return row;
+  try {
+    const snap = await getDocFromServer(doc(db,"publicClinics",row.id));
+    return snap.exists() ? {...snap.data(),id:snap.id} : null;
+  } catch (error) {
+    if (error.code === "permission-denied") return null;
+    throw error;
+  }
+}
+
 function useLive(ref) {
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useFocusEffect(useCallback(() => {
     if (!ref) return;
-    const fail = () => setResult({ ref, error: true, attempt });
-    return watchData(ref, "booking data", snapshot => {
+    let version = 0;
+    const fail = () => {
+      version++;
+      setResult({ ref, error: true, attempt });
+    };
+    const stop = watchData(ref, "booking data", snapshot => {
+      const current = ++version;
       if (!snapshot.docs && !snapshot.exists()) return setResult({ ref, missing: true, attempt });
       const rows = (snapshot.docs || [snapshot]).map(s => {
         const data = s.data();
         return { ...data, id: s.id, start: data.appointmentDateTime?.toMillis?.() };
       });
-      setResult({ ref, rows, attempt });
+      if (ref.path === "publicClinics" && rows.some(row => row.visibilityVersion !== 1)) {
+        setResult({ref,rows:rows.filter(row => row.visibilityVersion === 1),attempt,loading:true});
+        Promise.all(rows.map(checkLegacy)).then(checked => {
+          if (current === version) setResult({ref, rows:checked.filter(Boolean),attempt});
+        }).catch(() => { if (current === version) fail(); });
+      } else setResult({ ref, rows, attempt });
     }, fail);
+    return () => { version++; stop(); };
   }, [ref, attempt]));
   const current = result?.ref === ref && result.attempt === attempt ? result : null;
-  return { rows: current?.rows ?? [], loading: !!ref && !current, error: current?.error, missing: current?.missing,
+  return { rows: current?.rows ?? [], loading: !!ref && (!current || !!current.loading), error: current?.error, missing: current?.missing,
     retry: () => setAttempt(n => n + 1) };
 }
 
@@ -62,7 +87,10 @@ export function useBookings({ petId, id } = {}) {
     if (petId) filters.push(where("petId", "==", petId), where("status", "==", "accepted"));
     return query(collection(db, "veterinaryAppointments"), ...filters);
   }, [uid, vet, petId, id]);
-  return { ...useLive(ref), vet, uid, verified: profile?.verificationStatus === "verified" };
+  const restriction = useLive(useMemo(() => vet && uid ? doc(db,"restrictions",uid) : null,[uid,vet]));
+  const verified = profile?.verificationStatus === "verified" && !restriction.loading &&
+    !restriction.error && !activeRestriction(restriction.rows[0]);
+  return { ...useLive(ref), vet, uid, verified };
 }
 
 export function useOwnerPets(uid) {

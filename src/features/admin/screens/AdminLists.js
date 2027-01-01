@@ -80,12 +80,10 @@ export function AdminHome({ navigation }) {
     <Row icon="store" title="إدارة المتاجر" onPress={() => navigation.navigate("AdminStores")} />
     <Row icon="clinic" title="إدارة العيادات" subtitle="التوثيق وتوفّر الحجز" onPress={() => navigation.navigate("Clinics")} />
     <Row icon="users" title="إدارة المنقذين" onPress={()=>navigation.navigate("Rescuers")} />
-    <Row icon="history" title="سجل القرارات" onPress={() => navigation.navigate("History")} />
-    <Row icon="sparkles" title="المساعد الذكي" subtitle="قريباً" onPress={() => navigation.navigate("Assistant")} />
   </Page>;
 }
 
-export function AdminAccount() {
+export function AdminAccount({navigation}) {
   return <Page title="حسابي">
     <View style={{ alignItems:"center", gap:3 }}>
       <View style={{ borderWidth:3, borderColor:colors.white, borderRadius:44 }}>
@@ -95,7 +93,8 @@ export function AdminAccount() {
       <Copy selectable style={[styles.center,styles.muted,{writingDirection:"ltr",fontSize:14}]}>{auth.currentUser?.email}</Copy>
       {!!auth.currentUser?.displayName && <Copy>مسؤول رفق</Copy>}
     </View>
-    <ContactUs />
+    <Row icon="history" title="سجل القرارات" onPress={() => navigation.navigate("History")} />
+    <ContactUs admin />
       <LogoutButton onPress={confirmLogout} />
   </Page>;
 }
@@ -106,7 +105,7 @@ const fetchers = { Rescuers:accounts, Users:accounts, Clinics:accounts, Review:r
 const reviewFilters = { pending:"قيد المراجعة", verified:"مقبولة", rejected:"مرفوضة", revoked:"مسحوبة" };
 const filters = {
   Users:{ all:"الكل", active:"نشط", restricted:"مقيّد" },
-  Clinics:{ all:"الكل", incomplete:"غير مكتمل",orphan:"طلب مفقود", ...statusLabels, restricted:"مقيّد", disabled:"معطّل", available:"منشور", unavailable:"غير منشور" },
+  Clinics:{ all:"الكل", incomplete:"غير مكتمل",orphan:"طلب مفقود", ...statusLabels, restricted:"مقيّد", disabled:"مخفية بقرار الإدارة", available:"منشور", unavailable:"غير منشور" },
   Rescuers:{all:"الكل",incomplete:"غير مكتمل",orphan:"طلب مفقود",...statusLabels, restricted:"مقيّد",correction:"تخصصات تحتاج مراجعة"},
   Review:reviewFilters, Reports:{ pending:"بانتظار المراجعة", reviewed:"تمت المراجعة" },
 };
@@ -149,10 +148,9 @@ function List({ navigation, route }) {
     const open = () => navigation.navigate("Member",{ id:item.id, review:type === "Review" });
     if (type === "Review") return <Row key={item.id} title={item.name} subtitle={item.clinic}
       note={formatted(item.updatedAt)} onPress={open} />;
-    return <Row key={item.id} title={clinics ? item.clinic.name : item.name}
+    return <Row key={item.id} title={clinics ? item.clinic?.name || "عيادة بلا اسم" : item.name}
       subtitle={clinics ? "د. "+item.name : specialtyLabel(item.specialty) || accountTypes[item.accountType]}
-      note={[item.incomplete && "غير مكتمل",item.orphan?"طلب مفقود":statusLabels[item.verificationStatus],item.correction && "راجع التخصصات",item.clinicDisabled && "معطّل",item.restricted && "مقيّد",
-        clinics && (item.available ? "منشور" : "غير منشور")].filter(Boolean).join(" · ")} onPress={open} />;
+      note={clinics ? [item.clinicLabel,item.restricted && "مقيّد", item.available ? "منشورة" : item.clinicVisible === false ? "مخفية بناءً على رغبة الطبيب" : "غير منشورة"].filter(Boolean).join(" · ") : [item.incomplete && "غير مكتمل",item.orphan?"طلب مفقود":statusLabels[item.verificationStatus],item.correction && "راجع التخصصات",item.restricted && "مقيّد"].filter(Boolean).join(" · ")} onPress={open} />;
   }
   return <Page title={titles[type]} source={source} back={type !== "Review"}>
     {type === "Reports" && <Choices selected={kind} values={{communityPosts:"المنشورات",sos:"الإنقاذ"}}

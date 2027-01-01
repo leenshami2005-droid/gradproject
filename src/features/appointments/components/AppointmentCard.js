@@ -15,7 +15,7 @@ const actions = { accepted: "قبول", rejected: "رفض", cancelled: "إلغا
 export function AppointmentActions({ item, source, now }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const allowed = transitions(item, source.vet, now).filter(next => next !== "accepted" || source.verified);
+  const allowed = transitions(item, source.vet, now).filter(next => !["accepted","completed"].includes(next) || source.verified);
   async function apply(status) {
     if (lock.current) return;
     lock.current = true;

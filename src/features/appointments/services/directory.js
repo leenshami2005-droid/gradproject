@@ -1,12 +1,12 @@
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { bookingReady,completeClinic } from "../../veterinarian/utils/clinic.js";
+import { bookingReady,completeClinic,clinicState } from "../../veterinarian/utils/clinic.js";
 import { isVeterinarian } from "../../auth/utils/registration.js";
 
 export function publicClinic(profile) {
   if (!isVeterinarian(profile) || !profile.clinic || !bookingReady(profile)) return null;
   const c = profile.clinic;
   return {
-    veterinarianId: profile.uid, veterinarianName: profile.name, clinicName: c.name,
+    visibilityVersion: 1, veterinarianId: profile.uid, veterinarianName: profile.name, clinicName: c.name,
     address: c.address || "", description: c.description || "", location: c.location,
     imageUrl: c.imageUrl || null, services: c.services, workingDays: c.workingDays,
     openingTime: c.openingTime, closingTime: c.closingTime, whatsappNumber: c.whatsappNumber,
@@ -30,7 +30,11 @@ export function syncClinic(db, uid, changes = {}, operations=null) {
     const projection = restriction?.expiresAt?.toMillis()>Date.now()?null:publicClinic(next);
     if (isVeterinarian(current)) {
       const previous = await tx.get(listing);
-      if (projection) {
+      const application = current.verificationStatus === "verified"
+        ? (await tx.get(doc(db,"verificationRequests",uid))).data() : null;
+      const state = clinicState(next,application,previous.exists(),!!restriction);
+      if ("clinicVisible" in patch && !state.eligible) throw new Error("راجع بيانات العيادة والتوثيق.");
+      if (projection && state.eligible && state.shown) {
         if (editing || !previous.exists() || Object.entries(projection).some(([key, value]) =>
           JSON.stringify(previous.get(key)) !== JSON.stringify(value))) {
           tx.set(listing, { ...projection, updatedAt: serverTimestamp() });

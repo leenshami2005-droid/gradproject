@@ -1,4 +1,4 @@
-import {completeClinic,completeListing} from "../../veterinarian/utils/clinic.js";
+import {clinicState,completeListing} from "../../veterinarian/utils/clinic.js";
 import {completeRescuer,permissions} from "../../rescuer/cases.js";
 import { collection, collectionGroup, doc, getCountFromServer, getDocFromServer, getDocsFromServer,
   limit, orderBy, query, startAfter, where, documentId, startAt, endBefore } from "firebase/firestore";
@@ -56,13 +56,14 @@ export async function accounts(db, { clinics, rescuers, filter, search, cursor, 
     ]);
     if(membership?.active) return null;
     const restricted=activeRestriction(restriction);
-    const available=completeListing(listing) && !restricted && !p.clinicDisabled && p.verificationStatus==="verified";
+    const state=clinics ? clinicState(p,r,completeListing(listing),restricted) : {};
+    const available=!!state.visible;
     const orphan=(clinics || rescuers) && p.verificationStatus==="pending" && !r;
-    const incomplete=orphan || (clinics?!completeClinic(p.verificationStatus==="verified"?p.clinic:r?.clinic || p.clinic):rescuers && !completeRescuer(r));
+    const incomplete=orphan || (clinics?!state.complete:rescuers && !completeRescuer(r));
     const correction=rescuers && p.verificationStatus==="verified" && !permissions(p,r).length;
     const states={orphan,restricted,active:!restricted,available,unavailable:!available,incomplete,correction};
     if(Object.hasOwn(states,filter) && !states[filter]) return null;
-    return {...p,clinic:clinics && r?.status==="pending"?r.clinic || p.clinic:p.clinic,orphan,incomplete,restricted,available,correction};
+    return {...p,clinic:state.clinic || p.clinic,clinicLabel:state.label,orphan,incomplete,restricted,available,correction};
   }));
   return {...result,rows:rows.filter(Boolean)};
 }

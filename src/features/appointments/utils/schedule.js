@@ -60,7 +60,7 @@ export function monthGrid(month) {
 export function filterClinics(rows, search, service, origin) {
   const text = search.trim().toLowerCase();
   const matches = rows.filter(c => (!service || c.services.includes(service)) &&
-    (c.clinicName + " " + c.veterinarianName).toLowerCase().includes(text));
+    (c.clinicName || "").toLowerCase().includes(text));
   if (!validPoint(origin)) return matches;
   return sortByDistance(matches.map(c => validPoint(c.location) ? c : { ...c, location: null }), origin);
 }

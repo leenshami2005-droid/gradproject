@@ -1,6 +1,7 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import { useCallback, useContext, useRef, useState } from "react";
 import BookingCalendar from "../components/BookingCalendar";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { db } from "../../../config/firebase";
 import { Context as AuthContext } from "../../auth/context/AuthContext";
 import VetPage from "../../veterinarian/components/VetPage";
@@ -15,25 +16,18 @@ import { useAvailability, useClock, useDirectory, useOwnerPets } from "../servic
 import { slotId, slots, timeLabel } from "../utils/schedule";
 
 export default function BookAppointmentScreen({ navigation, route }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const {
     state: { user, profile },
   } = useContext(AuthContext);
   const source = useDirectory(route.params.id);
-  const [done, finish] = useState(false);
+  function finish() {
+    if (!returnAfterSave()) return;
+    Alert.alert("تم إرسال طلب الحجز بنجاح، بانتظار موافقة الطبيب.");
+  }
   return (
-    <VetPage arabic title="حجز موعد" onBack={done ? navigation.popToTop : navigation.goBack}>
-      {done ? (
-        <>
-          <Copy bold>تم إرسال طلب الحجز بنجاح، بانتظار موافقة الطبيب.</Copy>
-          <Button
-            label="حجوزاتي"
-            onPress={() => {
-              navigation.popToTop();
-              navigation.navigate("MyAppointments");
-            }}
-          />
-        </>
-      ) : source.rows.length ? (
+    <VetPage arabic title="حجز موعد" onBack={navigation.goBack}>
+      {source.rows.length ? (
         <BookingForm
           clinic={source.rows[0]}
           uid={user.uid}
@@ -79,7 +73,7 @@ function BookingForm({ clinic, uid, initialPhone, finish }) {
     setBusy(true);
     try {
       await createBooking(db, uid, clinic.id, form);
-      finish(true);
+      finish();
     } catch (e) {
       if (e.message === conflict) {
         update({ timeKey: null });

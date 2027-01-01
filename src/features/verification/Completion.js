@@ -2,7 +2,7 @@ import { View } from "react-native";
 import Copy from "../../shared/components/Copy";
 import Button from "../../shared/components/Button";
 import { styles } from "../../shared/theme/rifqTheme";
-import { completeClinic } from "../veterinarian/utils/clinic";
+import { clinicState } from "../veterinarian/utils/clinic";
 import { completeRescuer } from "../rescuer/cases";
 import { statusLabels } from "./utils/verification";
 
@@ -10,7 +10,7 @@ export function incomplete(p, r) {
   if (p.verificationStatus === "pending" && !r) return true;
   return p.specialty === "rescuer"
     ? !completeRescuer(r)
-    : !completeClinic(p.verificationStatus === "verified" ? p.clinic : r?.clinic || p.clinic);
+    : !clinicState(p,r).complete;
 }
 export default function Completion({ profile: p, request: r, navigation }) {
   const status = p.verificationStatus;
@@ -51,6 +51,7 @@ export default function Completion({ profile: p, request: r, navigation }) {
               : "استكمل معلوماتك المهنية لتتمكن من تقديم طلب التوثيق."
           : statusLabels[status]}
       </Copy>
+      {vet && missing && <Copy style={styles.muted}>{clinicState(p,r).missing.join("، ")}</Copy>}
       {warn && ["pending", "rejected"].includes(status) && <Copy>{statusLabels[status]}</Copy>}
       {!!r?.rejectionReason && <Copy>{r.rejectionReason}</Copy>}
       {status !== "revoked" && (

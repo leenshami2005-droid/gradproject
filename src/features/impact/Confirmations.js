@@ -1,3 +1,4 @@
+import { linkCandidates } from "../lostFound/utils/lostFound";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
@@ -93,10 +94,11 @@ export function Reunion({ id, report }) {
   if (votes?.error || own?.error) return <Copy>تعذّر تحميل طلبات لمّ الشمل.</Copy>;
   if (!votes || !own) return null;
   const matches = votes.items.filter(v => (lost ? v.lost : v.found) === id);
-  const options = own.items.filter(r => r.status === "active" && r.kind !== report.kind);
+  const options = linkCandidates(report,uid,own.items);
+  if (!lost && !mine && !options.length) return null;
   return <View style={styles.stack}>
     {matches.map(v => <RelatedVote key={v.id} group="reunionVotes" item={v} reportId={lost ? v.found : v.lost} />)}
-    {!mine && !options.length && <Copy>لربط البلاغين، أضف بلاغًا عن الحيوان {lost ? "المعثور عليه" : "المفقود"} أولًا.</Copy>}
+    {lost && !mine && !options.length && <Copy>لربط البلاغين، أضف بلاغًا عن الحيوان المعثور عليه أولًا.</Copy>}
     {!mine && options.map(r => {
       const a = lost ? { ...report, id } : r;
       const b = lost ? r : { ...report, id };

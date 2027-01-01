@@ -44,7 +44,7 @@ async function currentProfile(uid, post=false) {
   const name = profile.name.trim();
   if (!name) throw new Error("أضف اسمًا إلى ملف حسابك قبل النشر.");
   return { ...(post?{authorRole:profile.specialty || "personal"}:{}),authorName: name, authorVerified: profile.accountType === "professional" &&
-    profile.verificationStatus === "verified" && !profile.clinicDisabled };
+    profile.verificationStatus === "verified" };
 }
 
 async function authorPhotoUrl(user) {
