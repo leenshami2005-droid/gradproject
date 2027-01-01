@@ -1,6 +1,5 @@
 import {AdminAssignments} from "../../rescuer/Danger";
-import Button from "../../../shared/components/Button";
-import {clinicState,visibilityHint} from "../../veterinarian/utils/clinic";
+import {clinicState} from "../../veterinarian/utils/clinic";
 import {permissions,completeRescuer} from "../../rescuer/cases";
 import { RescuerReview } from "../../rescuer/Profile";
 import { Image, View } from "react-native";
@@ -42,7 +41,8 @@ export function AdminMember({ route }) {
     {p && <>
       <View style={styles.card}>
         <Copy bold style={styles.heading}>{p.name}</Copy>
-        <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]} · {state.label || statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً"}</Copy>
+        <Copy>{specialtyLabel(p.specialty) || accountTypes[p.accountType]}{!vet && " · " + (statusLabels[p.verificationStatus] || "لا يتطلب توثيقاً")}</Copy>
+        {vet && <Copy bold>حالة التوثيق · {statusLabels[p.verificationStatus] || state.label}</Copy>}
         <Copy style={styles.muted}>{p.email} · تاريخ التسجيل · {formatted(p.createdAt)}</Copy>
       </View>
       {p.verificationStatus==="pending" && !r && <Copy style={styles.error}>تفاصيل الطلب غير موجودة. يمكن لصاحب الحساب تقديم طلب جديد من الصفحة الرئيسية.</Copy>}
@@ -70,15 +70,15 @@ export function AdminMember({ route }) {
           ...(state.paired && state.complete && p.verificationStatus === "revoked" ? [decision("restore")] : []),
         ]} reload={source.reload} />
         <View style={styles.card}>
-          <Copy bold>دليل العيادات · {state.visible?"منشورة":"غير منشورة"}</Copy>
-          <Copy>{p.clinicVisible === false ? "مخفية بناءً على رغبة الطبيب" : state.shown ? "الطبيب يسمح بالظهور" : "تفضيل الطبيب غير مسجّل"}</Copy>
-          <Copy>السماح بظهور العيادة · {state.allowed ? "نعم":"لا"}</Copy>
-          {!state.allowed && !!p.clinicVisibilityReason && <Copy>{p.clinicVisibilityReason}</Copy>}
-          {state.canPublish ? <Decision options={[decision(state.allowed ? "disable" : "enable")]} reload={source.reload} />
-            : <>
-              <Button disabled tone="muted" label="السماح بظهور العيادة" />
-              <Copy style={styles.muted}>{state.eligible ? "يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً." : visibilityHint}</Copy>
-            </>}
+          {state.canPublish ? <>
+            <Copy>سماح الإدارة بالظهور · {state.allowed ? "نعم" : "لا"}</Copy>
+            {!state.allowed && !!p.clinicVisibilityReason && <Copy>{p.clinicVisibilityReason}</Copy>}
+            <Copy>رغبة الطبيب في الظهور · {state.shown ? "نعم" : "لا"}</Copy>
+            <Copy bold>الظهور الفعلي في دليل العيادات · {state.visible ? "منشورة" : "غير منشورة"}</Copy>
+            <Decision options={[decision(state.allowed ? "disable" : "enable")]} reload={source.reload} />
+          </> : <Copy style={styles.muted}>{state.eligible
+            ? "يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً."
+            : "يتطلب ظهور العيادة استكمال البيانات وتوثيق الحساب"}</Copy>}
         </View>
       </>}
       <Copy bold>حالة الحساب · {activeRestriction(restriction) ? "مقيّد" : "متاح"}</Copy>

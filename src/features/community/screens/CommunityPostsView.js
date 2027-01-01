@@ -6,7 +6,6 @@ import LineIcon from "../../../shared/components/LineIcon";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import CommunityCommentsModal from "../components/CommunityCommentsModal";
 import CommunityComposerModal from "../components/CommunityComposerModal";
-import CommunityContactSettingsModal from "../components/CommunityContactSettingsModal";
 import CommunityModal from "../components/CommunityModal";
 import CommunityPostCard from "../components/CommunityPostCard";
 import CommunityReportModal from "../components/CommunityReportModal";
@@ -33,7 +32,6 @@ export default function CommunityPostsView({
   const [deletingPost, setDeletingPost] = useState(null);
   const deleteLock = useRef(false);
   const [deleting, setDeleting] = useState(false);
-  const [settingsVisible, setSettingsVisible] = useState(false);
   const visiblePosts = currentUid ? posts : [];
   const visibleLoading = currentUid ? loading : false;
   const visibleFeedError = currentUid ? feedError : "يرجى تسجيل الدخول لعرض المنشورات.";
@@ -106,15 +104,7 @@ export default function CommunityPostsView({
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <View style={styles.headingRow}>
-        <View style={theme.fill}>
-          {!mine && <Copy bold style={theme.title}>المنشورات</Copy>}
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="إعدادات التواصل عبر المنشورات"
-          onPress={() => setSettingsVisible(true)} style={styles.settingsButton}>
-          <Copy bold style={styles.settingsText}>التواصل</Copy>
-        </Pressable>
-      </View>
+      {!mine && <Copy bold style={theme.title}>المنشورات</Copy>}
       <View style={theme.row}>
         {["الكل", "منشوراتي"].map((label, index) => {
           const selected = mine === Boolean(index);
@@ -223,14 +213,6 @@ export default function CommunityPostsView({
           onClose={() => setReportPost(null)}
         />
       )}
-      {settingsVisible && (
-        <CommunityContactSettingsModal
-          visible
-          uid={currentUid}
-          service={service}
-          onClose={() => setSettingsVisible(false)}
-        />
-      )}
       <CommunityModal
         visible={Boolean(deletingPost)}
         onClose={() => !deleting && setDeletingPost(null)}
@@ -255,12 +237,6 @@ const styles = StyleSheet.create({
     paddingTop: 12, paddingBottom: 96,
   },
   header: { gap: 8, marginBottom: 12 },
-  headingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  settingsButton: {
-    minHeight: 44, paddingHorizontal: 14, borderRadius: 13,
-    alignItems: "center", justifyContent: "center", backgroundColor: colors.sageTint,
-  },
-  settingsText: { color: colors.green },
   filter: { minHeight: 44, paddingHorizontal: 17, justifyContent: "center", borderRadius: 20 },
   selected: { backgroundColor: "#49634F" },
   selectedText: { color: colors.white },

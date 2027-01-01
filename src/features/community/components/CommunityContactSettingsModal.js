@@ -66,15 +66,16 @@ export default function CommunityContactSettingsModal({ visible, uid, service, o
       ) : failed ? <Copy style={theme.error}>{error}</Copy> : (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={theme.stack}>
           {vet ? <>
-            <Copy>عند التفعيل يظهر رقم العيادة المنشورة أدناه ويتغيّر عند تحديثه من إدارة العيادة.</Copy>
-            {number?<Copy selectable style={theme.center}>{number}</Copy>:<Copy style={theme.muted}>التواصل غير متاح حتى نشر العيادة وتوفّر رقمها.</Copy>}
+            {number?<Copy selectable style={[theme.center, {writingDirection:"ltr", direction:"ltr"}]}>{number}</Copy>:<Copy style={theme.muted}>التواصل غير متاح حتى نشر العيادة وتوفّر رقمها.</Copy>}
           </> : <FormInput label="رقم واتساب (اختياري)" value={phone} onChangeText={setPhone}
             editable={!saving} keyboardType="phone-pad" placeholder="+9627XXXXXXXX" />}
           <View style={styles.toggleRow}>
             <View style={theme.fill}>
-              <Copy bold>السماح بالتواصل عبر المنشورات</Copy>
+              <Copy bold>{vet
+                ? "اسمح للمستخدمين بالتواصل معك عبر واتساب العيادة من المنشورات."
+                : "السماح بالتواصل عبر المنشورات"}</Copy>
               <Copy style={[theme.muted, styles.description]}>
-                {vet?"الإيقاف يخفي زر التواصل في المنشورات فقط. يبقى رقم العيادة في الدليل عند نشرها.":"عند التفعيل يظهر هذا الرقم للمستخدمين عبر منشوراتك."}
+                {vet?"لا يؤثر هذا الخيار على التواصل عبر دليل العيادات.":"عند التفعيل يظهر هذا الرقم للمستخدمين عبر منشوراتك."}
               </Copy>
             </View>
             <Switch value={allowWhatsApp} onValueChange={value => {
@@ -97,7 +98,7 @@ export default function CommunityContactSettingsModal({ visible, uid, service, o
 
 const styles = StyleSheet.create({
   toggleRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    ...theme.rtl, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     gap: 12, paddingVertical: 6,
   },
   description: { fontSize: 14, marginTop: 3 },

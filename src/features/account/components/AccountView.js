@@ -93,7 +93,7 @@ export default function AccountView({
         <Option icon="shield" label={action} onPress={openVerification} />
       </AccountCard>}
       <AccountCard title="الإعدادات">
-        <CommunitySettings uid={profile.uid} />
+        <CommunitySettings uid={profile.uid} Entry={Option} />
       </AccountCard>
       <ContactUs />
       <LogoutButton onPress={confirmLogout} />

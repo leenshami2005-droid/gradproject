@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Linking, Alert } from "react-native";
+import { Pressable, Linking, Alert, View } from "react-native";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { channels, contactFields, support } from "../../config/support";
@@ -16,6 +16,17 @@ function ContactSheet({ admin, close }) {
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   const lock = useRef(false);
+  const scroll = useRef(null);
+  const focused = useRef(null);
+  const positions = useRef({});
+  function revealField() {
+    const y = positions.current[focused.current];
+    if (y != null) scroll.current?.scrollTo({ y, animated: false });
+  }
+  function focus(field) {
+    focused.current = field;
+    revealField();
+  }
   const values = draft || saved;
   const links = channels(saved || support);
   useEffect(() => onSnapshot(doc(db,"configuration","contact"),
@@ -36,16 +47,23 @@ function ContactSheet({ admin, close }) {
       wait(false);
     }
   }
-  return <Sheet close={() => { if (!lock.current) close(); }}>
+  return <Sheet keyboardAware={admin} scrollRef={scroll} onScrollLayout={admin ? revealField : undefined} close={() => { if (!lock.current) close(); }}>
     <Copy bold style={styles.heading}>{admin ? "إدارة قنوات التواصل" : "إدارة رفق والدعم الفني"}</Copy>
-    {!!error && <Copy style={styles.error}>{error}</Copy>}
+    {!!error && (!admin || !saved) && <Copy style={styles.error}>{error}</Copy>}
     {!saved && !error && <Copy>جارٍ التحميل…</Copy>}
     {saved && (admin ? <>
       <Copy style={styles.muted}>اترك الحقل فارغاً لإزالة القناة.</Copy>
-      <FormInput label="واتساب" keyboardType="phone-pad" editable={!busy} value={values.whatsapp}
-        onChangeText={whatsapp => edit({...values, whatsapp})} />
-      <FormInput label="البريد الإلكتروني" keyboardType="email-address" autoCapitalize="none" editable={!busy}
-        value={values.email} onChangeText={email => edit({...values, email})} />
+      <View onLayout={e => { positions.current.whatsapp = e.nativeEvent.layout.y; }}>
+        <FormInput label="واتساب" keyboardType="phone-pad" editable={!busy} value={values.whatsapp}
+          onFocus={() => focus("whatsapp")} onBlur={() => { focused.current = null; }}
+          onChangeText={whatsapp => edit({...values, whatsapp})} />
+      </View>
+      <View onLayout={e => { positions.current.email = e.nativeEvent.layout.y; }}>
+        <FormInput label="البريد الإلكتروني" keyboardType="email-address" autoCapitalize="none" editable={!busy}
+          onFocus={() => focus("email")} onBlur={() => { focused.current = null; }}
+          value={values.email} onChangeText={email => edit({...values, email})} />
+      </View>
+      {!!error && <Copy accessibilityRole="alert" style={styles.error}>{error}</Copy>}
       <Button disabled={busy} label={busy ? "جارٍ الحفظ…" : "حفظ"} onPress={save} />
     </> : links.length ? links.map(([label,url]) =>
       <Button key={url} label={label} onPress={() => Linking.openURL(url).catch(() => Alert.alert("تعذّر فتح وسيلة التواصل."))} />

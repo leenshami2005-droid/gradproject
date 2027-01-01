@@ -65,7 +65,7 @@ export default function ClinicManagementScreen({ navigation }) {
         {(!state.allowed || restricted) && <Copy>يُحفظ تفضيلك، ولن تظهر العيادة قبل رفع المنع أو التقييد.</Copy>}
         {!state.canPublish && <Copy style={styles.muted}>{state.eligible?"يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً.":visibilityHint}</Copy>}
         {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"الملف المهني والترخيص":profile.verificationStatus==="pending"?"فتح طلب التوثيق":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
-        {(state.eligible || state.repairHours) && <SectionAction label="تعديل معلومات العيادة والدوام" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}
+        {(state.eligible || state.repairHours) && <SectionAction label="تعديل معلومات العيادة والدوام" onPress={() => setEditing(true)} />}
       </View>
       <ClinicLocation clinic={clinic} />
       <View style={styles.card}>
