@@ -50,13 +50,15 @@ export function validateClinic(input) {
   return { data };
 }
 
+export const visibilityVersion = 2;
+
 export function bookingReady(profile) {
   if (profile?.accountType !== "professional" || profile.specialty !== "veterinarian" || !profile.clinic?.location) return false;
-  return profile.verificationStatus === "verified" && profile.clinicVisible !== false && !profile.clinicDisabled && completeClinic(profile.clinic);
+  return profile.clinicPublicationVersion === visibilityVersion && profile.verificationStatus === "verified" && profile.clinicVisible !== false && !profile.clinicDisabled && completeClinic(profile.clinic);
 }
 
 export function completeListing(listing) {
-  return !!listing && completeClinic({...listing,name:listing.clinicName});
+  return listing?.visibilityVersion === visibilityVersion && completeClinic({...listing,name:listing.clinicName});
 }
 
 export function requiredClinic(input) {
@@ -96,12 +98,12 @@ export function clinicState(p, r, listed = false, restricted = false) {
   if (licenseError(r?.clinicLicenseNumber)) missing.push("رقم ترخيص العيادة");
   const complete = !missing.length && completeClinic(clinic);
   const eligible = complete && paired && status === "verified";
+  const canPublish = eligible && p.clinicPublicationVersion === visibilityVersion;
   const allowed = !p.clinicDisabled;
-  // An absent legacy projection without a known block needs explicit owner opt-in.
-  const shown = p.clinicVisible ?? (listed || !allowed || restricted || status !== "verified");
+  const shown = p.clinicVisible ?? (p.clinicPublicationVersion === visibilityVersion || status !== "verified");
   const label = !complete && !["rejected","revoked"].includes(status) ? "غير مكتمل"
     : !paired && ["pending","verified"].includes(status) ? "غير موثق" : statusLabels[status] || "غير موثق";
   return { clinic, missing, complete, eligible, shown, allowed, label, paired,
     reviewable: paired && status === "pending" && !!r.submittedAt?.toMillis && !!r.updatedAt?.toMillis && !!r.clinic,
-    visible: eligible && shown && allowed && listed && !restricted };
+    canPublish, visible: canPublish && shown && allowed && listed && !restricted };
 }

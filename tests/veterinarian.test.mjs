@@ -39,7 +39,7 @@ test("legacy clinic loads without migration and can be saved incomplete", () => 
   assert.equal(validateClinic(draft).data.openingTime, null);
   assert.equal(bookingReady(profile), false);
   assert.equal(bookingReady({ ...profile, clinic: filled }), false);
-  assert.equal(bookingReady({ ...profile, clinic: filled, verificationStatus: "verified" }), true);
+  assert.equal(bookingReady({ ...profile, clinic: filled, clinicPublicationVersion: 2, verificationStatus: "verified" }), true);
 });
 
 test("clinic edits trim values, normalize Jordanian numbers and exclude protected fields", () => {

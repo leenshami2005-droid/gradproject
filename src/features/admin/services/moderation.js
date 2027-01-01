@@ -1,4 +1,4 @@
-import { clinicState, completeClinic } from "../../veterinarian/utils/clinic.js";
+import { clinicState, completeClinic, visibilityVersion } from "../../veterinarian/utils/clinic.js";
 import {completeRescuer, skills} from "../../rescuer/cases.js";
 import { collection, doc, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { publicClinic } from "../../appointments/services/directory.js";
@@ -133,7 +133,10 @@ export async function moderate(db, adminId, input) {
           if(action==="approve") check(completeRescuer(data));
         }
         if(status==="verified" && !rescuer){
-          if(action==="approve") updates.clinic=data?.clinic;
+          if(action==="approve") {
+            updates.clinic=data?.clinic;
+            updates.clinicPublicationVersion=visibilityVersion;
+          }
           check(clinicState(vet,data).paired && clinicState(vet,data).complete && completeClinic(action==="approve"?updates.clinic:vet.clinic));
         }
         if (rescuer) check(data && Array.isArray(input.approved || []));

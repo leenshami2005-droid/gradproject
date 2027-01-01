@@ -48,11 +48,11 @@ export default function ClinicManagementScreen({ navigation }) {
         <Copy style={styles.muted}>دليل العيادات · {state.visible ? "منشورة" : "غير منشورة"}</Copy>
         {restricted && <Copy style={styles.error}>الحساب مقيّد</Copy>}
         {!state.allowed && <Copy style={styles.error}>تم إيقاف ظهور عيادتك من قبل الإدارة {profile.clinicVisibilityReason}</Copy>}
-        {state.eligible ? <Submit label={state.shown ? "إخفاء العيادة من دليل العيادات" : "إظهار العيادة في دليل العيادات"}
+        {state.canPublish ? <Submit label={state.shown ? "إخفاء العيادة من دليل العيادات" : "إظهار العيادة في دليل العيادات"}
           run={() => syncClinic(db,profile.uid,{clinicVisible:!state.shown})} />
           : <>
             <SectionAction disabled label="إظهار العيادة في دليل العيادات" style={{opacity:0.45}} />
-            <Copy style={styles.muted}>{visibilityHint}</Copy>
+            <Copy style={styles.muted}>{state.eligible ? "يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً." : visibilityHint}</Copy>
           </>}
         {profile.verificationStatus!=="revoked" && <SectionAction label={profile.verificationStatus==="verified"?"تعديل بيانات العيادة والترخيص":profile.verificationStatus==="pending"?"فتح طلب التوثيق":"استكمال طلب التوثيق"} onPress={()=>navigation.navigate("Verification")} />}
         {state.eligible && <SectionAction label="تعديل الدوام والخدمات والصورة" style={{ alignSelf: "flex-start" }} onPress={() => setEditing(true)} />}

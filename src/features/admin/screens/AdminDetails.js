@@ -72,10 +72,10 @@ export function AdminMember({ route }) {
           <Copy>{p.clinicVisible === false ? "مخفية بناءً على رغبة الطبيب" : state.shown ? "الطبيب يسمح بالظهور" : "تفضيل الطبيب غير مسجّل"}</Copy>
           <Copy>السماح بظهور العيادة · {state.allowed ? "نعم":"لا"}</Copy>
           {!state.allowed && !!p.clinicVisibilityReason && <Copy>{p.clinicVisibilityReason}</Copy>}
-          {state.eligible ? <Decision options={[decision(state.allowed ? "disable" : "enable")]} reload={source.reload} />
+          {state.canPublish ? <Decision options={[decision(state.allowed ? "disable" : "enable")]} reload={source.reload} />
             : <>
               <Button disabled tone="muted" label="السماح بظهور العيادة" />
-              <Copy style={styles.muted}>{visibilityHint}</Copy>
+              <Copy style={styles.muted}>{state.eligible ? "يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً." : visibilityHint}</Copy>
             </>}
         </View>
       </>}

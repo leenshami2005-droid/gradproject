@@ -578,22 +578,22 @@ test("independent clinic controls protect stale bookings and preserve prior appo
   assert.equal((await read(owner,"veterinaryAppointments",id)).status,"accepted");
 });
 
-test("unlisted legacy clinics require opt-in, and a missing approval cannot authorize a stale listing",async()=>{
-  const v=await practice(),owner=await account();
+test("legacy profiles and listings stay private and untouched on sign-in", async()=>{
+  const v=await practice(), owner=await account();
   const listing=ref(root,"publicClinics",v.uid);
   const {visibilityVersion,...legacy}=await read(owner,"publicClinics",v.uid);
-  assert.equal(visibilityVersion,2);
+  const {clinicPublicationVersion,...profile}=await read(v,"users",v.uid);
+  assert.equal(clinicPublicationVersion,visibilityVersion);
+  await setDoc(ref(root,"users",v.uid),profile);
   await setDoc(listing,legacy);
-  assert.ok(await read(owner,"publicClinics",v.uid));
-  await deleteDoc(listing);
   await syncClinic(v.db,v.uid);
-  assert.equal(await read(owner,"publicClinics",v.uid),undefined);
-  await syncClinic(v.db,v.uid,{clinicVisible:true});
-  await setDoc(listing,legacy);
-  await deleteDoc(ref(root,"verificationRequests",v.uid));
+  await syncClinic(v.db,v.uid,{name:"Edited"});
+  assert.deepEqual(await read(v,"publicClinics",v.uid),legacy);
   await deny(read(owner,"publicClinics",v.uid));
+  assert.equal(await inDirectory(owner,v),false);
+  await deny(updateDoc(ref(v,"users",v.uid),{clinicPublicationVersion:2,updatedAt:stamp()}));
+  await deny(updateDoc(ref(v,"publicClinics",v.uid),{visibilityVersion:2,veterinarianName:"Edited",updatedAt:stamp()}));
   await assert.rejects(book(owner,v));
-  await deny(updateDoc(ref(v,"users",v.uid),{clinicVisible:false,updatedAt:stamp()}));
 });
 
 async function inDirectory(reader, vet) {
@@ -601,7 +601,7 @@ async function inDirectory(reader, vet) {
   return snapshot.docs.some(row => row.id === vet.uid);
 }
 
-test("legacy reads require a current approval and list access requires validated republication", async () => {
+test("legacy rows are never public or automatically upgraded", async () => {
   const v = await practice(), member = await account();
   const rows = collection(member.db,"publicClinics");
   const {visibilityVersion,...legacy} = await read(member,"publicClinics",v.uid);
@@ -618,10 +618,11 @@ test("legacy reads require a current approval and list access requires validated
   await deny(setDoc(ref(v,"publicClinics",v.uid),{...legacy,updatedAt:stamp()}));
   for (const row of [legacy,{...legacy,visibilityVersion:1}]) {
     await setDoc(projection,row);
-    assert.ok(await read(member,"publicClinics",v.uid));
+    await deny(read(member,"publicClinics",v.uid));
     assert.equal(await inDirectory(member,v),false);
     await syncClinic(v.db,v.uid);
-    assert.ok(await inDirectory(member,v));
+    assert.deepEqual(await read(v,"publicClinics",v.uid),row);
+    assert.equal(await inDirectory(member,v),false);
   }
   await setDoc(projection,legacy);
   for (const patch of [
@@ -671,7 +672,7 @@ test("stale booking batches fail across visibility, verification and restriction
   // before republication, even when the private profile is still verified.
   await updateDoc(ref(root,"publicClinics",v.uid),{visibilityVersion:1});
   await deny(replay());
-  await syncClinic(v.db,v.uid);
+  await setDoc(ref(root,"publicClinics",v.uid),listing);
   await syncClinic(v.db,v.uid,{clinicVisible:false});
   await hidden();
   await vetAction("disable",v);

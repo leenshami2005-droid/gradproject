@@ -1,8 +1,8 @@
 import { collection, query, where, doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { bookingReady,completeClinic,clinicState } from "../../veterinarian/utils/clinic.js";
+import { bookingReady,completeClinic,clinicState,visibilityVersion } from "../../veterinarian/utils/clinic.js";
 import { isVeterinarian } from "../../auth/utils/registration.js";
 
-export const visibilityVersion = 2;
+export { visibilityVersion };
 
 export function directoryQuery(db) {
   return query(collection(db, "publicClinics"), where("visibilityVersion", "==", visibilityVersion));
@@ -36,6 +36,13 @@ export function syncClinic(db, uid, changes = {}, operations=null) {
     const projection = restriction?.expiresAt?.toMillis()>Date.now()?null:publicClinic(next);
     if (isVeterinarian(current)) {
       const previous = await tx.get(listing);
+      // A session refresh or private edit is never a migration.
+      if (current.clinicPublicationVersion !== visibilityVersion ||
+          (previous.exists() && previous.get("visibilityVersion") !== visibilityVersion)) {
+        if ("clinicVisible" in patch) throw new Error("يتطلب نشر العيادة مراجعة طلب التوثيق مجدداً.");
+        if (editing) tx.update(user, { ...patch, updatedAt: serverTimestamp() });
+        return next;
+      }
       const application = current.verificationStatus === "verified"
         ? (await tx.get(doc(db,"verificationRequests",uid))).data() : null;
       const state = clinicState(next,application,previous.exists(),!!restriction);

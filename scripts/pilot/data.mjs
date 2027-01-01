@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {publicClinic} from "../../src/features/appointments/services/directory.js";
+import {publicClinic,visibilityVersion} from "../../src/features/appointments/services/directory.js";
 import {days,services} from "../../src/features/veterinarian/utils/clinic.js";
 import {dateKey,dayMs,slotId,startMillis} from "../../src/features/appointments/utils/schedule.js";
 import {day} from "../../src/features/impact/metrics.js";
@@ -70,6 +70,7 @@ export function dataset(state) {
         if(verified){
           Object.assign(profile.clinic,{...image,address:area,description:"عيادة محاكاة تعليمية",workingDays:days,
             openingTime:"08:00",closingTime:"20:00",services,whatsappNumber:phone(key)});
+          profile.clinicPublicationVersion=visibilityVersion;
           const projection=publicClinic(profile);
           if(!projection) throw Error("Clinic not bookable");
           put("publicClinics/"+id,{...projection,updatedAt},key);

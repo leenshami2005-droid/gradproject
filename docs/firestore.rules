@@ -285,10 +285,12 @@ service cloud.firestore {
             && d.clinicVisibilityReason == (d.clinicDisabled ? auditData(d.auditId).reason : '')
             && d.clinicDisabled is bool && d.clinicDisabled != a.get('clinicDisabled', false)
             && audited(d.auditId, uid, d.clinicDisabled ? 'disable' : 'enable'))
-          || (changed.hasOnly(['verificationStatus','auditId','updatedAt','clinic']) && vetChange(old, next)
-            && (old=='pending' && next=='verified' ? d.clinic == get(requestPath).data.clinic : d.clinic==a.clinic)
+          || (changed.hasOnly(['verificationStatus','auditId','updatedAt','clinic','clinicPublicationVersion']) && vetChange(old, next)
+            && (old=='pending' && next=='verified'
+              ? d.clinicPublicationVersion == 2 && d.clinic == get(requestPath).data.clinic
+              : !changed.hasAny(['clinicPublicationVersion']) && d.clinic==a.clinic)
             && (next!='verified' || (completeClinic(d) && validApproval(d) && exists(requestPath)
-              && (!d.get('clinicVisible',true) || d.get('clinicDisabled',false) || !visibleAccount(uid) || existsAfter(/databases/$(database)/documents/publicClinics/$(uid)))))
+              && (d.get('clinicPublicationVersion',0) != 2 || !d.get('clinicVisible',true) || d.get('clinicDisabled',false) || !visibleAccount(uid) || existsAfter(/databases/$(database)/documents/publicClinics/$(uid)))))
             && audited(d.auditId, uid, vetDecision(old, next))
             && ((!exists(requestPath) && old != 'pending') ||
               (getAfter(requestPath).data.status == next && getAfter(requestPath).data.auditId == d.auditId))));
@@ -569,11 +571,13 @@ service cloud.firestore {
     }
     function clinicSynced(uid) {
       let path = /databases/$(database)/documents/publicClinics/$(uid);
-      return !existsAfter(path) || getAfter(path).data.updatedAt == request.time;
+      // Legacy projections are inaccessible to the public and remain untouched on private edits.
+      return !existsAfter(path) || getAfter(path).data.get('visibilityVersion',0) != 2
+        || getAfter(path).data.updatedAt == request.time;
     }
     function eligibleClinic(p) {
       let c = p.clinic;
-      return validApproval(p) && p.get('clinicVisible',true) && !p.get('clinicDisabled',false) && bookingText(c.name, 100)
+      return p.get('clinicPublicationVersion',0) == 2 && validApproval(p) && p.get('clinicVisible',true) && !p.get('clinicDisabled',false) && bookingText(c.name, 100)
         && bookingText(c.get('description',''),500) && c.address.size() <= 250 && c.get('address','').matches('(?s).*\\p{L}.*')
         && (c.location is latlng || (c.location is map
           && c.location.keys().hasOnly(['latitude', 'longitude'])
@@ -614,7 +618,7 @@ service cloud.firestore {
       // must atomically refresh or remove the projection. Never list legacy rows.
       allow list: if request.auth != null && resource.data.visibilityVersion == 2;
       allow get: if request.auth != null && (request.auth.uid == uid || resource == null
-        || admin() || currentListing(resource.data));
+        || admin() || (resource.data.visibilityVersion == 2 && currentListing(resource.data)));
       allow create, update: if request.auth != null && (request.auth.uid == uid || admin()) && publish(request.resource.data);
       allow delete: if request.auth != null && (request.auth.uid == uid ||
         (admin() && (!visibleAccount(uid) || !eligibleClinic(getAfter(/databases/$(database)/documents/users/$(uid)).data))));
@@ -658,7 +662,7 @@ service cloud.firestore {
       let c = getAfter(/databases/$(database)/documents/publicClinics/$(d.veterinarianId)).data;
       // The projection was validated on publication. Rebind every projected field
       // and recheck mutable authorization without re-parsing the entire schedule.
-      return c.visibilityVersion == 2 && vet.uid == d.veterinarianId
+      return c.visibilityVersion == 2 && vet.clinicPublicationVersion == 2 && vet.uid == d.veterinarianId
         && visibleAccount(d.veterinarianId) && validApproval(vet)
         && vet.get('clinicVisible',true) && !vet.get('clinicDisabled',false)
         && completeClinic(vet) && matchesClinic(c, vet)

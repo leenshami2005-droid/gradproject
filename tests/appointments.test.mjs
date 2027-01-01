@@ -34,7 +34,7 @@ test("fixed grid excludes closed days, past, occupied, partial and distant slots
 });
 test("directory eligibility, minimal details, search and distance with or without permission", () => {
   const user = { uid: "v", name: "Doctor", accountType: "professional", specialty: "veterinarian",
-    verificationStatus: "verified", clinic, email: "private" };
+    clinicPublicationVersion: 2, verificationStatus: "verified", clinic, email: "private" };
   const first = publicClinic(user);
   for (const verificationStatus of ["pending","rejected","unverified"]) assert.equal(publicClinic({ ...user, verificationStatus }), null);
   assert.equal(publicClinic({ ...user, clinic: { ...clinic, services: [] } }), null);
@@ -100,7 +100,7 @@ test("invalid locations stay accessible after nearby clinics without coordinate 
 import { clinicState } from "../src/features/veterinarian/utils/clinic.js";
 
 test("clinic visibility matrix, missing fields, review eligibility and legacy projection defaults", () => {
-  const p={uid:"vet",name:"Vet",email:"v@example.org",accountType:"professional",specialty:"veterinarian",verificationStatus:"verified",clinic};
+  const p={clinicPublicationVersion:2,uid:"vet",name:"Vet",email:"v@example.org",accountType:"professional",specialty:"veterinarian",verificationStatus:"verified",clinic};
   const r={ownerId:p.uid,specialty:p.specialty,status:"verified",practiceLicenseNumber:"P1",clinicLicenseNumber:"C2",clinic};
   for (const clinicVisible of [true,false]) for (const clinicDisabled of [true,false]) {
     const profile={...p,clinicVisible,clinicDisabled};
@@ -108,7 +108,8 @@ test("clinic visibility matrix, missing fields, review eligibility and legacy pr
     assert.equal(!!publicClinic(profile),clinicVisible && !clinicDisabled);
   }
   assert.ok(clinicState(p,r,true).visible);
-  assert.equal(clinicState(p,r,false).shown,false);
+  assert.equal(clinicState(p,r,false).shown,true);
+  assert.equal(publicClinic({...p,clinicPublicationVersion:undefined}),null);
   assert.equal(clinicState(p,r,true,true).visible,false);
   assert.equal(clinicState(p,null,true).eligible,false);
   for (const status of ["pending","rejected","revoked","unverified"]) {

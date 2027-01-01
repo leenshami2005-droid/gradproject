@@ -296,7 +296,7 @@ test("only verified complete public projections, bound to profile changes, no pr
   const ref = listing(vet, vet);
   await syncClinic(vet.db, vet.uid, { clinic: readyClinic });
   assert.equal(await readData(ref), undefined);
-  const forged = publicClinic({ ...(await readData(vet.ref)), verificationStatus: "verified" });
+  const forged = publicClinic({ ...(await readData(vet.ref)), clinicPublicationVersion:2, verificationStatus: "verified" });
   await denied(setDoc(ref, { ...forged, updatedAt: serverTimestamp() }));
   await approveClinic(vet);
   await syncClinic(vet.db, vet.uid);
