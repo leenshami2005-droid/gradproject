@@ -1,5 +1,5 @@
 import { validCoordinates } from "../../auth/utils/registration.js";
-import { days } from "../../veterinarian/utils/clinic.js";
+import { days, firstSlot } from "../../veterinarian/utils/clinic.js";
 import { sortByDistance } from "../../../shared/utils/locationUtils.js";
 
 // Jordan observes UTC+03 year-round. Keep the same civil clock in firestore.rules.
@@ -27,7 +27,7 @@ export function calendar(now, clinic) {
 export function slots(clinic, key, reserved, now) {
   if (!key || !clinic.workingDays.includes(weekday(key))) return [];
   const available = [];
-  const first = Math.ceil(minutes(clinic.openingTime) / 30) * 30;
+  const first = firstSlot(clinic.openingTime);
   for (let m = first; m + 30 <= minutes(clinic.closingTime); m += 30) {
     const instant = startMillis(key, m);
     if (instant > +now && instant <= +now + horizon && !reserved.has(slotId(key, m))) available.push(m);
@@ -101,4 +101,9 @@ export function petTasks(manual, bookings, petId, now) {
       item.record.appointmentTime ? minutes(item.record.appointmentTime) : -1;
   }
   return [...manual, ...items.values()].sort((a, b) => +a.due - +b.due || time(a) - time(b));
+}
+
+export function scopedBookings(rows,now,day) {
+  const scoped=day ? rows.filter(a=>a.dateKey===day) : rows;
+  return {...groupBookings(scoped,now), confirmed:scoped.filter(a=>a.status==="accepted").sort((a,b)=>a.start-b.start)};
 }

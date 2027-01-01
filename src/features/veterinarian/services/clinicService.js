@@ -5,6 +5,11 @@ import { resolveImageForSave } from "../../../shared/services/cloudinaryImageSer
 export async function saveClinic(uid, data) {
   if (auth.currentUser?.uid !== uid) throw new Error("Session changed");
   const image = await resolveImageForSave(data.imageUrl, data.imagePublicId);
-  const {workingDays,services,openingTime,closingTime}=data;
-  await syncClinic(db,uid,{}, {workingDays,services,openingTime,closingTime,...image});
+  const { description, whatsappNumber, workingDays, services, openingTime, closingTime } = data;
+  await syncClinic(
+    db,
+    uid,
+    {},
+    { description, whatsappNumber, workingDays, services, openingTime, closingTime, ...image },
+  );
 }

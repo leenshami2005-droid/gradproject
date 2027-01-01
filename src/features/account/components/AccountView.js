@@ -1,3 +1,4 @@
+import app from "../../../../app.json";
 import {clinicState} from "../../veterinarian/utils/clinic";
 import ContactUs from "../../../shared/components/ContactUs";
 import {incomplete} from "../../verification/Completion";
@@ -44,9 +45,9 @@ export default function AccountView({
     rejected: { color: colors.red, backgroundColor: "#f8e9e5" },
     unverified: { color: colors.muted, backgroundColor: colors.paper },
   }[status] || { color: colors.muted, backgroundColor: colors.paper };
-  const action = orphan?"إرسال طلب جديد":status==="verified" && missing && profile.specialty==="veterinarian"?"استكمال معلومات العيادة":status === "unverified" ? "توثيق الحساب" :
-    status === "pending" ? "تعديل طلب التوثيق" :
-    status === "rejected" ? "إعادة تقديم الطلب" : "عرض الملف المهني";
+  const action = orphan || (missing && ["unverified","verified"].includes(status) && (status!=="verified" || clinic))
+    ? "استكمال المعلومات" : status==="unverified"?"توثيق الحساب":status==="pending"?"تعديل طلب التوثيق":
+      status==="rejected"?"إعادة تقديم الطلب":"الملف المهني";
 
   return <SignedInTheme><ServiceSurface edges={["top", "left", "right"]} style={[styles.page, local.page]}>
     <SageScroll automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content, pawClearance && { paddingTop: 24, paddingBottom: 76 }]}>
@@ -86,8 +87,9 @@ export default function AccountView({
           <SectionAction label="إلغاء" style={{ paddingHorizontal: 16 }} disabled={saving} onPress={() => setDraft(null)} />
         </View>
       </View>}
-      {children}
-      {status && <AccountCard title="التوثيق">
+      {!status && children}
+      {status && <AccountCard title="إدارة الحساب">
+        {children}
         <Option icon="shield" label={action} onPress={openVerification} />
       </AccountCard>}
       <AccountCard title="الإعدادات">
@@ -97,7 +99,7 @@ export default function AccountView({
       <LogoutButton onPress={confirmLogout} />
       <View style={local.footer}>
         <Copy style={local.caption}>رفق · منصة رعاية وإنقاذ الحيوانات</Copy>
-        <Copy style={local.caption}>الإصدار ٢.٤.٠ · صنع بكل حب للحيوانات</Copy>
+        <Copy style={local.caption}>الإصدار {app.expo.version} · صنع بكل حب للحيوانات</Copy>
       </View>
     </SageScroll>
   </ServiceSurface></SignedInTheme>;

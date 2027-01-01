@@ -33,6 +33,7 @@ function Summary({report:r}) {
     <Copy>{r.description}</Copy>
     <Copy style={styles.muted}>{r.area}{Number.isFinite(r.distance)?" · نحو "+r.distance.toFixed(1)+" كم":""}</Copy>
     <Copy style={styles.muted}>تاريخ البلاغ · {reportDate(r.createdAt)}</Copy>
+    {r.outcome && <Copy>بحسب المنقذ · {outcomes[r.outcome]}</Copy>}
     {r.cancelledAt && <Copy style={styles.muted}>تاريخ الإلغاء · {reportDate(r.cancelledAt)}</Copy>}
     {r.status==="active" && r.firstAcceptedAt && <Copy>عاد البلاغ للبحث عن منقذ بعد التخلي عن المهمة.</Copy>}
   </View>;
@@ -86,7 +87,7 @@ function openMap(point) {
   ]);
 }
 
-function Details({item,mode,close}) {
+function Details({item,mode,close,onAssigned}) {
   const work=mode==="work", admin=mode==="admin", owner=mode==="owner";
   const id=work?item.reportId:item.id;
   const source=useRecords(useMemo(()=>doc(db,"dangerReports",id),[id]));
@@ -96,8 +97,9 @@ function Details({item,mode,close}) {
   const details=useRecords(useMemo(()=>allowed?doc(db,"dangerReports",id,"private","details"):null,[allowed,id]));
   const d=details.rows[0];
   const assignmentId=r?.assignmentId;
+  const activeOwner=owner && !r?.hidden && r?.status==="in_progress";
   const history=useRecords(useMemo(()=>admin?query(collection(db,"dangerAssignments"),where("reportId","==",id)):
-    owner && assignmentId?doc(db,"dangerAssignments",assignmentId):null,[assignmentId,id,owner,admin]));
+    activeOwner && assignmentId?doc(db,"dangerAssignments",assignmentId):null,[assignmentId,id,activeOwner,admin]));
   const [confirm,setConfirm]=useState(false);
   const decision=action=>({action,id,assignmentId,expected:r.auditId});
   return <Modal visible animationType="slide" onRequestClose={close}>
@@ -110,6 +112,7 @@ function Details({item,mode,close}) {
         {d && <>
           {d.imageUrl && <Photo cover pet uri={d.imageUrl} />}
           <Copy>{d.address}</Copy>
+          {work && <Copy selectable style={styles.center}>{d.phone}</Copy>}
           {!!mapUrl(d,false) && <Button label="فتح الموقع بالخرائط" tone="gold" onPress={()=>openMap(d)} />}
           {!owner && <Button label="التواصل مع المبلّغ" onPress={()=>contact(d.phone)} />}
         </>}
@@ -122,8 +125,9 @@ function Details({item,mode,close}) {
         {mode==="discover" && r.status==="active" && <>
           <Copy style={{ padding: 14, borderRadius: 16, backgroundColor: tone.warning, color: tone.danger }}>عند القبول ستظهر بياناتك المهنية ورقم واتساب للمبلّغ. تابع المهمة من حالاتي.</Copy>
           <Submit label="قبول المهمة" run={async()=>{
-            await checkPublishing(); await accept(db,auth.currentUser.uid,id); close();
-            Alert.alert("تم إسناد المهمة إليك","افتح حالاتي للتواصل وعرض الموقع الدقيق.");
+            await checkPublishing();
+            const jobId=await accept(db,auth.currentUser.uid,id);
+            onAssigned({id:jobId,reportId:id});
           }} />
         </>}
         {owner && r.status==="active" && (confirm ?
@@ -143,12 +147,13 @@ function Details({item,mode,close}) {
   </Modal>;
 }
 
-export function Cases({source}) {
+export function Cases({source,initial="in_progress"}) {
   const [selected,open]=useState(null);
-  const [status,filter]=useState("in_progress");
+  const [status,filter]=useState(initial);
   const rows=source.rows.filter(j=>j.status===status).sort(newest);
   return <>
     <Options value={status} onChange={filter} values={{in_progress:"المسندة",resolved:"المكتملة",released:"المتروكة"}} />
+    {status==="resolved" && !!rows.length && <Copy>تم التعامل بأمان مع {rows.filter(j=>j.outcome==="safe").length} من أصل {rows.length} حالات مغلقة</Copy>}
     <Feedback source={source} empty={!rows.length && "لا توجد حالات هنا"} />
     {rows.map(j=>status==="in_progress"?<Pressable key={j.id} onPress={()=>open(j)}>
       <History job={j} /><Copy bold style={{color:colors.green}}>إدارة المهمة ←</Copy>
@@ -177,19 +182,43 @@ export function DangerList({mode,approved,status}) {
   },[approved,discover,mode,uid,checking,restricted]));
   const rows=sortByDistance([...source.rows].sort(newest).map(r=>({...r,
     location:{latitude:(r.latCell+0.5)/50,longitude:(r.lngCell+0.5)/50}})),discover && located && userLocation);
+  if(discover && selected?.reportId) return <Details mode="work" item={selected} close={()=>open(null)}/>;
   if(discover && checking) return <Feedback source={restriction}/>;
   if(discover && restricted) return <Copy style={styles.muted}>الوصول إلى البلاغات متوقف بسبب تقييد الحساب.</Copy>;
   if(discover && !approved?.length) return <Copy style={styles.muted}>{status==="verified"?"حسابك موثّق، لكن تخصصات الإنقاذ لم تُحدّد بعد. تواصل مع الإدارة لتصحيحها.":status==="pending"?"طلب التوثيق قيد المراجعة.":"يرجى توثيق حسابك للوصول إلى البلاغات."}</Copy>;
   return <>
     {discover && <Copy style={styles.muted}>{located?"المسافات تقريبية من موقعك":"المسافة غير متاحة. الترتيب حسب الأحدث."}</Copy>}
 
-    <Feedback source={source} empty={!rows.length && "لا توجد بلاغات حالياً"} />
+    <Feedback source={source} empty={!rows.length && (discover?"لا توجد بلاغات متاحة ضمن تخصصاتك حالياً":"لا توجد بلاغات حالياً")} />
     {rows.map(r=><Pressable key={r.id} style={({ pressed }) => [styles.card, surface.card, pressed && styles.disabled]} accessibilityRole="button" onPress={()=>open(r)}>
       <Summary report={r} />
     </Pressable>)}
-    {selected && <Details item={selected} mode={mode} close={()=>open(null)} />}
+    {selected && <Details key={selected.reportId || selected.id} item={selected} mode={selected.reportId?"work":mode} onAssigned={open} close={()=>open(null)} />}
   </>;
 }
 export function AdminDanger({navigation}) {
   return <VetPage title="بلاغات الحيوانات الخطرة" onBack={navigation.goBack}><DangerList mode="admin" /></VetPage>;
+}
+
+function AdminAssignment({job,reload}) {
+  const source=useRecords(useMemo(()=>doc(db,"dangerReports",job.reportId),[job.reportId]));
+  const r=source.rows[0];
+  return <View style={styles.card}>
+    <Feedback source={source}/>
+    {r?.assignmentId===job.id && r.status==="in_progress" && <>
+      <Summary report={r}/>
+      <History job={job}/>
+      <Decision options={[{action:"releaseDanger",id:r.id,assignmentId:job.id,expected:r.auditId}]} reload={reload}/>
+    </>}
+  </View>;
+}
+
+export function AdminAssignments({uid,reload}) {
+  const jobs=useRecords(useMemo(()=>query(collection(db,"dangerAssignments"),where("rescuerId","==",uid)),[uid]));
+  const current=jobs.rows.filter(j=>j.status==="in_progress");
+  return <>
+    <Feedback source={jobs}/>
+    {!!current.length && <Copy bold>المهام المسندة حالياً</Copy>}
+    {current.map(job=><AdminAssignment key={job.id} job={job} reload={reload}/>)}
+  </>;
 }

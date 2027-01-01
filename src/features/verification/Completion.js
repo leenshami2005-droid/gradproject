@@ -16,6 +16,10 @@ export default function Completion({ profile: p, request: r, navigation }) {
   const status = p.verificationStatus;
   const vet = p.specialty === "veterinarian";
   const missing = incomplete(p, r);
+  if (vet && clinicState(p,r).repairHours) return <View style={styles.card}>
+    <Copy>حدّد دواماً يتّسع لموعد مدته نصف ساعة.</Copy>
+    <Button label="تصحيح ساعات الدوام" onPress={()=>navigation.navigate("ClinicManagement")}/>
+  </View>;
   if (status === "verified" && !vet && !r?.approved?.length)
     return (
       <View style={styles.card}>

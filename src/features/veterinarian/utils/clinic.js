@@ -23,6 +23,19 @@ export function toggle(items, value) {
 
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+export function firstSlot(opening) {
+  const [h,m]=opening.split(":").map(Number);
+  return h*60+Math.ceil(m/30)*30;
+}
+export function fitsSlot(opening, closing) {
+  return firstSlot(opening)+30 <= Number(closing.slice(0,2))*60+Number(closing.slice(3));
+}
+export function sensitiveChange(current,next,previous,numbers) {
+  return current?.name!==next.name || current?.address!==next.address ||
+    current?.location?.latitude!==next.location.latitude || current?.location?.longitude!==next.location.longitude ||
+    previous?.practiceLicenseNumber!==numbers.practiceLicenseNumber || previous?.clinicLicenseNumber!==numbers.clinicLicenseNumber;
+}
+
 export function validateClinic(input) {
   const data = clinicDraft(input);
   data.name = data.name.trim();
@@ -37,6 +50,9 @@ export function validateClinic(input) {
   if ((openingTime !== null || closingTime !== null) &&
       (!time.test(openingTime) || !time.test(closingTime) || openingTime >= closingTime)) {
     return { error: "حدّد وقتي الدوام بحيث يكون الإغلاق بعد الفتح في اليوم نفسه." };
+  }
+  if (openingTime && !fitsSlot(openingTime,closingTime)) {
+    return {error:"اختر دواماً يتّسع لموعد مدته نصف ساعة يبدأ عند الساعة أو النصف."};
   }
   data.services = [...new Set(data.services.map(item => item.trim()))];
   if (data.services.length > 12 || data.services.some(item => !item || item.length > 60)) {
@@ -96,14 +112,17 @@ export function clinicState(p, r, listed = false, restricted = false) {
   if (!normalizeWhatsAppNumber(c.whatsappNumber)) missing.push("واتساب العيادة");
   if (licenseError(r?.practiceLicenseNumber)) missing.push("رقم مزاولة المهنة");
   if (licenseError(r?.clinicLicenseNumber)) missing.push("رقم ترخيص العيادة");
+  if (c.openingTime && c.closingTime && !missing.includes("ساعات الدوام") && !fitsSlot(c.openingTime,c.closingTime)) missing.push("ساعات الدوام");
   const complete = !missing.length && completeClinic(clinic);
   const eligible = complete && paired && status === "verified";
+  const repairHours = paired && status==="verified" && missing.length===1 && missing[0]==="ساعات الدوام"
+    && time.test(c.openingTime) && time.test(c.closingTime) && c.openingTime<c.closingTime;
   const canPublish = eligible && p.clinicPublicationVersion === visibilityVersion;
   const allowed = !p.clinicDisabled;
   const shown = p.clinicVisible ?? (p.clinicPublicationVersion === visibilityVersion || status !== "verified");
   const label = !complete && !["rejected","revoked"].includes(status) ? "غير مكتمل"
     : !paired && ["pending","verified"].includes(status) ? "غير موثق" : statusLabels[status] || "غير موثق";
-  return { clinic, missing, complete, eligible, shown, allowed, label, paired,
+  return { clinic, missing, complete, eligible, repairHours, shown, allowed, label, paired,
     reviewable: paired && status === "pending" && !!r.submittedAt?.toMillis && !!r.updatedAt?.toMillis && !!r.clinic,
     canPublish, visible: canPublish && shown && allowed && listed && !restricted };
 }

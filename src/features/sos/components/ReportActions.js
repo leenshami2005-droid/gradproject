@@ -10,9 +10,9 @@ import { canChangeStatus } from "../utils/rescueLifecycle";
 import { confirmationOnly, selectionForOffer, withinClosureBudget } from "../utils/reliability";
 import { assistanceTypes } from "../utils/rescueOffers";
 
-function HelperChoice({ offer, value, onChange, busy }) {
+function HelperChoice({ index, offer, value, onChange, busy }) {
   const surface = useServiceTheme();
-  const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
+  const name = offer.identityVersion===2 ? offer.helperName : "عرض سابق "+(index+1);
   return (
     <View style={[styles.card, surface.card, value && local.selected]}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!value }}
@@ -95,8 +95,8 @@ export default function ReportActions({ details, uid, onResolved, children }) {
         {!offers && !offerError && <Text style={[styles.text, adminText]}>جارٍ تحميل العروض…</Text>}
         {offerError && <Text style={[styles.text, adminText, styles.error]}>تعذّر تحميل العروض. أعد فتح البلاغ للمحاولة مجددًا.</Text>}
         {offers?.length === 0 && !offerError && <Text style={[styles.text, adminText]}>لم يتقدّم أحد للمساعدة بعد.</Text>}
-        {eligible.map(offer => (
-          <HelperChoice key={offer.helperId} offer={offer} busy={busy}
+        {eligible.map((offer,index) => (
+          <HelperChoice index={index} key={offer.helperId} offer={offer} busy={busy}
             value={choices.get(offer.helperId)}
             onChange={value => setSelected(previous => {
               const rest = previous.filter(item => item.helperId !== offer.helperId);

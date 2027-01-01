@@ -1,11 +1,8 @@
-import { RescueInbox } from "../../impact/Confirmations";
-import AccountView, { AccountCard, Option } from "../../account/components/AccountView";
+import AccountView, { Option } from "../../account/components/AccountView";
 
-export default function VeterinarianAccountView({ openClinic, ...props }) {
+export default function VeterinarianAccountView({ openClinic, openHelp, ...props }) {
   return <AccountView {...props} role="طبيب بيطري">
-    <RescueInbox />
-    <AccountCard title="إدارة الحساب">
-      <Option icon="clinic" label="إدارة العيادة" onPress={openClinic} />
-    </AccountCard>
+    <Option icon="clinic" label="إدارة العيادة" onPress={openClinic} />
+    <Option icon="paw" label="مساعداتي" onPress={openHelp} />
   </AccountView>;
 }

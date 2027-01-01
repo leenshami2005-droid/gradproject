@@ -40,12 +40,16 @@ export function AppointmentActions({ item, source, now }) {
       { text: actions[status], style: "destructive", onPress: () => apply(status) },
     ]);
   }
-  if (!allowed.length) return null;
-  return <View style={styles.row}>
+  const blocked=source.vet && !source.verified && transitions(item,true,now).some(s=>["accepted","completed"].includes(s));
+  if (!allowed.length && !blocked) return null;
+  return <>
+    {blocked && <Copy style={styles.muted}>{source.blocked}</Copy>}
+    {blocked && source.retryPermission && <Button label="إعادة المحاولة" onPress={source.retryPermission}/>}
+    <View style={styles.row}>
     {allowed.map(status => <Button key={status} label={actions[status]} disabled={busy}
       tone={["cancelled", "rejected"].includes(status) ? "gold" : "green"}
       style={styles.fill} onPress={() => choose(status)} />)}
-  </View>;
+  </View></>;
 }
 
 export function AppointmentInfo({ item, vet, now }) {
@@ -83,7 +87,7 @@ export default function AppointmentCard({ item, source, now, compact }) {
       <AppointmentInfo item={item} vet={source.vet} now={now} />
       {!compact && <Copy style={{ color: colors.green, fontSize: 14 }}>عرض التفاصيل</Copy>}
     </Pressable>
-    {source.vet && (!compact || item.status === "pending") &&
+    {source.vet && (!compact || item.status === "pending" || overdue(item,now)) &&
       <AppointmentActions item={item} source={source} now={now} />}
   </View>;
 }

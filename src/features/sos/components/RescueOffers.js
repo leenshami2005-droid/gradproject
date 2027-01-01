@@ -20,11 +20,11 @@ function Action({ label, onPress, disabled = false, secondary = false }) {
   );
 }
 
-function OfferCard({ offer, owner = false }) {
+function OfferCard({ index, offer, owner = false }) {
   const surface = useServiceTheme();
   const showStats = !confirmationOnly(offer);
   const reliability = useHelperStats(showStats ? offer.helperId : null);
-  const name = offer.helperName || `مساعد · ${offer.helperId.slice(-6)}`;
+  const name = offer.identityVersion===2 ? offer.helperName : "عرض سابق "+(index+1);
   return (
     <View style={[styles.card, surface.card]}>
       <Text style={[styles.text, adminText, styles.bold]}>{owner ? name : "عرض مساعدتك"}</Text>
@@ -55,7 +55,7 @@ export default function RescueOffers({ details, uid, editing, setEditing }) {
       <View style={styles.stack}>
         <Text style={[styles.text, adminText, styles.bold]}>عروض المساعدة على بلاغك ({offers.length})</Text>
         {!offers.length && <Text style={[styles.text, adminText]}>لم يتقدّم أحد للمساعدة بعد.</Text>}
-        {offers.map(offer => <OfferCard key={offer.helperId} offer={offer} owner />)}
+        {offers.map((offer,index) => <OfferCard index={index} key={offer.helperId} offer={offer} owner />)}
       </View>
     );
   }

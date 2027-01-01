@@ -1,3 +1,4 @@
+import {AdminAssignments} from "../../rescuer/Danger";
 import Button from "../../../shared/components/Button";
 import {clinicState,visibilityHint} from "../../veterinarian/utils/clinic";
 import {permissions,completeRescuer} from "../../rescuer/cases";
@@ -48,6 +49,7 @@ export function AdminMember({ route }) {
       {vet && clinic && <Clinic clinic={clinic} />}
       {vet && !!state.missing.length && <Copy style={styles.error}>البيانات المطلوبة · {state.missing.join("، ")}</Copy>}
       {p.specialty==="rescuer" && <>
+        {!review && <AdminAssignments uid={id} reload={source.reload}/>}
         <Copy>الملف المهني · {completeRescuer(r)?"مكتمل":"غير مكتمل"}</Copy>
         <Copy>البلاغات الخطرة · {restricted?"الحساب مقيّد":permissions(p,r).length?"متاحة ضمن التخصصات المعتمدة":p.verificationStatus==="verified"?"راجع التخصصات لتصحيح صلاحيات المنقذ":"تتطلب التوثيق"}</Copy>
       </>}

@@ -731,3 +731,100 @@ test("legacy and current veterinarian posts and comments respect identity, badge
   await deny(comment(true));
   await post(v,false);
 });
+
+test("operational edits preserve approval, badge, appointment and v2 projection, only genuine sensitive changes begin review", async()=>{
+  const v=await practice(), p=await account();
+  const id=await book(p,v), saved=await read(p,"veterinaryAppointments",id);
+  const operations={description:"رعاية متكاملة",whatsappNumber:"+962790000002",openingTime:"09:05",closingTime:"16:30",
+    services:Array.from({length:12},(_,i)=>"خدمة "+i)};
+  await syncClinic(v.db,v.uid,{},operations);
+  const profile=await read(v,"users",v.uid);
+  assert.equal(profile.verificationStatus,"verified");
+  assert.equal((await read(p,"badgeBlocks",v.uid)).blocked,false);
+  assert.equal((await read(p,"publicClinics",v.uid)).description,operations.description);
+  assert.deepEqual(await read(p,"veterinaryAppointments",id),saved);
+  await assert.rejects(submitVerification(v.db,v.uid,{...licenses,clinic:{...profile.clinic,description:"روتيني"}}),/unchanged/);
+  await assert.rejects(syncClinic(v.db,v.uid,{}, {name:"غير معتمد"}),/صلاحيات/);
+  await deny(syncClinic(v.db,v.uid,{}, {openingTime:"09:05",closingTime:"09:35"}));
+  await deny(updateDoc(ref(v,"publicClinics",v.uid),{clinicName:"تزوير",updatedAt:stamp()}));
+  await submitVerification(v.db,v.uid,{...licenses,clinic:{...profile.clinic,address:"عنوان جديد"}});
+  assert.equal((await read(v,"verificationRequests",v.uid)).clinic.description,operations.description);
+  assert.equal(await read(v,"publicClinics",v.uid),undefined);
+});
+
+test("vet consent cannot distribute an independent phone and another role keeps legitimate sharing",async()=>{
+  const {saveContact}=await import("../src/features/community/services/communityWrites.js");
+  const v=await practice(),p=await account(),q=await account();
+  const enable=(a,whatsappNumber)=>saveContact(a.db,a.uid,{whatsappNumber,allowWhatsApp:true});
+  await deny(enable(v,"+962790000002"));
+  await enable(v,phone);
+  await deny(read(p,"communityContacts",v.uid));
+  assert.equal((await read(p,"communityVisibility",v.uid)).enabled,true);
+  await syncClinic(v.db,v.uid,{clinicVisible:false});
+  await deny(enable(v,phone));
+  await saveContact(v.db,v.uid,{whatsappNumber:null,allowWhatsApp:false});
+  await enable(q,phone);
+  assert.equal((await read(p,"communityContacts",q.uid)).whatsappNumber,phone);
+});
+
+test("SOS author names, private pointers, withdrawal and linked non-voting receipts",async()=>{
+  const v=await practice(),p=await account(),id=randomUUID();
+  await sos(p,id);
+  const path=ref(v,"users",v.uid,"assistance",id);
+  const offerRef=ref(v,"sos",id,"offers",v.uid);
+  const data={helperId:v.uid,professionalRole:"veterinarian",assistanceType:"transport",identityVersion:2,
+    helperName:"Test",message:"",createdAt:stamp()};
+  await deny(setDoc(path,{createdAt:stamp()}));
+  await deny(setDoc(offerRef,{...data,helperName:"Impostor"}));
+  async function send(){
+    const b=writeBatch(v.db);
+    b.set(offerRef,data);
+    b.set(path,{createdAt:stamp()});
+    await b.commit();
+  }
+  await send();
+  await deny(read(p,"users",v.uid,"assistance",id));
+  await deny(deleteDoc(path));
+  const b=writeBatch(v.db);
+  b.delete(offerRef); b.delete(path); await b.commit();
+  await send();
+  assert.equal((await getDocs(collection(v.db,"users",v.uid,"assistance"))).size,1);
+  await resolveReport(p.db,p.uid,id,[{helperId:v.uid,confirmationOnly:true}],"other");
+  const receipts=collection(v.db,"users",v.uid,"assistanceReceipts");
+  const result=(await getDocs(receipts)).docs[0];
+  assert.equal(result.data().reportId,id);
+  await deny(read(p,"users",v.uid,"assistanceReceipts",result.id));
+  await deny(setDoc(doc(receipts,"fake"),{reportId:id}));
+});
+
+test("direct client cannot request review for operations alone or replace official data during routine edits",async()=>{
+  const v=await practice();
+  const p=await read(v,"users",v.uid);
+  const request=ref(v,"verificationRequests",v.uid);
+  const tryReview=async clinic=>{
+    const b=writeBatch(v.db);
+    b.update(ref(v,"users",v.uid),{verificationStatus:"pending",updatedAt:stamp()});
+    b.delete(ref(v,"publicClinics",v.uid));
+    b.set(ref(v,"badgeBlocks",v.uid),{blocked:true});
+    b.set(request,{...licenses,ownerId:v.uid,specialty:"veterinarian",status:"pending",clinic,rejectionReason:null,submittedAt:stamp(),updatedAt:stamp()});
+    await deny(b.commit());
+  };
+  await tryReview({...p.clinic,description:"روتيني"});
+  await tryReview({...p.clinic,address:"تغيير مع بيانات قديمة",description:"وصف آخر"});
+  await syncClinic(v.db,v.uid,{clinicVisible:false});
+  for(const patch of [{name:"تغيير"},{address:"عنوان آخر"},{location:new GeoPoint(33,34)},{openingTime:"09:05",closingTime:"09:35"}]){
+    await deny(updateDoc(ref(v,"users",v.uid),{clinic:{...p.clinic,...patch},updatedAt:stamp()}));
+  }
+  assert.equal((await read(v,"users",v.uid)).verificationStatus,"verified");
+});
+
+test("registration accepts resolved address and rejects extra fields or oversized address",async()=>{
+  const v=client();
+  const profile={uid:v.uid,name:"Test",email:v.uid+"@example.com",accountType:"professional",specialty:"veterinarian",
+    verificationStatus:"unverified",createdAt:stamp(),updatedAt:stamp()};
+  const create=patch=>setDoc(ref(v,"users",v.uid),{...profile,clinic:{name:"عيادة",location,...patch}});
+  await deny(create({address:"a".repeat(251)}));
+  await deny(create({address:"عمان",hidden:true}));
+  await create({address:"عمان"});
+  assert.equal((await read(v,"users",v.uid)).clinic.address,"عمان");
+});

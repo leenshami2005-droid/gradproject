@@ -7,6 +7,7 @@ import { Context as AuthContext } from "../features/auth/context/AuthContext";
 import { syncClinic } from "../features/appointments/services/directory";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { AssistanceScreen } from "../features/sos/components/AssistanceHistory";
 import PersonalTabs from "./PersonalTabs";
 import AccountScreen from "../features/account/screens/AccountScreen";
 import CommunityPostsScreen from "../features/community/screens/CommunityPostsScreen";
@@ -48,6 +49,7 @@ export default function VeterinarianNavigator() {
     <Stack.Screen name="ClinicManagement" component={ClinicManagementScreen} />
     <Stack.Screen name="AppointmentDetails" component={AppointmentDetailsScreen} />
     <Stack.Screen name="Appointments" component={AppointmentsScreen} />
+    <Stack.Screen name="Assistance" component={AssistanceScreen} />
     <Stack.Screen name="Emergencies" component={EmergenciesScreen} />
   </Stack.Navigator></SignedInTheme>;
 }

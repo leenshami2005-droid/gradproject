@@ -67,7 +67,8 @@ export function useBookings({ petId, id } = {}) {
   const restriction = useLive(useMemo(() => vet && uid ? doc(db,"restrictions",uid) : null,[uid,vet]));
   const verified = profile?.verificationStatus === "verified" && !restriction.loading &&
     !restriction.error && !activeRestriction(restriction.rows[0]);
-  return { ...useLive(ref), vet, uid, verified };
+  const blocked=restriction.loading?"جارٍ التحقق من الصلاحيات…":restriction.error?"تعذّر التحقق من الصلاحيات.":profile?.verificationStatus!=="verified"?"يتطلب قبول الموعد وإكماله توثيق الحساب.":"لا يمكن قبول الموعد أو إكماله أثناء تقييد الحساب.";
+  return { ...useLive(ref), vet, uid, verified, blocked, retryPermission:restriction.error?restriction.retry:null };
 }
 
 export function useOwnerPets(uid) {

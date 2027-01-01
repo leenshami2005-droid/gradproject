@@ -101,7 +101,7 @@ export function finish(db,job,{reason,outcome,notes}) {
   const status = release ? "released" : "resolved";
   batch.update(doc(db,"dangerAssignments",job.id),{status,endedAt:serverTimestamp(),
     ...(release ? {reason:field(reason,500,"أدخل سبب التخلي")} : result(outcome,notes))});
-  batch.update(doc(db,"dangerReports",job.reportId),release ? released : {status});
+  batch.update(doc(db,"dangerReports",job.reportId),release ? released : {status,outcome});
   return batch.commit();
 }
 export function cancel(db,id) {

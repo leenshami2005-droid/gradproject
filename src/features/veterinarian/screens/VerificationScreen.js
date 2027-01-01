@@ -1,3 +1,4 @@
+import Button from "../../../shared/components/Button";
 import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import {clinicState} from "../utils/clinic";
 import {recoverPending} from "../../verification/services/recoverPending";
@@ -16,14 +17,14 @@ import Copy from "../../../shared/components/Copy";
 import LineIcon from "../../../shared/components/LineIcon";
 import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { ServiceSurface } from "../../../shared/theme/ServiceTheme";
-import { adminText, adminLatin } from "../../../shared/theme/AdminLayout";
+import { adminText, adminLatin, ArabicLayout } from "../../../shared/theme/AdminLayout";
 
 const fields = [
   ["practiceLicenseNumber", "رقم مزاولة المهنة"],
   ["clinicLicenseNumber", "رقم ترخيص العيادة"],
 ];
 
-function VerificationForm({ profile, uid, request, close }) {
+function VerificationForm({ sensitiveOnly, profile, uid, request, close }) {
   const [original] = useState(request);
   const recovering=profile.verificationStatus==="pending" && !original;
   const editing = original?.status === "pending";
@@ -65,7 +66,7 @@ function VerificationForm({ profile, uid, request, close }) {
   }
 
   return <>
-    <Copy style={local.arabic}>أدخل الرقمين كما يظهران في الرخصتين. تراجع الإدارة بيانات العيادة والترخيص معاً.</Copy>
+    <Copy style={local.arabic}>أدخل الرقمين كما في الرخصتين.</Copy>
     {fields.map(([key, label]) =>
       <View key={key} style={styles.rtl}>
         <Copy bold style={local.arabic}>{label}</Copy>
@@ -82,9 +83,9 @@ function VerificationForm({ profile, uid, request, close }) {
       </View>)}
     <Copy style={[local.arabic, styles.muted]}>تُستخدم الأرقام للتحقق فقط، ولا تظهر في ملف العيادة أو للمستخدمين الآخرين.</Copy>
     {!!errors.submit && <Copy accessibilityRole="alert" style={[local.arabic, styles.error]}>{errors.submit}</Copy>}
-    {profile.verificationStatus==="verified" && <Copy style={styles.error}>عند إرسال تعديل، يتوقف ظهور العيادة والحجز حتى الموافقة على البيانات الجديدة.</Copy>}
-    <ClinicForm profile={{clinic:profile.verificationStatus==="verified"?profile.clinic:original?.clinic || profile.clinic}}
-      close={close} validateEvidence={validateEvidence} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} />
+    {profile.verificationStatus==="verified" && <Copy style={styles.error}>سيعود حسابك للمراجعة ويتوقف ظهور العيادة والحجز وقبول المواعيد وإكمالها حتى الموافقة.</Copy>}
+    <ArabicLayout.Provider value><ClinicForm sensitiveOnly={sensitiveOnly} profile={{clinic:profile.verificationStatus==="verified"?profile.clinic:original?.clinic || profile.clinic}}
+      close={close} validateEvidence={validateEvidence} onSubmit={submit} submitLabel={editing?"حفظ التعديلات":profile.verificationStatus==="verified"?"إرسال التعديل للمراجعة":"إرسال طلب التوثيق"} /></ArabicLayout.Provider>
   </>;
 }
 
@@ -97,6 +98,8 @@ export default function VerificationScreen({ navigation }) {
   const state=clinicState(profile,request);
   const recovering=status==="pending" && !source.loading && !source.error && !request;
   const reason = request?.status === status && request.rejectionReason;
+  const [changing,setChanging]=useState(false);
+  const approved=status==="verified" && (state.eligible || state.repairHours);
   const editable = canEditVerification(status) || status==="verified";
   return <ServiceSurface style={styles.page}>
     <View style={[styles.header, local.header]}>
@@ -104,7 +107,7 @@ export default function VerificationScreen({ navigation }) {
         style={({ pressed }) => [styles.back, local.back, pressed && styles.disabled]}>
         <LineIcon name="back" size={24} color={colors.ink} />
       </Pressable>
-      <Copy bold accessibilityRole="header" style={[styles.heading, local.arabic]}>توثيق الحساب</Copy>
+      <Copy bold accessibilityRole="header" style={[styles.heading, local.arabic]}>{approved && !changing?"الملف المهني":"توثيق الحساب"}</Copy>
     </View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <SageScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, local.content]}>
@@ -115,9 +118,15 @@ export default function VerificationScreen({ navigation }) {
         {!source.loading && !source.error && !!state.missing.length && <Copy style={styles.muted}>البيانات المطلوبة · {state.missing.join("، ")}</Copy>}
         {!!reason && <Copy style={[local.arabic, styles.muted]}>{reason}</Copy>}
         <Feedback source={source} />
-        {editable && !source.loading && !source.error && (
+        {approved && !changing ? <View style={styles.card}>
+          <Copy bold>{profile.name} · طبيب بيطري</Copy>
+          <Copy>{profile.clinic.name}</Copy><Copy>{profile.clinic.address}</Copy>
+          {fields.map(([key,label])=><View key={key}><Copy>{label}</Copy><Copy selectable style={adminLatin}>{request[key]}</Copy></View>)}
+          {state.repairHours ? <Button label="تصحيح ساعات الدوام" onPress={()=>navigation.navigate("ClinicManagement")}/> :
+            <Button label="طلب تعديل بيانات الترخيص أو العيادة" onPress={()=>setChanging(true)} />}
+        </View> : editable && !source.loading && !source.error && (
           request?.status === status || !request
-            ? <VerificationForm profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={returnAfterSave} />
+            ? <VerificationForm sensitiveOnly={approved} profile={profile} key={profile.uid + status + (recovering?"recover":"")} uid={profile.uid} request={request} close={returnAfterSave} />
             : <Copy style={local.arabic}>بيانات الطلب غير متاحة. أعد فتح الصفحة أو تواصل مع الإدارة.</Copy>
         )}
       </SageScroll>

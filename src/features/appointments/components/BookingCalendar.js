@@ -22,15 +22,16 @@ const names = [
 const week = ["س", "ح", "ن", "ث", "ر", "خ", "ج"];
 const monthOf = (key) => Math.floor(key / 100);
 
-function BookingCalendar({ now, clinic, selected, onChange }) {
+function BookingCalendar({ now, clinic, selected, onChange, history=false }) {
   const surface = useServiceTheme();
   const months = [...new Set(calendar(now).map(monthOf))];
   const [page, setPage] = useState(monthOf(selected));
   const index = Math.max(0, months.indexOf(page));
-  const month = months[index];
+  const month = history?page:months[index];
   const cells = monthGrid(month);
   function arrow(step) {
-    const target = months[index + step];
+    const next = new Date(Date.UTC(Math.floor(page/100), page%100-1+step,1));
+    const target = history?next.getUTCFullYear()*100+next.getUTCMonth()+1:months[index+step];
     return (
       <Pressable
         disabled={!target}
@@ -65,7 +66,7 @@ function BookingCalendar({ now, clinic, selected, onChange }) {
         <View key={row} style={{ flexDirection: "row" }}>
           {cells.slice(row * 7, row * 7 + 7).map((key, i) => {
             if (!key) return <View key={i} style={styles.fill} />;
-            const disabled = !slots(clinic, key, new Set(), now).length;
+            const disabled = !history && !slots(clinic, key, new Set(), now).length;
             const active = !disabled && key === selected;
             return (
               <Pressable

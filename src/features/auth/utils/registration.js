@@ -45,7 +45,7 @@ export function normalizeRegistration(input) {
   }
   return {
     ...registration,
-    clinic: { name: clinicName, location: { latitude, longitude } },
+    clinic: { name: clinicName, location: { latitude, longitude }, ...(input.clinic.address?.trim() ? {address:input.clinic.address.trim().slice(0,250)} : {}) },
   };
 }
 

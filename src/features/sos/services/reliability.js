@@ -19,7 +19,9 @@ export async function resolveReport(db, uid, reportId, helpers = [], outcome = "
       batch.set(doc(db, "helperStats", helperId, "results", source.id), {
         stars, rated: stars === null ? 0 : 1,
       });
-      if (["rescued", "resolved"].includes(outcome)) {
+      if (!["rescued", "resolved"].includes(outcome)) {
+        batch.set(doc(db,"users",helperId,"assistanceReceipts",source.id),{reportId});
+      } else {
         batch.set(doc(db, "sosVotes", source.id + "_" + helperId), {
           ownerId: uid, peerId: helperId, reportId, key: source.id,
           ownerYes: outcome === "rescued", votedAt: serverTimestamp(),

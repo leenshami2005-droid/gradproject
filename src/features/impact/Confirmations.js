@@ -27,7 +27,7 @@ function useMine(group, field) {
   return result?.uid === uid && result?.field === field ? result : null;
 }
 
-function Vote({ group, item, first = false, title, children }) {
+export function Vote({ group, item, first = false, title, children }) {
   const uid = auth.currentUser?.uid;
   const [open, show] = useState(false);
   const [busy, wait] = useState(false);

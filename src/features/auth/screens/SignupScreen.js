@@ -19,6 +19,7 @@ export default function SignupScreen({ navigation, route }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [clinicName, setClinicName] = useState("");
+  const [address,setAddress]=useState("");
   const [clinicLocation, setClinicLocation] = useState(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
@@ -40,7 +41,7 @@ export default function SignupScreen({ navigation, route }) {
 
   function selectedClinic() {
     return isVeterinarian
-      ? { name: clinicNameValue, location: clinicLocationValue }
+      ? { name: clinicNameValue, location: clinicLocationValue, address:pendingDraft?.clinic?.address ?? address }
       : undefined;
   }
 
@@ -148,12 +149,11 @@ export default function SignupScreen({ navigation, route }) {
         </Pressable>
       )}
       <Text style={styles.title}>إنشاء حساب جديد</Text>
-      <Text style={styles.subtitle}>انضم إلى مجتمع رفق</Text>
       <View style={styles.selection}>
         <Text style={styles.selectionTitle}>{accountTypes[accountType] || "نوع الحساب غير محدد"}</Text>
         {!!specialty && <Text style={styles.selectionDetail}>{specialtyLabel(specialty)}</Text>}
         {specialty === "rescuer" && <Text style={styles.selectionDetail}>
-          بعد إنشاء الحساب، اختر «استكمال التسجيل المهني» من الرئيسية لإرسال مؤهلاتك للمراجعة.
+          بعد إنشاء الحساب، اختر «استكمال المعلومات» من الرئيسية لإرسال مؤهلاتك للمراجعة.
         </Text>}
         {pendingDraft && <Text style={styles.pendingLabel}>استكمال التسجيل المحفوظ</Text>}
       </View>
@@ -194,7 +194,7 @@ export default function SignupScreen({ navigation, route }) {
           <LineIcon name="pin" color={tone.forest} />
           <Text style={styles.locationText}>
             {clinicLocationValue
-              ? `${clinicLocationValue.latitude.toFixed(5)}، ${clinicLocationValue.longitude.toFixed(5)}`
+              ? pendingDraft?.clinic?.address || address || "تم تحديد الموقع · تغيير الموقع"
               : "تحديد موقع العيادة"}
           </Text>
         </Pressable>
@@ -215,9 +215,10 @@ export default function SignupScreen({ navigation, route }) {
         </Pressable>
       )}
       <Modal visible={clinicPickerOpen} animationType="slide" onRequestClose={() => setClinicPickerOpen(false)}>
-        <LocationPickerScreen title="موقع العيادة البيطرية" markerTitle="العيادة البيطرية"
+        <LocationPickerScreen hint="حدّد موقع العيادة على الخريطة." initialLocation={clinicLocationValue} title="موقع العيادة البيطرية" markerTitle="العيادة البيطرية"
           onClose={() => setClinicPickerOpen(false)}
-          onConfirm={location => {
+          onConfirm={(location,result) => {
+            setAddress((result?.formattedAddress || [result?.city,result?.district,result?.street].filter(Boolean).join("، ")).slice(0,250));
             setClinicLocation({ latitude: location.latitude, longitude: location.longitude });
             setClinicPickerOpen(false);
           }} />

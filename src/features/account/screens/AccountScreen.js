@@ -1,4 +1,3 @@
-import { RescueInbox } from "../../impact/Confirmations";
 import { PersonalImpact } from "../../impact/ImpactPanels";
 import { useContext, useState, useEffect } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -91,11 +90,9 @@ const AccountScreen = ({ navigation }) => {
   };
   if (vet) return <VeterinarianAccountView {...shared}
     openVerification={() => navigation.navigate("Verification")}
-    openClinic={() => navigation.navigate("ClinicManagement")} />;
+    openHelp={()=>navigation.navigate("Assistance")} openClinic={() => navigation.navigate("ClinicManagement")} />;
   if (rescuer) return <AccountView {...shared} role="منقذ حيوانات"
-    openVerification={() => navigation.navigate("Application")}>
-    <RescueInbox />
-  </AccountView>;
+    openVerification={() => navigation.navigate("Application")} />;
 
   return <AccountView {...shared} pawClearance role={profileStatus === "error" ? "تعذّر تحميل نوع الحساب." : specialtyLabel(profile?.specialty) || accountTypes.personal}>
     <PersonalImpact uid={user.uid} />

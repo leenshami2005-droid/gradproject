@@ -21,12 +21,12 @@ import NearbyEmergencies from "../components/NearbyEmergencies";
 
 function AppointmentSummary({ today = 0, requests = 0, completed = 0, open }) {
   const counts = [
-    ["مواعيد اليوم", today],
-    ["طلبات الحجز", requests],
-    ["المكتملة", completed],
+    ["مواعيد اليوم", today,()=>open("today")],
+    ["طلبات الحجز", requests,()=>open("pending")],
+    ["المكتملة", completed,()=>open("completed")],
   ];
   return <View style={{ gap: 10 }}>
-    <HomeSectionHeader title="المواعيد" action="كل المواعيد" onPress={open} />
+    <HomeSectionHeader title="المواعيد" action="عرض الكل" onPress={()=>open("pending")} />
     <MetricStrip items={counts} />
   </View>;
 }
@@ -36,6 +36,7 @@ export default function VeterinarianHomeScreen({ navigation }) {
   const source = useBookings();
   const application=useApplication(profile.uid);
   const now = useClock();
+  const count=rows=>source.loading || source.error ? "—" : rows.length;
   const groups = groupBookings(source.rows, now);
   return <ServiceSurface edges={["top", "left", "right"]} style={home.page}>
     <View style={[homeStyles.headerRow, home.header]}>
@@ -48,9 +49,10 @@ export default function VeterinarianHomeScreen({ navigation }) {
       </View>
     </View>
     <SageScroll showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, home.content]}>
+      <Feedback source={application} />
       {!application.loading && !application.error && <Completion profile={profile} request={application.rows[0]} navigation={navigation} />}
-      <AppointmentSummary today={groups.today.length} requests={groups.pending.length}
-        completed={groups.completed.length} open={() => navigation.navigate("Appointments")} />
+      <AppointmentSummary today={count(groups.today)} requests={count(groups.pending)}
+        completed={count(groups.completed)} open={filter=>navigation.navigate("Appointments",{filter})} />
       <Feedback source={source} />
       {!!groups.today.length && <Copy bold style={type.section}>مواعيد اليوم</Copy>}
       {groups.today.map(item => <AppointmentCard compact key={item.id} item={item} source={source} now={now} />)}

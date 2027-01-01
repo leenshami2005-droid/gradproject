@@ -27,6 +27,10 @@ export function syncClinic(db, uid, changes = {}, operations=null) {
   return runTransaction(db, async tx => {
     const current = (await tx.get(user)).data();
     if (current?.uid !== uid) throw new Error("Session changed");
+    if (operations && (current.verificationStatus!=="verified" ||
+      Object.keys(operations).some(field=>!["description","whatsappNumber","workingDays","services","openingTime","closingTime","imageUrl","imagePublicId"].includes(field)))) {
+      throw new Error("تغيّرت صلاحيات تعديل العيادة.");
+    }
     const patch=operations?{clinic:{...current.clinic,...operations}}:changes;
     const next = { ...current, ...patch };
     const editing = Object.keys(patch).length > 0;

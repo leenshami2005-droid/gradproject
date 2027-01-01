@@ -156,7 +156,7 @@ const offerHelp = () => async (id, assistanceType, note) => {
 
   const reportRef = doc(db, "sos", id);
   const offerRef = doc(reportRef, "offers", user.uid);
-  const helperName = user.displayName?.trim().slice(0, 80);
+
   await runTransaction(db, async transaction => {
     const report = await transaction.get(reportRef);
     if (!canOffer(report.data(), user.uid)) throw new Error("Offer unavailable");
@@ -168,10 +168,11 @@ const offerHelp = () => async (id, assistanceType, note) => {
     const roleFields = profile.specialty === "veterinarian"
       ? { professionalRole: "veterinarian" }
       : { ratingEligible: true, ...(veterinary ? { personalCoordination: true } : {}) };
+    if (profile.accountType==="professional") transaction.set(doc(db,"users",user.uid,"assistance",id),{createdAt:serverTimestamp()});
     transaction.set(offerRef, {
       ...roleFields,
       helperId: user.uid,
-      ...(helperName ? { helperName } : {}),
+      helperName: profile.name, identityVersion:2,
       assistanceType,
       message,
       createdAt: serverTimestamp(),
@@ -188,7 +189,10 @@ const withdrawOffer = () => async id => {
     const report = await transaction.get(parent);
     if (!canOffer(report.data(), uid)) throw new Error("Withdrawal unavailable");
     const own = await transaction.get(ref);
-    if (own.exists() && own.data().helperId === uid) transaction.delete(ref);
+    if (own.exists() && own.data().helperId === uid) {
+      transaction.delete(ref);
+      if (own.data().identityVersion===2) transaction.delete(doc(db,"users",uid,"assistance",id));
+    }
   });
 };
 

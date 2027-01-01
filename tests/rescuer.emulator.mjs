@@ -119,7 +119,8 @@ test("one winner, revocation, release, reassignment and immutable completion",as
   await finish(v.db,next,{outcome:"referred"});
   await deny(finish(v.db,next,{outcome:"safe"}));
   await deny(secret(v,id));
-  assert.equal((await read(p,"dangerAssignments",next.id)).successful,false);
+  await deny(read(p,"dangerAssignments",next.id));
+  assert.equal((await read(p,"dangerReports",id)).outcome,"referred");
   assert.ok(first.isEqual((await read(p,"dangerReports",id)).firstAcceptedAt));
   await deny(updateDoc(ref(p,"dangerReports",id),{status:"active"}));
 });
@@ -154,13 +155,15 @@ test("multi-specialty query and validated safe completion",async()=>{
   await deny(updateDoc(ref(u,"dangerReports",id),{status:"resolved"}));
   await deny(updateDoc(ref(u,"dangerReports",id,"private","details"),{phone}));
   await finish(u.db,job,{outcome:"safe",notes:"أمان"});
-  assert.equal((await read(p,"dangerAssignments",job.id)).successful,true);
+  await deny(read(p,"dangerAssignments",job.id));
+  assert.equal((await read(u,"dangerAssignments",job.id)).successful,true);
   await deny(updateDoc(ref(u,"dangerAssignments",job.id),{successful:false}));
 });
 test("hidden assignment remains releasable, private contact and completion disabled",async()=>{
   const {a,id,p}=await setup();
   const assignmentId=await take(a,id);
   await act("hideDanger",id,{assignmentId});
+  await deny(read(p,"dangerAssignments",assignmentId));
   await deny(secret(a,id));
   await deny(finish(a.db,{id:assignmentId,reportId:id},{outcome:"safe"}));
   const r=await read(p,"dangerReports",id);
@@ -237,7 +240,8 @@ test("map-only danger reports retain exact coordinates privately and appear in o
   const job=await take(a,id);
   assert.equal((await secret(a,id)).longitude,pin.longitude);
   await finish(a.db,{id:job,reportId:id},{outcome:"safe",notes:"تم"});
-  assert.equal((await read(p,"dangerAssignments",job)).notes,"تم");
+  await deny(read(p,"dangerAssignments",job));
+  assert.equal((await read(p,"dangerReports",id)).outcome,"safe");
   await deny(secret(a,id));
 });
 

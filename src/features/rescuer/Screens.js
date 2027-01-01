@@ -15,7 +15,8 @@ import ProfilePhoto from "../veterinarian/components/ProfilePhoto";
 import AccountScreen from "../account/screens/AccountScreen";
 import NearbyEmergencies from "../veterinarian/components/NearbyEmergencies";
 import VetPage from "../veterinarian/components/VetPage";
-import {permissions} from "./cases";
+import AssistanceHistory from "../sos/components/AssistanceHistory";
+import {permissions,skills} from "./cases";
 import useHelperStats from "../sos/hooks/useHelperStats";
 import { Feedback } from "../appointments/components/Controls";
 import { Row } from "../admin/components/AdminUI";
@@ -26,20 +27,13 @@ import { Cases, DangerList } from "./Danger";
 function useJobs(uid) {
   return useRecords(useMemo(()=>query(collection(db,"dangerAssignments"),where("rescuerId","==",uid)),[uid]));
 }
-function Receipts({uid}) {
-  const source=useRecords(useMemo(()=>collection(db,"helperStats",uid,"results"),[uid]));
-  return <>
-    <Feedback source={source} empty={!source.rows.length && "لا توجد مساعدات مسجلة"} />
-    {source.rows.map(j=><Copy key={j.id}>مساعدة مؤكدة · {j.rated?j.stars+" من ٥":"دون تقييم"}</Copy>)}
-  </>;
-}
-export function MyCases({navigation}) {
+export function MyCases({navigation,route}) {
   const uid=auth.currentUser.uid;
   const source=useJobs(uid);
-  const [section,set]=useState("danger");
+  const [section,set]=useState(route?.params?.section || "danger");
   return <VetPage title="حالاتي" onBack={navigation.goBack}>
     <Options values={{danger:"البلاغات الخطرة",sos:"مساعدات الإنقاذ SOS"}} value={section} onChange={set} />
-    {section==="danger"?<Cases source={source} />:<Receipts uid={uid} />}
+    {section==="danger"?<Cases source={source} initial={route?.params?.status} />:<AssistanceHistory />}
   </VetPage>;
 }
 export default function RescuerScreen({ route, navigation }) {
@@ -57,8 +51,11 @@ function RescuerHome({navigation}) {
   const allowed=useMemo(()=>permissions(profile,request),[profile,request]);
   const jobs=useJobs(uid);
   const stats=useHelperStats(uid);
-  const [section,set]=useState("sos");
-  const count=key=>jobs.loading||jobs.error?"—":jobs.rows.filter(j=>key==="safe"?j.successful:j.status===key).length;
+  const [chosen,set]=useState(null);
+  const section=chosen || (allowed.length?"danger":"sos");
+  const cases=(status)=>navigation.navigate("MyCases",{status});
+
+  const count=key=>jobs.loading||jobs.error?"—":jobs.rows.filter(j=>j.status===key).length;
   return <ServiceSurface edges={["top","left","right"]} style={styles.page}>
     <SageScroll contentContainerStyle={[styles.content, styles.rtl]}>
       <View style={[homeStyles.headerRow, { paddingHorizontal: 0, marginBottom: 0 }]}>
@@ -75,14 +72,15 @@ function RescuerHome({navigation}) {
         <Completion profile={profile} request={request} navigation={navigation} />
       </>}
       <MetricStrip items={[
-        ["مسندة إليك", count("in_progress")],
-        ["حالات ناجحة", count("safe")],
-        ["مساعدات الإنقاذ", stats.completedCount ?? "—"],
+        ["المسندة", count("in_progress"),()=>cases("in_progress")],
+        ["المكتملة", count("resolved"),()=>cases("resolved")],
+        ["مساعدات مؤكدة", stats.completedCount ?? "—",()=>navigation.navigate("MyCases",{section:"sos"})],
       ]} />
       <Feedback source={jobs} />
       <Copy style={styles.muted}>موثوقية المساعد · {stats.average!=null?stats.average.toFixed(1)+" من ٥":stats.label}</Copy>
-      <Row icon="shield" title="حالاتي" subtitle={"المكتملة · "+count("resolved")+"   |   سجل المهام والمساعدات"} onPress={()=>navigation.navigate("MyCases")} />
-      <Options values={{sos:"حالات الإنقاذ SOS",danger:"البلاغات الخطرة"}} value={section} onChange={set} />
+      <Row icon="shield" title="حالاتي" subtitle="المهام وعروض المساعدة وتأكيدات الإنقاذ SOS" onPress={()=>navigation.navigate("MyCases")} />
+      <Options values={{danger:"البلاغات الخطرة",sos:"طوارئ الإنقاذ SOS"}} value={section} onChange={set} />
+      {section==="danger" && !!allowed.length && <Copy>تخصصاتك المعتمدة · {allowed.map(k=>skills[k]).join("، ")}</Copy>}
       {section==="sos"?<NearbyEmergencies navigation={navigation} />:!source.loading && !source.error && <DangerList mode="discover" status={status} approved={allowed} />}
     </SageScroll>
   </ServiceSurface>;

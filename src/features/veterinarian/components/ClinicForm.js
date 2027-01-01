@@ -44,7 +44,7 @@ function Choices({ label, options, selected, change }) {
   );
 }
 
-export default function ClinicForm({ profile, close, onSubmit, submitLabel, validateEvidence }) {
+export default function ClinicForm({ profile, close, onSubmit, submitLabel, sensitiveOnly, validateEvidence }) {
   const [draft, setDraft] = useState(() => clinicDraft(profile.clinic));
   const [custom, setCustom] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,8 +54,9 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
 
   async function save() {
     if (lock.current) return;
+    if (custom.trim()) return Alert.alert("أضف الخدمة أو امسح النص قبل الحفظ.");
     if (validateEvidence && !validateEvidence()) return Alert.alert("راجع رقمي المزاولة وترخيص العيادة.");
-    const { data, error } = validateClinic({ ...draft, services: selected });
+    const { data, error } = validateClinic(draft);
     if (error) return Alert.alert("راجع معلومات العيادة", error);
     lock.current = true;
     setSaving(true);
@@ -88,9 +89,10 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
       <View style={styles.stack}>
         {onSubmit && (
           <Copy style={styles.muted}>
-            أكمل بيانات العيادة وحدّد الخدمات وأيام الدوام وساعاته. الصورة اختيارية.
+            الحقول المميزة بنجمة مطلوبة.
           </Copy>
         )}
+        {!sensitiveOnly && <>
         <Copy bold>صورة العيادة</Copy>
         <ImagePickerField
           value={draft.imageUrl}
@@ -98,6 +100,7 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
           aspectRatio={2.2}
           onChange={(imageUrl) => change({ imageUrl, imagePublicId: null })}
         />
+        </>}
         {onSubmit && (
           <>
             <FormInput
@@ -105,13 +108,6 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
               value={draft.name}
               maxLength={100}
               onChangeText={(name) => change({ name })}
-            />
-            <FormInput
-              label="نبذة عن العيادة *"
-              value={draft.description}
-              multiline
-              maxLength={500}
-              onChangeText={(description) => change({ description })}
             />
             <ClinicLocation clinic={draft} change={change} />
             <FormInput
@@ -123,7 +119,15 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
           </>
         )}
       </View>
+      {!sensitiveOnly && <>
       <View style={group}>
+            <FormInput
+              label="نبذة عن العيادة *"
+              value={draft.description}
+              multiline
+              maxLength={500}
+              onChangeText={(description) => change({ description })}
+            />
         <Choices
           label="أيام الدوام *"
           options={days}
@@ -142,13 +146,6 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
             change={(closingTime) => change({ closingTime })}
           />
         </View>
-        {!!(draft.openingTime || draft.closingTime) && (
-          <SectionAction
-            label="مسح ساعات الدوام"
-            style={{ alignSelf: "flex-start" }}
-            onPress={() => change({ openingTime: null, closingTime: null })}
-          />
-        )}
       </View>
       <View style={group}>
         <Choices
@@ -168,7 +165,6 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
             setCustom("");
           }}
         />
-        {onSubmit && (
           <FormInput
             label="رقم واتساب العيادة *"
             value={draft.whatsappNumber}
@@ -177,8 +173,8 @@ export default function ClinicForm({ profile, close, onSubmit, submitLabel, vali
             maxLength={30}
             onChangeText={(whatsappNumber) => change({ whatsappNumber })}
           />
-        )}
       </View>
+      </>}
       {saving && <ActivityIndicator color={colors.green} />}
       <View style={[styles.row, { gap: 16 }]}>
         <Button
