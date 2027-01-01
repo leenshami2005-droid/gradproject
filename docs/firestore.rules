@@ -574,13 +574,14 @@ service cloud.firestore {
     function eligibleClinic(p) {
       let c = p.clinic;
       return validApproval(p) && p.get('clinicVisible',true) && !p.get('clinicDisabled',false) && bookingText(c.name, 100)
-        && bookingText(c.get('description',''),500) && c.get('address','').matches('(?s).*\\p{L}.*')
+        && bookingText(c.get('description',''),500) && c.address.size() <= 250 && c.get('address','').matches('(?s).*\\p{L}.*')
         && (c.location is latlng || (c.location is map
           && c.location.keys().hasOnly(['latitude', 'longitude'])
           && c.location.latitude is number && c.location.latitude >= -90 && c.location.latitude <= 90
           && c.location.longitude is number && c.location.longitude >= -180 && c.location.longitude <= 180))
         && c.workingDays is list && c.workingDays.size() > 0
-        && c.services is list && c.services.size() > 0
+        && c.workingDays.hasOnly(['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'])
+        && c.services.size() > 0 && validServices(c.services)
         && c.openingTime is string && c.closingTime is string
         && c.openingTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
         && c.closingTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
@@ -597,19 +598,23 @@ service cloud.firestore {
         && d.closingTime == c.closingTime && d.whatsappNumber == c.whatsappNumber;
     }
     match /publicClinics/{uid} {
-      function publish(d) {
-        let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
-        return p.uid == uid && visibleAccount(uid) && eligibleClinic(p) && matchesClinic(d, p)
-          && d.get('visibilityVersion',1) == 1
-          && d.keys().hasOnly(['visibilityVersion','veterinarianId', 'veterinarianName', 'clinicName', 'location', 'address',
+      function publicFields(d) {
+        return d.keys().hasOnly(['visibilityVersion','veterinarianId', 'veterinarianName', 'clinicName', 'location', 'address',
             'description', 'imageUrl', 'services', 'workingDays', 'openingTime', 'closingTime',
-            'whatsappNumber', 'updatedAt']) && d.updatedAt == request.time;
+            'whatsappNumber', 'updatedAt']);
       }
-      // Legacy projections have no version. The directory verifies them individually.
-      allow list: if request.auth != null;
+      function currentListing(d) {
+        let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+        return p.uid == uid && visibleAccount(uid) && eligibleClinic(p) && publicFields(d) && matchesClinic(d,p);
+      }
+      function publish(d) {
+        return d.visibilityVersion == 2 && d.updatedAt == request.time && currentListing(d);
+      }
+      // Only validated writes can mint v2. Profile, review and restriction changes
+      // must atomically refresh or remove the projection. Never list legacy rows.
+      allow list: if request.auth != null && resource.data.visibilityVersion == 2;
       allow get: if request.auth != null && (request.auth.uid == uid || resource == null
-        || (visibleAccount(uid) && eligibleClinic(get(/databases/$(database)/documents/users/$(uid)).data)
-          && matchesClinic(resource.data,get(/databases/$(database)/documents/users/$(uid)).data)) || admin());
+        || admin() || currentListing(resource.data));
       allow create, update: if request.auth != null && (request.auth.uid == uid || admin()) && publish(request.resource.data);
       allow delete: if request.auth != null && (request.auth.uid == uid ||
         (admin() && (!visibleAccount(uid) || !eligibleClinic(getAfter(/databases/$(database)/documents/users/$(uid)).data))));
@@ -653,7 +658,8 @@ service cloud.firestore {
       let c = getAfter(/databases/$(database)/documents/publicClinics/$(d.veterinarianId)).data;
       // The projection was validated on publication. Rebind every projected field
       // and recheck mutable authorization without re-parsing the entire schedule.
-      return visibleAccount(d.veterinarianId) && validApproval(vet)
+      return c.visibilityVersion == 2 && vet.uid == d.veterinarianId
+        && visibleAccount(d.veterinarianId) && validApproval(vet)
         && vet.get('clinicVisible',true) && !vet.get('clinicDisabled',false)
         && completeClinic(vet) && matchesClinic(c, vet)
         && d.veterinarianName == c.veterinarianName && d.clinicName == c.clinicName
@@ -1456,13 +1462,14 @@ service cloud.firestore {
     }
 
     function validCommunityAuthor(data) {
-      let profilePath = communityUserPath(request.auth.uid);
-      return data.authorId == request.auth.uid
-        && exists(profilePath)
-        && get(profilePath).data.uid == request.auth.uid
-        && data.authorName == get(profilePath).data.name
-        && data.get('authorVerified', false) == (get(profilePath).data.accountType == 'professional'
-          && get(profilePath).data.verificationStatus == 'verified');
+      let p = get(communityUserPath(request.auth.uid)).data;
+      let verified = p.accountType == 'professional' && p.verificationStatus == 'verified';
+      // Previous clients explicitly sent false for admin-hidden veterinarians.
+      // Accept only that false value. A positive claim always requires verification.
+      return data.authorId == request.auth.uid && p.uid == request.auth.uid && data.authorName == p.name
+        && (data.get('authorVerified', false) == verified
+          || (verified && p.specialty == 'veterinarian' && p.get('clinicDisabled',false) == true
+            && data.authorVerified == false));
     }
 
     function validCommunityPhoto(photo) {

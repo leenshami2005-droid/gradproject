@@ -1,12 +1,18 @@
-import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { bookingReady,completeClinic,clinicState } from "../../veterinarian/utils/clinic.js";
 import { isVeterinarian } from "../../auth/utils/registration.js";
+
+export const visibilityVersion = 2;
+
+export function directoryQuery(db) {
+  return query(collection(db, "publicClinics"), where("visibilityVersion", "==", visibilityVersion));
+}
 
 export function publicClinic(profile) {
   if (!isVeterinarian(profile) || !profile.clinic || !bookingReady(profile)) return null;
   const c = profile.clinic;
   return {
-    visibilityVersion: 1, veterinarianId: profile.uid, veterinarianName: profile.name, clinicName: c.name,
+    visibilityVersion, veterinarianId: profile.uid, veterinarianName: profile.name, clinicName: c.name,
     address: c.address || "", description: c.description || "", location: c.location,
     imageUrl: c.imageUrl || null, services: c.services, workingDays: c.workingDays,
     openingTime: c.openingTime, closingTime: c.closingTime, whatsappNumber: c.whatsappNumber,

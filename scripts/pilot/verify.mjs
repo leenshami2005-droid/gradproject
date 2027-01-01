@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {initializeApp,deleteApp} from "firebase/app";
 import {getAuth,connectAuthEmulator,signInWithEmailAndPassword} from "firebase/auth";
 import {getFirestore,connectFirestoreEmulator,getDocFromServer,getDocsFromServer,query,collection,where,doc,setLogLevel,updateDoc} from "firebase/firestore";
+import {directoryQuery} from "../../src/features/appointments/services/directory.js";
 import {completeProfile} from "../../src/features/auth/utils/registration.js";
 import {dashboard,reports} from "../../src/features/admin/services/queries.js";
 import {measure,publicSummary,day,shift} from "../../src/features/impact/metrics.js";
@@ -46,7 +47,7 @@ export async function verify(state,root){
         if(a.key==="sara"){
           await check("pets",where("ownerId","==",a.uid));
           await check("sos",where("status","in",["active","in_progress"]));
-          await check("publicClinics");
+          assert.ok((await getDocsFromServer(directoryQuery(db))).size,"publicClinics");
           await check("communityPosts");
           await check("lostFoundReports",where("status","==","active"));
           await check("adoptionListings",where("status","==","available"));

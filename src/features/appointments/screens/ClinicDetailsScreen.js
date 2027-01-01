@@ -1,3 +1,4 @@
+import { visibilityVersion } from "../services/directory";
 import { useContext } from "react";
 import { View } from "react-native";
 import { LocationContext } from "../../../shared/context/LocationContext";
@@ -34,7 +35,7 @@ export default function ClinicDetailsScreen({ navigation, route }) {
       <ClinicLocation clinic={c} />
       {validPoint(userLocation) && validPoint(c.location) && <Copy style={styles.muted}>المسافة من موقعك {distanceLabel(calculateDistance(userLocation, c.location))}</Copy>}
       <Button label="تواصل عبر واتساب" tone="gold" onPress={() => contact(c.whatsappNumber)} />
-      {profile?.accountType === "personal" && <Button label="حجز موعد"
+      {profile?.accountType === "personal" && c.visibilityVersion === visibilityVersion && <Button label="حجز موعد"
         onPress={() => navigation.navigate("BookAppointment", { id: c.id })} />}
     </>}
   </VetPage>;

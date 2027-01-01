@@ -1,5 +1,5 @@
 import { query, where } from "firebase/firestore";
-import { syncClinic, publicClinic } from "../src/features/appointments/services/directory.js";
+import { directoryQuery, syncClinic, publicClinic } from "../src/features/appointments/services/directory.js";
 import { createBooking, changeBooking, conflict } from "../src/features/appointments/services/bookings.js";
 import { dateKey, dayMs, startMillis, weekday } from "../src/features/appointments/utils/schedule.js";
 import { submitVerification } from "../src/features/verification/services/submitVerification.js";
@@ -460,7 +460,7 @@ test("full clinic schedule, directory and availability query, cross-slot release
   const owner = await register(false);
   const business = { ...readyClinic, services: [...services, "فحص", "خدمة أ", "خدمة ب", "خدمة ج"] };
   await syncClinic(vet.db, vet.uid, { clinic: business });
-  const directory = await getDocs(collection(owner.db, "publicClinics"));
+  const directory = await getDocs(directoryQuery(owner.db));
   assert.ok(directory.docs.some(d => d.id === vet.uid && d.data().services.length === 12));
   const a = await book(owner, vet);
   const b = await book(owner, vet, input(630));

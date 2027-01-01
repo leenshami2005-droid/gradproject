@@ -1,3 +1,4 @@
+import { visibilityVersion } from "./directory.js";
 import { collection, doc, getDocFromServer, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import { completeListing } from "../../veterinarian/utils/clinic.js";
 import { slotId, slots, startMillis, transitions } from "../utils/schedule.js";
@@ -23,7 +24,7 @@ export async function createBooking(db, ownerId, veterinarianId, input) {
     if ((await tx.get(slot)).exists()) throw new Error(conflict);
     const clinic = (await tx.get(doc(db, "publicClinics", veterinarianId))).data();
     const owner = (await tx.get(doc(db, "users", ownerId))).data();
-    if (owner?.accountType !== "personal" || !completeListing(clinic) ||
+    if (owner?.accountType !== "personal" || clinic?.visibilityVersion !== visibilityVersion || !completeListing(clinic) ||
       !slots(clinic, dateKey, new Set(), Date.now()).includes(timeKey) ||
       (fields.service !== "أخرى" && !clinic.services.includes(fields.service))) {
       throw new Error("تغيّر التوفر. اختر موعداً متاحاً.");

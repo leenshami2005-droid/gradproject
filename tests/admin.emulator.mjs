@@ -9,7 +9,7 @@ import { moderate } from "../src/features/admin/services/moderation.js";
 import { editPending } from "../src/features/verification/services/editPending.js";
 import { submitVerification } from "../src/features/verification/services/submitVerification.js";
 import { createBooking, changeBooking } from "../src/features/appointments/services/bookings.js";
-import { syncClinic } from "../src/features/appointments/services/directory.js";
+import { directoryQuery, syncClinic } from "../src/features/appointments/services/directory.js";
 import { dateKey, dayMs } from "../src/features/appointments/utils/schedule.js";
 import { days, validateClinic } from "../src/features/veterinarian/utils/clinic.js";
 import { resolveReport, submitFlag } from "../src/features/sos/services/reliability.js";
@@ -582,7 +582,7 @@ test("unlisted legacy clinics require opt-in, and a missing approval cannot auth
   const v=await practice(),owner=await account();
   const listing=ref(root,"publicClinics",v.uid);
   const {visibilityVersion,...legacy}=await read(owner,"publicClinics",v.uid);
-  assert.equal(visibilityVersion,1);
+  assert.equal(visibilityVersion,2);
   await setDoc(listing,legacy);
   assert.ok(await read(owner,"publicClinics",v.uid));
   await deleteDoc(listing);
@@ -594,4 +594,139 @@ test("unlisted legacy clinics require opt-in, and a missing approval cannot auth
   await deny(read(owner,"publicClinics",v.uid));
   await assert.rejects(book(owner,v));
   await deny(updateDoc(ref(v,"users",v.uid),{clinicVisible:false,updatedAt:stamp()}));
+});
+
+async function inDirectory(reader, vet) {
+  const snapshot = await getDocs(directoryQuery(reader.db));
+  return snapshot.docs.some(row => row.id === vet.uid);
+}
+
+test("legacy reads require a current approval and list access requires validated republication", async () => {
+  const v = await practice(), member = await account();
+  const rows = collection(member.db,"publicClinics");
+  const {visibilityVersion,...legacy} = await read(member,"publicClinics",v.uid);
+  const projection = ref(root,"publicClinics",v.uid);
+  const profile = await read(v,"users",v.uid);
+  assert.equal(profile.clinicVisible,undefined);
+  assert.equal(profile.clinicDisabled,undefined);
+  assert.equal(visibilityVersion,2);
+  assert.ok(await inDirectory(member,v));
+  await deny(getDocs(rows));
+  await deny(getDocs(query(rows,where("visibilityVersion","==",1))));
+  await deny(getDocs(query(rows,where("visibilityVersion","in",[1,2]))));
+  await deny(setDoc(ref(member,"publicClinics",v.uid),{...legacy,visibilityVersion,updatedAt:stamp()}));
+  await deny(setDoc(ref(v,"publicClinics",v.uid),{...legacy,updatedAt:stamp()}));
+  for (const row of [legacy,{...legacy,visibilityVersion:1}]) {
+    await setDoc(projection,row);
+    assert.ok(await read(member,"publicClinics",v.uid));
+    assert.equal(await inDirectory(member,v),false);
+    await syncClinic(v.db,v.uid);
+    assert.ok(await inDirectory(member,v));
+  }
+  await setDoc(projection,legacy);
+  for (const patch of [
+    {clinicVisible:false}, {clinicDisabled:true}, {clinicVisible:false,clinicDisabled:true},
+    {verificationStatus:"unverified"}, {verificationStatus:"pending"},
+    {verificationStatus:"rejected"}, {verificationStatus:"revoked"},
+    {clinic:{...profile.clinic,address:""}}, {clinic:{...profile.clinic,services:[" "]}}
+  ]) {
+    await setDoc(ref(root,"users",v.uid),{...profile,...patch});
+    await deny(read(member,"publicClinics",v.uid));
+    await deny(getDocs(rows));
+    assert.equal(await inDirectory(member,v),false);
+    await deny(updateDoc(ref(v,"publicClinics",v.uid),{visibilityVersion,updatedAt:stamp()}));
+  }
+  await setDoc(ref(root,"users",v.uid),profile);
+  await deleteDoc(ref(root,"verificationRequests",v.uid));
+  await deny(read(member,"publicClinics",v.uid));
+  await deny(getDocs(rows));
+  assert.equal(await inDirectory(member,v),false);
+  await deny(updateDoc(ref(admin,"publicClinics",v.uid),{visibilityVersion,updatedAt:stamp()}));
+});
+
+test("stale booking batches fail across visibility, verification and restriction changes", async () => {
+  const v=await practice(), owner=await account();
+  const original=await book(owner,v);
+  const data=await read(owner,"veterinaryAppointments",original);
+  await changeBooking(owner.db,owner.uid,original,"cancelled");
+  const prior=await read(owner,"veterinaryAppointments",original);
+  const listing=await read(owner,"publicClinics",v.uid);
+  function replay() {
+    const batch=writeBatch(owner.db);
+    const appointment=doc(collection(owner.db,"veterinaryAppointments"));
+    const {dateKey,timeKey,slotId}=data;
+    batch.set(appointment,{...data,createdAt:stamp(),updatedAt:stamp()});
+    batch.set(ref(owner,"clinicSlots",v.uid,"slots",slotId),{
+      appointmentId:appointment.id,dateKey,timeKey,createdAt:stamp(),
+    });
+    return batch.commit();
+  }
+  async function hidden() {
+    assert.equal(await inDirectory(owner,v),false);
+    assert.equal(await read(owner,"publicClinics",v.uid),undefined);
+    await deny(setDoc(ref(v,"publicClinics",v.uid),{...listing,updatedAt:stamp()}));
+    await deny(replay());
+  }
+  // A previously valid booking payload cannot reserve a legacy projection
+  // before republication, even when the private profile is still verified.
+  await updateDoc(ref(root,"publicClinics",v.uid),{visibilityVersion:1});
+  await deny(replay());
+  await syncClinic(v.db,v.uid);
+  await syncClinic(v.db,v.uid,{clinicVisible:false});
+  await hidden();
+  await vetAction("disable",v);
+  await hidden();
+  await syncClinic(v.db,v.uid,{clinicVisible:true});
+  await hidden();
+  await vetAction("enable",v);
+  assert.ok(await inDirectory(owner,v));
+  await vetAction("revoke",v);
+  await hidden();
+  await vetAction("restore",v);
+  await act("restrict",v.uid,{days:1});
+  await hidden();
+  await act("lift",v.uid,{expected:(await read(admin,"restrictions",v.uid)).auditId});
+  assert.ok(await inDirectory(owner,v));
+  await replay();
+  assert.deepEqual(await read(owner,"veterinaryAppointments",original),prior);
+});
+
+test("legacy and current veterinarian posts and comments respect identity, badges and restrictions",async()=>{
+  const v=await practice(), other=await account(true);
+  const post=(actor,authorVerified,extra={})=>setDoc(ref(actor,"communityPosts",randomUUID()),{
+    authorId:actor.uid,authorName:"Test",authorRole:"veterinarian",authorVerified,authorPhotoUrl:null,
+    text:"post",images:[],createdAt:stamp(),updatedAt:stamp(),...extra
+  });
+  const parent=await account(),id=randomUUID();
+  await publish(parent,id);
+  const comment=authorVerified=>setDoc(ref(v,"communityPosts",id,"comments",randomUUID()),{
+    authorId:v.uid,authorName:"Test",authorVerified,text:"comment",createdAt:stamp()
+  });
+  await deny(post(other,true));
+  await deny(post(v,false));
+  await syncClinic(v.db,v.uid,{clinicVisible:false});
+  await post(v,true);
+  await comment(true);
+  await vetAction("disable",v);
+  await syncClinic(v.db,v.uid,{clinicVisible:true});
+  assert.equal((await read(v,"users",v.uid)).verificationStatus,"verified");
+  assert.equal((await read(v,"badgeBlocks",v.uid)).blocked,false);
+  for(const value of [false,true]) {
+    await post(v,value);
+    await comment(value);
+    await deny(post(v,value,{authorId:other.uid}));
+    await deny(post(v,value,{authorName:"Forged"}));
+    await deny(post(v,value,{authorRole:"rescuer"}));
+  }
+  await deny(post(v,"false"));
+  await act("restrict",v.uid,{days:1});
+  for(const value of [false,true]) {
+    await deny(post(v,value));
+    await deny(comment(value));
+  }
+  await act("lift",v.uid,{expected:(await read(admin,"restrictions",v.uid)).auditId});
+  await vetAction("revoke",v);
+  await deny(post(v,true));
+  await deny(comment(true));
+  await post(v,false);
 });
