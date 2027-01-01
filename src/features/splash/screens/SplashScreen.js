@@ -1,3 +1,6 @@
+import AnimalMark from "../../../shared/components/AnimalMark";
+import { AtmosphericBackground } from "../../../shared/components/SageSurfaces";
+import { design, tone } from "../../../shared/theme/sage";
 
 import React, { useEffect, useRef } from "react";
 import {
@@ -16,75 +19,8 @@ import { DMSans_400Regular } from "@expo-google-fonts/dm-sans";
 
 const { width } = Dimensions.get("window");
 
-const COLORS = {
-  cocoa: "#50382f",
-  cream: "#fff8e7",
-  mango: "#f6c95d",
-  coral: "#ff7259",
-  pink: "#ffc7c0",
-  mint: "#b8d9bf",
-};
-
 const AnimatedView = Animated.View;
 
-// نفس AnimalMark الموجود في App.tsx الأصلي
-function AnimalMark() {
-  return (
-    <Svg
-      width="94"
-      height="94"
-      viewBox="0 0 120 120"
-      fill="none"
-    >
-      <Ellipse
-        cx="31"
-        cy="46"
-        rx="11"
-        ry="15"
-        rotation="-28"
-        origin="31, 46"
-        fill={COLORS.cocoa}
-      />
-
-      <Ellipse
-        cx="50"
-        cy="30"
-        rx="11"
-        ry="16"
-        rotation="-8"
-        origin="50, 30"
-        fill={COLORS.cocoa}
-      />
-
-      <Ellipse
-        cx="73"
-        cy="31"
-        rx="11"
-        ry="16"
-        rotation="10"
-        origin="73, 31"
-        fill={COLORS.coral}
-      />
-
-      <Ellipse
-        cx="91"
-        cy="48"
-        rx="10.5"
-        ry="14.5"
-        rotation="29"
-        origin="91, 48"
-        fill={COLORS.cocoa}
-      />
-
-      <Path
-        d="M27 91c3-14 16-31 34-31 17 0 30 17 33 31 2 9-5 15-14 12-7-3-12-6-19-6s-13 4-20 6c-9 3-16-3-14-12Z"
-        fill={COLORS.cocoa}
-      />
-    </Svg>
-  );
-}
-
-// مسارات الموجات نفسها من ملف CSS الأصلي
 function BackgroundWaves({ translateX, opacity }) {
   return (
     <AnimatedView
@@ -105,7 +41,7 @@ function BackgroundWaves({ translateX, opacity }) {
       >
         <Path
           d="M-70 186C-5 132 46 235 111 181s118 44 183-10 112 28 146-5"
-          stroke={COLORS.pink}
+          stroke={tone.peach}
           strokeWidth="15"
           strokeLinecap="round"
           opacity="0.42"
@@ -114,7 +50,7 @@ function BackgroundWaves({ translateX, opacity }) {
 
         <Path
           d="M-82 225C-17 171 34 274 99 220s118 44 183-10 112 28 146-5"
-          stroke={COLORS.mango}
+          stroke={tone.sand}
           strokeWidth="15"
           strokeLinecap="round"
           opacity="0.24"
@@ -123,7 +59,7 @@ function BackgroundWaves({ translateX, opacity }) {
 
         <Path
           d="M-60 266C5 212 56 315 121 261s118 44 183-10 112 28 146-5"
-          stroke={COLORS.mint}
+          stroke={tone.sage}
           strokeWidth="15"
           strokeLinecap="round"
           opacity="0.34"
@@ -146,7 +82,7 @@ function PawStep({ style }) {
           ry="15"
           rotation="-28"
           origin="31, 46"
-          fill={COLORS.cocoa}
+          fill={tone.forest}
         />
 
         <Ellipse
@@ -156,7 +92,7 @@ function PawStep({ style }) {
           ry="16"
           rotation="-8"
           origin="50, 30"
-          fill={COLORS.cocoa}
+          fill={tone.forest}
         />
 
         <Ellipse
@@ -166,7 +102,7 @@ function PawStep({ style }) {
           ry="16"
           rotation="10"
           origin="73, 31"
-          fill={COLORS.cocoa}
+          fill={tone.forest}
         />
 
         <Ellipse
@@ -176,12 +112,12 @@ function PawStep({ style }) {
           ry="14.5"
           rotation="29"
           origin="91, 48"
-          fill={COLORS.cocoa}
+          fill={tone.forest}
         />
 
         <Path
           d="M27 91c3-14 16-31 34-31 17 0 30 17 33 31 2 9-5 15-14 12-7-3-12-6-19-6s-13 4-20 6c-9 3-16-3-14-12Z"
-          fill={COLORS.cocoa}
+          fill={tone.forest}
         />
       </Svg>
     </AnimatedView>
@@ -425,6 +361,7 @@ export default function SplashScreen({ onFinish }) {
 
   return (
     <View style={styles.container}>
+      <AtmosphericBackground />
       {/* الموجات المتحركة بالخلفية */}
       <BackgroundWaves
         translateX={driftX}
@@ -467,7 +404,7 @@ export default function SplashScreen({ onFinish }) {
           styles.wave,
           styles.bottomWave,
           {
-            borderColor: COLORS.mint,
+            borderColor: tone.sage,
             transform: [
               {
                 translateX: bottomWave.interpolate({
@@ -549,7 +486,7 @@ export default function SplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: tone.ivory,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -568,7 +505,7 @@ const styles = StyleSheet.create({
     width: 230,
     height: 100,
     borderWidth: 24,
-    borderColor: COLORS.mango,
+    borderColor: tone.sand,
     borderRadius: 100,
   },
 
@@ -622,35 +559,30 @@ const styles = StyleSheet.create({
     height: 138,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: COLORS.cocoa,
+    ...design.border,
     borderRadius: 44,
-    backgroundColor: COLORS.mango,
-    shadowColor: COLORS.cocoa,
-    shadowOffset: { width: 5, height: 6 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
+    backgroundColor: tone.glass,
+    boxShadow: design.shadow,
   },
 
   latin: {
     marginTop: 18,
-    color: COLORS.cocoa,
+    color: tone.forest,
     fontFamily: "Fredoka",
     fontSize: 38,
     letterSpacing: 4.5,
   },
 
   arabic: {
-    color: COLORS.cocoa,
+    color: tone.forest,
     fontFamily: "Baloo",
     fontSize: 25,
   },
 
   tagline: {
     marginTop: 6,
-    color: "#806a60",
+    color: tone.muted,
     fontFamily: "DMSans",
-    fontSize: 9,
+    fontSize: 14,
   },
 });

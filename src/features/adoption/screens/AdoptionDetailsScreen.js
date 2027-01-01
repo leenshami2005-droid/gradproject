@@ -1,3 +1,4 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useCallback, useContext, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -12,6 +13,7 @@ import { ListingDetails, OwnerActions } from "../components/ListingDetails";
 import { Contact, errorText, Page, ui } from "../components/AdoptionUI";
 
 function ApplicantActions({ listing, id, navigation, user }) {
+  const surface = useServiceTheme();
   const { apply } = useContext(AdoptionContext);
   const [open, setOpen] = useState(false);
   const [applicantName, setName] = useState(user.displayName || "");
@@ -38,7 +40,7 @@ function ApplicantActions({ listing, id, navigation, user }) {
     <View style={theme.stack}>
       <Contact number={listing.whatsappNumber} />
       {!open ? <Button label="طلب التبني" onPress={() => setOpen(true)} /> : (
-        <View style={ui.card}>
+        <View style={[ui.card, surface.card]}>
           <FormInput label="الاسم" maxLength={80} value={applicantName} onChangeText={setName} />
           <FormInput label="رقم الواتساب" keyboardType="phone-pad" value={whatsappNumber} onChangeText={setNumber} />
           <FormInput label="لماذا ترغب بالتبني؟" maxLength={400} multiline value={message} onChangeText={setMessage} />
@@ -52,6 +54,7 @@ function ApplicantActions({ listing, id, navigation, user }) {
 }
 
 function AdoptionSummary({ listing, id }) {
+  const surface = useServiceTheme();
   const { state, watchFeed } = useContext(AdoptionContext);
   const requestId = listing.acceptedRequestId;
   useFocusEffect(useCallback(() => watchFeed("received"), [watchFeed]));
@@ -65,7 +68,7 @@ function AdoptionSummary({ listing, id }) {
 
   return (
     <>
-      <View style={[ui.card, ui.rightAligned, { backgroundColor: colors.sageTint }]}>
+      <View style={[ui.card, surface.card, ui.rightAligned, { backgroundColor: colors.sageTint }]}>
         <Copy bold style={{ color: colors.green }}>وجد {listing.name} بيتًا جديدًا</Copy>
         {!!accepted && <Copy bold={false} style={theme.muted}>اسم المتبنّي · {accepted.applicantName}</Copy>}
         {!!date && <Copy bold={false} style={theme.muted}>تاريخ التبني · {date}</Copy>}
@@ -76,7 +79,7 @@ function AdoptionSummary({ listing, id }) {
         <View style={theme.stack}>
           <Copy bold style={theme.heading}>طلبات التبني الأخرى</Copy>
           {others.map(request => (
-            <View key={request.id} style={ui.card}>
+            <View key={request.id} style={[ui.card, surface.card]}>
               <View style={theme.row}>
                 <Copy bold style={theme.fill}>{request.applicantName}</Copy>
                 <Copy style={ui.badge}>{requestLabels[request.status]}</Copy>

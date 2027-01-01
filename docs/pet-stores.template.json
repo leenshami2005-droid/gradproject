@@ -1,0 +1,42 @@
+[
+  {
+    "name": "",
+    "area": "",
+    "address": "",
+    "description": "",
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "categories": [],
+    "phone": "",
+    "whatsappNumber": "",
+    "website": "",
+    "instagram": "",
+    "facebook": "",
+    "hours": "",
+    "imageUrl": null,
+    "imagePublicId": null,
+    "active": false
+  },
+  {
+    "name": "",
+    "area": "",
+    "address": "",
+    "description": "",
+    "location": {
+      "latitude": null,
+      "longitude": null
+    },
+    "categories": [],
+    "phone": "",
+    "whatsappNumber": "",
+    "website": "",
+    "instagram": "",
+    "facebook": "",
+    "hours": "",
+    "imageUrl": null,
+    "imagePublicId": null,
+    "active": false
+  }
+]

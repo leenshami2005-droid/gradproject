@@ -1,3 +1,4 @@
+import { checkPublishing } from "../../admin/services/checkPublishing";
 import {
   addDoc, collection, doc, getDocsFromServer, onSnapshot, query, runTransaction, serverTimestamp, where,
 } from "firebase/firestore";
@@ -72,6 +73,7 @@ const watchListing = dispatch => id => {
 };
 
 const saveListing = () => async (form, id) => {
+  if (!id) await checkPublishing();
   const uid = currentUid();
   const fields = listingFields(form);
   // The form uses an empty preview string. Firestore expects null for both cleared references.
@@ -94,6 +96,7 @@ const saveListing = () => async (form, id) => {
 };
 
 const apply = () => async (listingId, form) => {
+  await checkPublishing();
   const applicantId = currentUid();
   const fields = requestFields(form);
   const listingRef = doc(listings, listingId);

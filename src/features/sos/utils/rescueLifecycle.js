@@ -11,7 +11,7 @@ export function canDeleteReport(report, uid) {
 export const rescueStatuses = {
   active: "بحاجة للمساعدة",
   in_progress: "الإنقاذ جارٍ",
-  resolved: "تم الإنقاذ",
+  resolved: "مغلق",
   cancelled: "ملغى",
 };
 

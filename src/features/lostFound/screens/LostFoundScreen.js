@@ -1,6 +1,9 @@
+import SearchField from "../../../shared/components/SearchField";
+import { useMotion } from "../../../shared/hooks/useMotion";
+import { ltr } from "../../../shared/theme/direction";
 import { useContext, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import Copy from "../../../shared/components/Copy";
 import { colors, styles as theme } from "../../../shared/theme/rifqTheme";
 import Icon from "../components/LostFoundIcon";
@@ -19,6 +22,8 @@ function pressFeedback({ pressed }) {
 }
 
 export default function LostFoundScreen({ navigation }) {
+  const reduce = useMotion();
+  const surface = useServiceTheme();
   const { fontScale } = useWindowDimensions();
   const [size, setSize] = useState({ width: 390, height: 720 });
   const availableWidth = size.width / fontScale;
@@ -52,31 +57,32 @@ export default function LostFoundScreen({ navigation }) {
   function selectTab(index) {
     listRef.current?.scrollTo({ y: 0, animated: false });
     setTab(index);
+    if (reduce !== false) return tabProgress.setValue(index);
     Animated.timing(tabProgress, { toValue: index, duration: 220, useNativeDriver: true }).start();
   }
 
-  const translateX = tabProgress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth / 2] });
+  const translateX = tabProgress.interpolate({ inputRange: [0, 1], outputRange: [trackWidth / 2, 0] });
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.page}>
+    <ServiceSurface edges={["top", "left", "right"]} style={styles.page}>
       <View style={[styles.content, narrow && styles.narrow]}
         onLayout={measureScreen}>
         <ScrollView ref={listRef} style={theme.fill} stickyHeaderIndices={short ? [] : [0]}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-          <View style={styles.controls}>
+          <View style={[styles.controls, short ? surface.clear : surface.sticky]}>
             <View style={styles.header}>
               <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={() => navigation.goBack()}
-                style={state => [styles.circle, styles.back, pressFeedback(state)]}>
+                style={state => [styles.circle, styles.back, surface.control, pressFeedback(state)]}>
                 <Icon name="back" color={colors.ink} />
               </Pressable>
-              <Copy bold style={[theme.title, styles.title, narrow && styles.smallTitle]}>المفقود والمعثور عليه</Copy>
+              <Copy bold style={[theme.title, styles.title, surface.title, narrow && styles.smallTitle]}>المفقود والمعثور عليه</Copy>
               <Copy bold={false} style={styles.subtitle}>ساعد في إعادة الحيوانات لأهلها</Copy>
             </View>
 
             <View style={wideLandscape && styles.landscapeRow}>
-              <View style={[styles.surface, styles.segments, wideLandscape && styles.column]}>
+              <View style={[styles.surface, styles.segments, surface.control, wideLandscape && styles.column]}>
                 <View style={styles.track} onLayout={event => setTrackWidth(event.nativeEvent.layout.width)}>
-                  <Animated.View style={[styles.slider, { transform: [{ translateX }] }]} />
+                  <Animated.View style={[styles.slider, surface.active, { transform: [{ translateX }] }]} />
                   {tabs.map((item, index) => {
                     const selected = tab === index;
                     const color = selected ? colors.ink : colors.muted;
@@ -93,14 +99,11 @@ export default function LostFoundScreen({ navigation }) {
               <View style={[styles.searchRow, wideLandscape && styles.landscapeSearch]}>
                 <Pressable accessibilityRole="button" accessibilityLabel="تصفية حسب نوع الحيوان"
                   accessibilityState={{ expanded: showFilters }} onPress={() => setShowFilters(!showFilters)}
-                  style={state => [styles.surface, styles.circle, categorySelected && styles.active, pressFeedback(state)]}>
+                  style={state => [styles.surface, surface.control, styles.circle, categorySelected && styles.active, pressFeedback(state)]}>
                   <Icon name="filter" color={categorySelected ? colors.white : colors.ink} />
                 </Pressable>
-                <View style={[styles.surface, styles.search]}>
-                  <TextInput value={search} onChangeText={setSearch} returnKeyType="search"
-                    style={[theme.text, styles.input]} placeholderTextColor={colors.muted}
-                    accessibilityLabel="بحث" placeholder={placeholder} />
-                  <Icon name="search" color={colors.muted} />
+                <View style={theme.fill}>
+                  <SearchField value={search} onChangeText={setSearch} placeholder={placeholder} />
                 </View>
               </View>
             </View>
@@ -119,8 +122,8 @@ export default function LostFoundScreen({ navigation }) {
               </View>
             )}
           </View>
-          {visibleReports.map((report, index) => (
-            <LostFoundCard key={report.id} report={report} index={index}
+          {visibleReports.map(report => (
+            <LostFoundCard key={report.id} report={report}
               onPress={() => navigation.navigate("LostFoundDetails", { id: report.id })} />
           ))}
           {feed.loading && <ActivityIndicator color={colors.green} />}
@@ -132,7 +135,7 @@ export default function LostFoundScreen({ navigation }) {
 
         <View style={[styles.actions, short && styles.shortActions]}>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate("MyLostFound")}
-            style={state => [styles.surface, styles.action, pressFeedback(state)]}>
+            style={state => [styles.surface, surface.control, styles.action, pressFeedback(state)]}>
             <Copy bold style={[styles.actionText, styles.secondary]}>بلاغاتي</Copy>
             <Icon name="reports" color={colors.ink} size={18} />
           </Pressable>
@@ -143,17 +146,17 @@ export default function LostFoundScreen({ navigation }) {
           </Pressable>
         </View>
       </View>
-    </SafeAreaView>
+    </ServiceSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, direction: "ltr", backgroundColor: sand },
+  page: { flex: 1, ...ltr, backgroundColor: sand },
   content: { flex: 1, width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 20 },
   narrow: { paddingHorizontal: 12 },
   controls: { backgroundColor: sand, paddingBottom: 8 },
   smallTitle: { fontSize: 20, lineHeight: 28 },
-  surface: { backgroundColor: colors.white, borderRadius: 16 },
+  surface: { backgroundColor: "#FFFCF8AB", borderRadius: 16 },
   header: { alignItems: "flex-end", paddingVertical: 14, paddingRight: 54 },
   title: { lineHeight: 35 },
   subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21 },
@@ -164,17 +167,15 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   landscapeSearch: { flex: 1.25, marginTop: 0, marginBottom: 0 },
   segments: { padding: 4, backgroundColor: "#f8f4ef" },
-  track: { flexDirection: "row", minHeight: 39 },
+  track: { flexDirection: "row-reverse", minHeight: 44 },
   slider: { position: "absolute", left: 0, width: "50%", height: "100%", borderRadius: 13, backgroundColor: clay },
   segment: { flex: 1, justifyContent: "center", alignItems: "center" },
   searchRow: { flexDirection: "row", marginTop: 12, marginBottom: 4, gap: 10 },
-  search: { flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 8 },
-  input: { flex: 1, minWidth: 0, fontSize: 14, padding: 0, minHeight: 42, color: colors.ink },
   filters: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", paddingTop: 6, gap: 5 },
-  chip: { borderRadius: 18, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.white },
+  chip: { borderRadius: 18, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: "#FFFCF8AB" },
   chipText: { fontSize: 13, color: colors.ink },
   active: { backgroundColor: colors.green },
-  empty: { textAlign: "center", paddingVertical: 32, color: colors.muted },
+  empty: { paddingVertical: 32, color: colors.muted },
   actions: { flexDirection: "row", gap: 11, paddingVertical: 12 },
   shortActions: { paddingVertical: 4 },
   actionText: { flexShrink: 1, textAlign: "center" },

@@ -1,5 +1,7 @@
+import LocationPickerScreen from "../../sos/screens/LocationPickerScreen";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useContext, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { PetsContext } from "../../pets/context/PetsContext";
 import { displayPetBirthDate } from "../../pets/utils/petBirthDate";
 import { LostFoundContext } from "../context/LostFoundContext";
@@ -12,6 +14,7 @@ import { colors, styles } from "../../../shared/theme/rifqTheme";
 import { prepareReport } from "../utils/lostFound";
 
 export default function LostFoundForm({ kind, report, onSaved }) {
+  const surface = useServiceTheme();
   const { state, getPets } = useContext(PetsContext);
   const { createReport, updateReport } = useContext(LostFoundContext);
   const lost = kind === "lost";
@@ -25,6 +28,7 @@ export default function LostFoundForm({ kind, report, onSaved }) {
   const [name, setName] = useState(report?.name ?? "");
   const [type, setType] = useState(report?.type ?? "");
   const [description, setDescription] = useState(report?.description ?? "");
+  const [picking,setPicking]=useState(false);
   const [area, setArea] = useState(report?.area ?? "");
   const [eventDate, setEventDate] = useState(displayPetBirthDate(report?.eventDate));
   const [phone, setPhone] = useState(typeof report?.phone === "string" ? report.phone : "");
@@ -116,7 +120,7 @@ export default function LostFoundForm({ kind, report, onSaved }) {
           const selected = selectedPetId === pet.id;
           return (
             <Pressable key={pet.id} accessibilityRole="button" accessibilityState={{ selected }}
-              style={[styles.card, styles.row, selected && picker.selected]} onPress={() => choosePet(pet)}>
+              style={[styles.card, surface.card, styles.row, selected && picker.selected]} onPress={() => choosePet(pet)}>
               <View style={styles.fill}>
                 <Copy bold>الاسم: {pet.name}</Copy>
                 <Copy bold={false} style={styles.muted}>النوع: {pet.species}</Copy>
@@ -139,6 +143,18 @@ export default function LostFoundForm({ kind, report, onSaved }) {
       }} disabled={saving} aspectRatio={1.6} />}
       <FormInput label="الوصف" multiline value={description} onChangeText={setDescription}
         maxLength={600} placeholder="اللون والعلامات المميزة وأي تفاصيل مفيدة" />
+      {Platform.OS!=="web" && <Pressable accessibilityRole="button" onPress={()=>setPicking(true)} style={{minHeight:44,justifyContent:"center"}}>
+        <Copy bold>اختيار المنطقة على الخريطة</Copy>
+      </Pressable>}
+      {picking && <Modal visible animationType="slide" onRequestClose={()=>setPicking(false)}>
+        <LocationPickerScreen title={areaLabel} markerTitle={areaLabel} hint="اختر المنطقة فقط. لن تُنشر النقطة الدقيقة."
+          onClose={()=>setPicking(false)} onConfirm={(_,address)=>{
+            const label=[...new Set([address?.district,address?.city,address?.region].filter(v=>v && /[ء-يa-z]/i.test(v)))].join("، ");
+            if(label) setArea(label.slice(0,100));
+            else setError("تعذّر تحديد اسم المنطقة. أدخله يدوياً.");
+            setPicking(false);
+          }}/>
+      </Modal>}
       <FormInput label={areaLabel} value={area} onChangeText={setArea} maxLength={100} />
       <FormInput label={dateLabel} value={eventDate} onChangeText={setEventDate}
         placeholder="DD-MM-YYYY" maxLength={10} />
@@ -154,10 +170,10 @@ export default function LostFoundForm({ kind, report, onSaved }) {
 
 const picker = StyleSheet.create({
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { flexGrow: 1, alignItems: "center", backgroundColor: colors.white },
+  option: { flexGrow: 1, alignItems: "center", backgroundColor: "#FFFCF8AB" },
   active: { backgroundColor: colors.green, borderColor: colors.green },
   label: { textAlign: "center", fontSize: 14 },
   selected: { backgroundColor: colors.sageTint, borderColor: colors.green },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.line },
-  checked: { borderWidth: 5, borderColor: colors.green, backgroundColor: colors.white },
+  checked: { borderWidth: 5, borderColor: colors.green, backgroundColor: "#FFFCF8AB" },
 });

@@ -16,10 +16,10 @@ export default function MyLostFoundScreen({ navigation }) {
     <LostFoundPage title="بلاغاتي" onBack={navigation.goBack}>
       {loading && <ActivityIndicator color={colors.green} />}
       {error && <Copy style={styles.error}>تعذّر تحميل بلاغاتك. أعد فتح الصفحة للمحاولة مجددًا.</Copy>}
-      {!loading && !error && !reports.length && <Copy style={styles.center}>لم تنشر أي إعلان بعد</Copy>}
+      {!loading && !error && !reports.length && <Copy>لم تنشر أي إعلان بعد</Copy>}
       <View>
-        {reports.map((report, index) => (
-          <LostFoundCard personal key={report.id} report={report} index={index}
+        {reports.map(report => (
+          <LostFoundCard personal key={report.id} report={report}
             onPress={() => navigation.navigate("LostFoundDetails", { id: report.id })} />
         ))}
       </View>

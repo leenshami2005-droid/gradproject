@@ -1,3 +1,6 @@
+import { adminText } from "../../../shared/theme/AdminLayout";
+import { RescueInbox } from "../../impact/Confirmations";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import React, { useCallback, useContext, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -12,6 +15,7 @@ import { caseTypeLabels } from "../constants/reportTypes";
  * @param {{header?: React.ReactElement, contentStyle?: import("react-native").StyleProp<import("react-native").ViewStyle>}} props
  */
 export default function PersonalReportsList({ header, contentStyle }) {
+  const surface = useServiceTheme();
   const { state: { mine }, watchReports, deleteReport } = useContext(SOSContext);
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -60,28 +64,28 @@ export default function PersonalReportsList({ header, contentStyle }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[contentStyle ?? styles.content, styles.stack]}
-        ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={[styles.text, styles.center]}>{empty}</Text>}
+        ListHeaderComponent={<View style={styles.stack}>{header}<RescueInbox /><RescueInbox owner /></View>}
+        ListEmptyComponent={<Text style={[styles.text, adminText]}>{empty}</Text>}
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.rtl, surface.card]}>
             <Pressable accessibilityRole="button" disabled={deleting === item.id}
               style={{ gap: 6 }} onPress={() => setSelected(item)}>
-              <Text style={[styles.text, styles.bold, styles.heading]}>
+              <Text style={[styles.text, adminText, styles.bold, styles.heading]}>
                 {caseTypeLabels[item.caseType] || "طلب إنقاذ"}
               </Text>
-              <Text style={[styles.text, styles.bold, styles.pill]}>{rescueStatuses[item.status] || "حالة إنقاذ"}</Text>
-              <Text style={styles.text} numberOfLines={3}>{item.description || "لا يوجد وصف إضافي"}</Text>
-              <Text style={[styles.text, styles.muted]}>{reportAddress(item.address)}</Text>
-              <Text style={[styles.text, styles.muted]}>{reportDate(item.createdAt)}</Text>
+              <Text style={[styles.text, adminText, styles.bold, styles.pill]}>{rescueStatuses[item.status] || "حالة إنقاذ"}</Text>
+              <Text style={[styles.text, adminText]} numberOfLines={3}>{item.description || "لا يوجد وصف إضافي"}</Text>
+              <Text style={[styles.text, adminText, styles.muted]}>{reportAddress(item.address)}</Text>
+              <Text style={[styles.text, adminText, styles.muted]}>{reportDate(item.createdAt)}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" disabled={!!deleting}
-              style={[styles.tab, deleting && styles.disabled]} onPress={() => confirmDelete(item)}>
-              <Text style={[styles.text, styles.center, styles.error, styles.bold]}>
+              style={[styles.tab, { alignSelf: "flex-end", backgroundColor: "#F7D9CF99" }, deleting && styles.disabled]} onPress={() => confirmDelete(item)}>
+              <Text style={[styles.text, adminText, styles.error, styles.bold]}>
                 {deleting === item.id ? "جارٍ الحذف…" : "حذف البلاغ"}
               </Text>
             </Pressable>
             {failure?.id === item.id && (
-              <Text style={[styles.text, styles.error]}>{failure.message}</Text>
+              <Text style={[styles.text, adminText, styles.error]}>{failure.message}</Text>
             )}
           </View>
         )}

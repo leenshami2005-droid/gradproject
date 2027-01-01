@@ -1,6 +1,7 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { Platform } from "react-native";
+import { File } from "expo-file-system";
+import { Image, Platform } from "react-native";
 import { fetch } from "expo/fetch";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -70,47 +71,73 @@ export const selectImageFromGallery = () => pickImage("gallery");
 export const captureImageWithCamera = () => pickImage("camera");
 
 export function isLocalImageUri(uri) {
-  return typeof uri === "string" && /^(file|content|ph|assets-library|blob):/i.test(uri);
+  return typeof uri === "string" && /^(?:(?:file|content|ph|assets-library|blob):|data:image\/[^;]+;base64,)/i.test(uri);
+}
+
+async function checkedFile(uri) {
+  const file = Platform.OS === "web" ? await (await fetch(uri)).blob() : new File(uri);
+  if (!Number.isSafeInteger(file.size) || file.size <= 0) {
+    throw new ImageUploadError("تعذّر التحقق من حجم الصورة. اختر صورة أخرى.");
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new ImageUploadError("حجم الصورة يتجاوز 5 ميغابايت. اختر صورة أصغر.");
+  }
+  return file;
+}
+
+// Conversion normally strips camera metadata. Avoid publishing an original
+// containing EXIF or XMP, which may include the photographer’s location.
+function hasCameraMetadata(bytes) {
+  const signatures = ["Exif", "EXIF", "eXIf", "XMP ", "xmpmeta", "http://ns.adobe.com/xap/"];
+  return signatures.some(tag => {
+    let at = bytes.indexOf(tag.charCodeAt(0));
+    while (at !== -1) {
+      if (String.fromCharCode(...bytes.subarray(at, at + tag.length)) === tag) return true;
+      at = bytes.indexOf(tag.charCodeAt(0), at + 1);
+    }
+    return false;
+  });
 }
 
 async function compressImage(uri) {
-  const context = ImageManipulator.ImageManipulator.manipulate(uri, {
-    maxWidth: MAX_DIMENSION,
-    maxHeight: MAX_DIMENSION,
-  });
-  let image;
+  let context, image;
   try {
-    image = await context.renderAsync();
-    const result = await image.saveAsync({
-      format: ImageManipulator.SaveFormat.JPEG,
-      compress: 0.8,
+    context = ImageManipulator.ImageManipulator.manipulate(uri, {
+      maxWidth: MAX_DIMENSION,
+      maxHeight: MAX_DIMENSION,
     });
-    const file = Platform.OS === "web"
-      ? await (await fetch(result.uri)).blob()
-      : await import("expo-file-system").then(({ File }) => new File(result.uri));
-    const fileSize = file.size;
-    if (typeof fileSize !== "number" || fileSize <= 0) {
-      throw new ImageUploadError("تعذّر التحقق من حجم الصورة. اختر صورة أخرى.");
+    image = await context.renderAsync();
+    const result = await image.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.8 });
+    return { file: await checkedFile(result.uri), name: "upload.jpg" };
+  } catch {
+    try {
+      const file = await checkedFile(uri);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const matches = (...values) => values.every((v, i) => bytes[i] === v);
+      const ext = matches(255, 216, 255) ? "jpg"
+        : matches(137, 80, 78, 71, 13, 10, 26, 10) ? "png"
+        : matches(82, 73, 70, 70) && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" ? "webp" : null;
+      const { width, height } = await Image.getSize(uri);
+      if (ext && !hasCameraMetadata(bytes) && file.type === (ext === "jpg" ? "image/jpeg" : "image/" + ext)
+        && width > 0 && height > 0 && Math.max(width, height) <= MAX_DIMENSION) {
+        return { file, name: "upload." + ext };
+      }
+    } catch (error) {
+      if (error instanceof ImageUploadError) throw error;
     }
-    if (fileSize > MAX_FILE_SIZE) {
-      throw new ImageUploadError("حجم الصورة يتجاوز 5 ميغابايت بعد الضغط. اختر صورة أصغر.");
-    }
-    return { ...result, file, fileSize };
-  } catch (error) {
-    console.error("Cloudinary compression failed", error);
-
-    if (error instanceof ImageUploadError) throw error;
-    throw new ImageUploadError("تعذّر تجهيز الصورة. اختر صورة أخرى أو حاول مجددًا.");
+    throw new ImageUploadError("تعذّر تجهيز الصورة. حاول مجددًا أو اختر صورة أصغر بصيغة JPEG أو PNG أو WebP.");
   } finally {
     image?.release();
-    context.release();
+    context?.release();
   }
 }
 
 function validateUploadResponse(payload) {
   const { secure_url: secureUrl, public_id: publicId } = payload ?? {};
-  if (typeof secureUrl !== "string" || !secureUrl.startsWith(CLOUDINARY_URL_PREFIX)
-    || typeof publicId !== "string" || publicId.length === 0) {
+  // Never cache a response that Firestore will reject on every retry.
+  if (typeof secureUrl !== "string" || secureUrl.length > 2048 || !secureUrl.startsWith(CLOUDINARY_URL_PREFIX)
+    || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(?:jpe?g|png|webp)$/.test(secureUrl.slice(CLOUDINARY_URL_PREFIX.length))
+    || typeof publicId !== "string" || publicId.length > 255 || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(publicId)) {
     throw new ImageUploadError("أعاد خادم الصور بيانات غير صالحة. حاول مرة أخرى.");
   }
   return { imageUrl: secureUrl, imagePublicId: publicId };
@@ -118,36 +145,17 @@ function validateUploadResponse(payload) {
 
 async function performUpload(uri) {
   assertCloudinaryConfig();
-  const compressed = await compressImage(uri);
-  if (compressed.fileSize > MAX_FILE_SIZE) {
-    throw new ImageUploadError("حجم الصورة يتجاوز 5 ميغابايت بعد الضغط. اختر صورة أصغر.");
-  }
-
- const body = new FormData();
-
-body.append("file", compressed.file, "upload.jpg");
-
-body.append(
-  "upload_preset",
-  process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET
-);
+  const { file, name } = await compressImage(uri);
+  const body = new FormData();
+  body.append("file", file, name);
+  body.append("upload_preset", process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET);
 
   let response;
-try {
-
-  response = await fetch(UPLOAD_ENDPOINT, {
-    method: "POST",
-    body,
-  });
-
-
-} catch (error) {
-  console.log("Cloudinary upload error:", error);
-
-  throw new ImageUploadError(
-    "تعذّر الاتصال بخدمة الصور. تحقق من الإنترنت وحاول مجددًا."
-  );
-}
+  try {
+    response = await fetch(UPLOAD_ENDPOINT, { method: "POST", body });
+  } catch {
+    throw new ImageUploadError("تعذّر الاتصال بخدمة الصور. تحقق من الإنترنت وحاول مجددًا.");
+  }
   let payload;
   try {
     payload = await response.json();
@@ -155,7 +163,7 @@ try {
     throw new ImageUploadError("تعذّر قراءة استجابة خدمة الصور. حاول مرة أخرى.");
   }
   if (!response.ok) {
-    throw new ImageUploadError(payload?.error?.message || "فشل رفع الصورة. حاول مرة أخرى.");
+    throw new ImageUploadError("فشل رفع الصورة. حاول مرة أخرى.");
   }
   return validateUploadResponse(payload);
 }

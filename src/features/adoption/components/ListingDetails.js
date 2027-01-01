@@ -23,7 +23,7 @@ export function ListingDetails({ listing }) {
 const prompts = {
   adopted: "هل تؤكد إتمام التبني؟ لن تتمكن من إعادة فتح الإعلان.",
   hidden: "هل تريد إخفاء الإعلان ورفض الطلبات المعلّقة؟",
-  available: "هل تريد إلغاء الحجز وإتاحة الحيوان للتبني مجددًا؟",
+  available: "هل الحيوان ما زال متاحًا وتريد إعادة عرضه للتبني؟",
 };
 
 export function OwnerActions({ listing, id, navigation, inline = false }) {
@@ -69,9 +69,9 @@ export function OwnerActions({ listing, id, navigation, inline = false }) {
         <Button label="تعديل الإعلان" onPress={edit} />
         <Button label="إخفاء الإعلان" tone="gold" style={ui.gold} onPress={() => setNext("hidden")} />
       </>}
-      {listing.status === "reserved" &&
+      {inline && listing.status === "reserved" &&
         <Button label="إلغاء الحجز وإعادة الإعلان" tone="gold" style={ui.gold} onPress={() => setNext("available")} />}
-      {["available", "reserved"].includes(listing.status) &&
+      {listing.status === "available" &&
         <Button label="تم التبني" onPress={() => setNext("adopted")} />}
     </View>
   );

@@ -1,3 +1,5 @@
+import { AdoptionVote } from "../../impact/Confirmations";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useEffect, useContext, useState } from "react";
 import { FlatList, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -13,6 +15,7 @@ const sent = "طلباتي";
 const received = "الطلبات الواردة";
 
 export default function AdoptionRequestsScreen({ route, navigation }) {
+  const surface = useServiceTheme();
   const listingId = route.params?.listingId;
   const { state, watchFeed, decideRequest, changeListing } = useContext(AdoptionContext);
   const [tab, setTab] = useState(sent);
@@ -56,7 +59,7 @@ export default function AdoptionRequestsScreen({ route, navigation }) {
     const accepted = incoming && item.status === "accepted";
     const listing = accepted && state.mine.items.find(entry => entry.id === item.listingId);
     return (
-      <View style={ui.card}>
+      <View style={[ui.card, surface.card]}>
         <Copy style={ui.badge}>{requestLabels[item.status]}</Copy>
         {listing ? <ListingDetails listing={listing} /> : <Copy bold style={theme.heading}>{item.animalName}</Copy>}
         <Copy bold>{item.applicantName}</Copy>
@@ -71,8 +74,10 @@ export default function AdoptionRequestsScreen({ route, navigation }) {
         </>}
         {accepted && !listing &&
           <FeedNotice feed={state.mine} retry={() => setRetry(retry + 1)} empty="تفاصيل الإعلان غير متاحة." />}
-        {listing && listing.status === "reserved" && listing.acceptedRequestId === item.id &&
-          <OwnerActions inline navigation={navigation} listing={listing} id={listing.id} />}
+        {(item.status === "accepted" || (item.status === "cancelled" && item.votedAt)) && <AdoptionVote item={item}>
+          {listing && listing.status === "reserved" && listing.acceptedRequestId === item.id &&
+            <OwnerActions inline navigation={navigation} listing={listing} id={listing.id} />}
+        </AdoptionVote>}
         {!incoming && item.status === "pending" &&
           <Button label="إلغاء الطلب" tone="gold" style={ui.gold} disabled={busy} onPress={() => decide(item, "cancelled")} />}
       </View>

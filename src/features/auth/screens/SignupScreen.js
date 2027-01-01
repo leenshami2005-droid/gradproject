@@ -1,6 +1,10 @@
+import LineIcon from "../../../shared/components/LineIcon";
+import { tone } from "../../../shared/theme/sage";
+import { authStyles as styles } from "../components/authStyles";
+import LogoutButton from "../../../shared/components/LogoutButton";
 import { useContext, useRef, useState } from "react";
 import {
-  ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Modal, Pressable, Text, TextInput, View,
 } from "react-native";
 import AuthPage from "../components/AuthPage";
 import PasswordToggle from "../components/PasswordToggle";
@@ -15,6 +19,7 @@ export default function SignupScreen({ navigation, route }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [clinicName, setClinicName] = useState("");
+  const [address,setAddress]=useState("");
   const [clinicLocation, setClinicLocation] = useState(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
@@ -36,7 +41,7 @@ export default function SignupScreen({ navigation, route }) {
 
   function selectedClinic() {
     return isVeterinarian
-      ? { name: clinicNameValue, location: clinicLocationValue }
+      ? { name: clinicNameValue, location: clinicLocationValue, address:pendingDraft?.clinic?.address ?? address }
       : undefined;
   }
 
@@ -119,19 +124,15 @@ export default function SignupScreen({ navigation, route }) {
     }
   }
 
-  const signOutButton = (
-    <Pressable accessibilityRole="button" onPress={leaveRegistration} style={styles.back}>
-      <Text style={styles.backText}>تسجيل الخروج والعودة لتسجيل الدخول</Text>
-    </Pressable>
-  );
+  const signOutButton = <LogoutButton onPress={leaveRegistration} />;
 
   if (completing && authState.profileError && !pendingDraft) {
     return (
-      <AuthPage formStyle={styles.form} borderWidth={2}>
+      <AuthPage formStyle={styles.form} compact>
         {signOutButton}
         <Text style={styles.error}>{error || "تعذّر تحميل ملف الحساب. تحقق من الاتصال وحاول مجددًا."}</Text>
-        <Pressable style={styles.signupButton} onPress={reloadProfile}>
-          <Text style={styles.signupButtonText}>إعادة المحاولة</Text>
+        <Pressable style={styles.primary} onPress={reloadProfile}>
+          <Text style={styles.primaryText}>إعادة المحاولة</Text>
         </Pressable>
       </AuthPage>
     );
@@ -141,17 +142,19 @@ export default function SignupScreen({ navigation, route }) {
     && (accountType === "personal" ? specialty === null : isProfessionalSpecialty(specialty));
 
   return (
-    <AuthPage formStyle={styles.form} borderWidth={2}>
+    <AuthPage formStyle={styles.form} compact>
       {pendingDraft ? signOutButton : (
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}>
           <Text style={styles.backText}>رجوع</Text>
         </Pressable>
       )}
       <Text style={styles.title}>إنشاء حساب جديد</Text>
-      <Text style={styles.subtitle}>انضم إلى مجتمع رفق</Text>
       <View style={styles.selection}>
         <Text style={styles.selectionTitle}>{accountTypes[accountType] || "نوع الحساب غير محدد"}</Text>
         {!!specialty && <Text style={styles.selectionDetail}>{specialtyLabel(specialty)}</Text>}
+        {specialty === "rescuer" && <Text style={styles.selectionDetail}>
+          بعد إنشاء الحساب، اختر «استكمال المعلومات» من الرئيسية لإرسال مؤهلاتك للمراجعة.
+        </Text>}
         {pendingDraft && <Text style={styles.pendingLabel}>استكمال التسجيل المحفوظ</Text>}
       </View>
 
@@ -188,9 +191,10 @@ export default function SignupScreen({ navigation, route }) {
         <Pressable accessibilityRole="button" disabled={loading || Boolean(pendingDraft)}
           onPress={() => setClinicPickerOpen(true)}
           style={styles.locationButton}>
+          <LineIcon name="pin" color={tone.forest} />
           <Text style={styles.locationText}>
             {clinicLocationValue
-              ? `${clinicLocationValue.latitude.toFixed(5)}، ${clinicLocationValue.longitude.toFixed(5)}`
+              ? pendingDraft?.clinic?.address || address || "تم تحديد الموقع · تغيير الموقع"
               : "تحديد موقع العيادة"}
           </Text>
         </Pressable>
@@ -201,19 +205,20 @@ export default function SignupScreen({ navigation, route }) {
         {error || "لم يكتمل حفظ ملفك. اضغط إعادة المحاولة لاستكمال التسجيل."}
       </Text> : null}
       <Pressable disabled={loading || !validSelection} onPress={handleSignup}
-        style={[styles.signupButton, loading && styles.disabled]}>
-        {loading ? <ActivityIndicator size="small" color="#50382e" />
-          : <Text style={styles.signupButtonText}>{pendingDraft ? "إعادة المحاولة" : completing ? "استكمال التسجيل" : "إنشاء حساب"}</Text>}
+        style={[styles.primary, loading && styles.disabled]}>
+        {loading ? <ActivityIndicator size="small" color={tone.light} />
+          : <Text style={styles.primaryText}>{pendingDraft ? "إعادة المحاولة" : completing ? "استكمال التسجيل" : "إنشاء حساب"}</Text>}
       </Pressable>
       {!completing && (
         <Pressable accessibilityRole="link" onPress={() => navigation.navigate("login")} hitSlop={8}>
-          <Text style={styles.loginPrompt}>لديك حساب؟ <Text style={styles.loginAction}>تسجيل الدخول</Text></Text>
+          <Text style={styles.prompt}>لديك حساب؟ <Text style={styles.link}>تسجيل الدخول</Text></Text>
         </Pressable>
       )}
       <Modal visible={clinicPickerOpen} animationType="slide" onRequestClose={() => setClinicPickerOpen(false)}>
-        <LocationPickerScreen title="موقع العيادة البيطرية" markerTitle="العيادة البيطرية"
+        <LocationPickerScreen hint="حدّد موقع العيادة على الخريطة." initialLocation={clinicLocationValue} title="موقع العيادة البيطرية" markerTitle="العيادة البيطرية"
           onClose={() => setClinicPickerOpen(false)}
-          onConfirm={location => {
+          onConfirm={(location,result) => {
+            setAddress((result?.formattedAddress || [result?.city,result?.district,result?.street].filter(Boolean).join("، ")).slice(0,250));
             setClinicLocation({ latitude: location.latitude, longitude: location.longitude });
             setClinicPickerOpen(false);
           }} />
@@ -225,31 +230,8 @@ export default function SignupScreen({ navigation, route }) {
 function Input({ value, onChangeText, placeholder, editable, container = true, ...props }) {
   const input = (
     <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder}
-      placeholderTextColor="#a99c8b" editable={editable} style={styles.input}
+      placeholderTextColor={tone.placeholder} selectionColor={tone.forest} editable={editable} style={styles.input}
       textAlign="right" textContentType={props.secureTextEntry ? "newPassword" : undefined} {...props} />
   );
   return container ? <View style={styles.inputContainer}>{input}</View> : input;
 }
-
-const styles = StyleSheet.create({
-  form: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 28, gap: 10 },
-  back: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 8 },
-  backText: { color: "#fff8ec", fontSize: 15, writingDirection: "rtl" },
-  title: { color: "#fff8ec", fontSize: 25, fontFamily: "RifqBold", textAlign: "center", writingDirection: "rtl" },
-  subtitle: { color: "#d9c9b3", fontSize: 15, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  selection: { padding: 12, gap: 3, alignItems: "center", marginVertical: 3 },
-  selectionTitle: { color: "#d9c9b3", fontSize: 17, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  selectionDetail: { color: "#fff8ec", fontSize: 14, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  pendingLabel: { color: "#fff8ec", fontSize: 13, fontFamily: "RifqRegular", textAlign: "center", writingDirection: "rtl" },
-  label: { color: "#fff8ec", fontSize: 15, fontFamily: "RifqBold", textAlign: "right", writingDirection: "rtl" },
-  inputContainer: { minHeight: 54, flexDirection: "row", alignItems: "center", backgroundColor: "rgb(248, 239, 207)", borderRadius: 19, paddingHorizontal: 13 },
-  input: { flex: 1, minHeight: 50, color: "rgb(80, 56, 46)", fontSize: 15, paddingHorizontal: 9, writingDirection: "rtl" },
-  locationButton: { minHeight: 50, justifyContent: "center", paddingHorizontal: 14, borderRadius: 17, backgroundColor: "#dce9d9" },
-  locationText: { color: "#50382e", fontSize: 15, fontFamily: "RifqRegular", textAlign: "right", writingDirection: "rtl" },
-  error: { color: "#ffc7c0", textAlign: "right", writingDirection: "rtl" },
-  signupButton: { minHeight: 58, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", backgroundColor: "#f6c650", borderRadius: 21, gap: 12, marginTop: 8 },
-  disabled: { opacity: 0.6 },
-  signupButtonText: { color: "rgb(80, 56, 46)", fontSize: 20, fontFamily: "RifqBold", writingDirection: "rtl" },
-  loginPrompt: { color: "#fff8ec", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
-  loginAction: { color: "#f6c650", fontFamily: "RifqBold" },
-});

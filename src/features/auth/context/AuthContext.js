@@ -1,3 +1,4 @@
+import { syncClinic } from "../../appointments/services/directory";
 import createDataContext from "../../../shared/context/createDataContext";
 import { auth, db } from "../../../config/firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -168,7 +169,9 @@ const saveDisplayName = dispatch => async name => {
   try {
     const profileRef = doc(db, "users", user.uid);
     const snapshot = await getDoc(profileRef);
-    if (snapshot.exists()) {
+    if (snapshot.data()?.specialty === "veterinarian") {
+      profile = await syncClinic(db, user.uid, { name: displayName });
+    } else if (snapshot.exists()) {
       await updateDoc(profileRef, { name: displayName, updatedAt: serverTimestamp() });
       profile = { ...snapshot.data(), name: displayName };
     }

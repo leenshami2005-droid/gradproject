@@ -1,17 +1,17 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
 import PetForm from "../components/PetForm";
 import PetPage from "../components/PetPage";
 import { useContext } from "react";
 import { PetsContext } from "../context/PetsContext";
 
 export default function AddPetScreen({ navigation }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   
   const { addpet } = useContext(PetsContext);
 
   async function handleSubmit(petData) {
     const saved = await addpet(petData);
-    if (saved && navigation.isFocused()) {
-      navigation.goBack();
-    }
+    returnAfterSave(saved);
     return saved;
   }
 

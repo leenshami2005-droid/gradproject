@@ -1,6 +1,9 @@
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
+import { adminText } from "../../../shared/theme/AdminLayout";
+import { rtl } from "../../../shared/theme/direction";
 import React, { useRef, useState } from "react";
 import {
-  Animated, Keyboard, Modal, PanResponder, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, Animated, Keyboard, Modal, PanResponder, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { normalizeWhatsAppNumber } from "../utils/whatsappNumber";
@@ -9,10 +12,14 @@ import LocationPickerScreen from "../screens/LocationPickerScreen";
 import ImagePickerField from "../../../shared/components/ImagePickerField";
 import { resolveImageForSave } from "../../../shared/services/cloudinaryImageService.js";
 
-const caseTypes = Object.keys(caseTypeLabels);
+
 const dismissDistance = 100;
 
-export default function SOSForm({ onSubmit, submitDisabled = false}) {
+export default function SOSForm({ onSubmit, onAttempt, dangerTypes, submitDisabled = false }) {
+  const labels = dangerTypes || caseTypeLabels;
+  const caseTypes = Object.keys(labels);
+  const categoryLabel = dangerTypes ? "نوع الحيوان" : "نوع الحالة";
+  const surface = useServiceTheme();
   const [caseType, setCaseType] = useState(null);
   const [whatsappInput, setWhatsappInput] = useState("");
   const [description, setDescription] = useState("");
@@ -21,9 +28,9 @@ export default function SOSForm({ onSubmit, submitDisabled = false}) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
-const [selectedAddress, setSelectedAddress] = useState(null);
+  const [selectedAddress, setSelectedAddress] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
-  const [imageError, setImageError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [sheetTranslateY] = useState(() => new Animated.Value(0));
   // Block a second tap immediately, before the disabled button renders.
   const submissionInFlight = useRef(false);
@@ -72,7 +79,7 @@ const [selectedAddress, setSelectedAddress] = useState(null);
 
   const whatsappNumber = normalizeWhatsAppNumber(whatsappInput);
   const trimmedDescription = description.trim();
-  const caseTypeLabel = caseType ? caseTypeLabels[caseType] : "اختر نوع الحالة";
+  const caseTypeLabel = caseType ? labels[caseType] : "اختر " + categoryLabel;
   const isSubmitDisabled = isSubmitting || submitDisabled;
  const address = [
   selectedAddress?.city,
@@ -100,6 +107,8 @@ const pinColor = selectedLocation
   // Handle form submission
   async function handleSubmit() {
     if (submitDisabled || submissionInFlight.current) return;
+    setSubmitError("");
+    onAttempt?.();
     setAttemptedSubmit(true);
     if (!caseType || !trimmedDescription || !selectedLocation || !whatsappNumber) return;
 
@@ -109,12 +118,17 @@ const pinColor = selectedLocation
     Keyboard.dismiss();
 
     try {
+      if (dangerTypes) {
+        await onSubmit({ category: caseType, description: trimmedDescription, phone: whatsappInput,
+          location: selectedLocation, address: selectedAddress, uri: selectedImage });
+        return;
+      }
       let image;
       try {
         image = await resolveImageForSave(selectedImage);
       } catch (error) {
         const message = error?.message;
-        setImageError(typeof message === "string" && /[\u0600-\u06FF]/.test(message)
+        setSubmitError(typeof message === "string" && /[\u0600-\u06FF]/.test(message)
           ? message : "تعذّر رفع الصورة. تحقق من اتصالك وحاول مرة أخرى.");
         return;
       }
@@ -123,7 +137,11 @@ const pinColor = selectedLocation
         caseType,
         description: trimmedDescription,
         location: selectedLocation,
-        address: selectedAddress,
+        address: selectedAddress && {
+          city: selectedAddress.city ?? null,
+          street: selectedAddress.street ?? null,
+          name: selectedAddress.name ?? null,
+        },
         whatsappNumber,
         ...image,
       });
@@ -135,8 +153,10 @@ const pinColor = selectedLocation
       setSelectedLocation(null);
       setSelectedAddress(null);
       setSelectedImage(null);
-      setImageError("");
+      setSubmitError("");
       setAttemptedSubmit(false);
+    } catch (error) {
+      setSubmitError(/^[ء-ي]/.test(error?.message) ? error.message : "تعذّر إرسال البلاغ. تحقق من الاتصال وحاول مجددًا.");
     } finally {
       submissionInFlight.current = false;
       setIsSubmitting(false);
@@ -144,25 +164,24 @@ const pinColor = selectedLocation
   }
 
   return (
-    <View style={styles.formCard}>
+    <View style={[styles.formCard, surface.card]}>
       <ImagePickerField
         value={selectedImage}
         onChange={uri => {
           setSelectedImage(uri);
-          setImageError("");
+          setSubmitError("");
         }}
         disabled={isSubmitDisabled}
-        previewStyle={styles.photoButton}
+        previewStyle={[styles.photoButton,surface.primary]}
       >
         <Text style={styles.photoButtonText}>إضافة صورة　▧</Text>
       </ImagePickerField>
-      {!!imageError && <Text style={styles.error}>{imageError}</Text>}
 
-      <Text style={styles.fieldLabel}>نوع الحالة</Text>
+      <Text style={styles.fieldLabel}>{categoryLabel}</Text>
       <TouchableOpacity
         disabled={isSubmitting}
         onPress={() => setSelectorOpen(!selectorOpen)}
-        style={[styles.field, styles.selector]}
+        style={[styles.field, surface.field, styles.selector]}
       >
         <Text style={styles.fieldText}>{caseTypeLabel}</Text>
         <Text style={styles.selectorArrow}>{selectorOpen ? "▴" : "▾"}</Text>
@@ -175,19 +194,20 @@ const pinColor = selectedLocation
             setCaseType(value);
             setSelectorOpen(false);
           }}
-          style={[styles.field, caseType === value && styles.selectedOption]}
+          style={[styles.field, surface.field, caseType === value && styles.selectedOption]}
         >
-          <Text style={styles.fieldText}>{caseTypeLabels[value]}</Text>
+          <Text style={styles.fieldText}>{labels[value]}</Text>
         </TouchableOpacity>
       ))}
       {attemptedSubmit && !caseType && (
-        <Text style={styles.error}>اختر نوع الحالة.</Text>
+        <Text style={styles.error}>اختر {categoryLabel}.</Text>
       )}
 
       <Text style={styles.fieldLabel}>موقع الحالة</Text>
       <TouchableOpacity
+        disabled={isSubmitting}
         onPress={openLocationPicker}
-        style={[styles.field, styles.locationField]}
+        style={[styles.field, surface.field, styles.locationField]}
       >
         <Svg width={22} height={22} viewBox="0 0 24 24">
           <Path
@@ -213,12 +233,13 @@ const pinColor = selectedLocation
         accessibilityLabel="رقم الواتساب للتواصل"
         keyboardType="phone-pad"
         autoComplete="tel"
+        maxLength={dangerTypes ? 25 : undefined}
         editable={!isSubmitting}
         value={whatsappInput}
         onChangeText={setWhatsappInput}
         placeholder="07XXXXXXXX  /  +9627XXXXXXXX"
         placeholderTextColor="#716963"
-        style={[styles.field, styles.fieldText, styles.phone]}
+        style={[styles.field, surface.field, styles.fieldText, styles.phone]}
       />
       {attemptedSubmit && !whatsappNumber && (
         <Text style={styles.error}>
@@ -228,7 +249,9 @@ const pinColor = selectedLocation
         </Text>
       )}
       <Text style={[styles.fieldText, styles.notice]}>
-        سيكون رقمك متاحًا للمستخدمين المسجّلين دخولهم للتواصل معك بشأن الإنقاذ.
+        {dangerTypes
+          ? "يُتاح العنوان والموقع ورقمك للمنقذ المكلّف والإدارة فقط. تُرفع الصورة برابط عام، فتجنب أي تفاصيل شخصية. يظهر الوصف والمنطقة للمنقذين المؤهلين. تجنب الأرقام والعنوان الدقيق والبيانات الشخصية."
+          : "سيكون رقمك متاحًا للمستخدمين المسجّلين دخولهم للتواصل معك بشأن الإنقاذ."}
       </Text>
 
       <Text style={styles.fieldLabel}>وصف مختصر للحالة</Text>
@@ -238,23 +261,31 @@ const pinColor = selectedLocation
         onChangeText={setDescription}
         placeholder="اكتب تفاصيل الحالة..."
         placeholderTextColor="#716963"
-        style={[styles.field, styles.fieldText, styles.description]}
+        style={[styles.field, surface.field, styles.fieldText, styles.description]}
+        maxLength={dangerTypes ? 250 : 1000}
         value={description}
       />
       {attemptedSubmit && !trimmedDescription && (
         <Text style={styles.error}>اكتب وصفاً للحالة.</Text>
       )}
 
+      {!!submitError && <Text accessibilityRole="alert" style={styles.error}>{submitError}</Text>}
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ busy: isSubmitting, disabled: isSubmitDisabled }}
         disabled={isSubmitDisabled}
         onPress={handleSubmit}
-        style={styles.submitButton}
+        style={[styles.submitButton, surface.urgent]}
       >
+        {isSubmitting && <ActivityIndicator size="small" color="#fff" />}
         <Text style={styles.submitText}>
-          {isSubmitting ? "جارٍ إرسال البلاغ..." : "إرسال البلاغ الآن　🐾"}
+          {isSubmitting ? "جارٍ إرسال البلاغ…" : "إرسال البلاغ الآن　🐾"}
         </Text>
       </TouchableOpacity>
 
+      <Text style={[styles.fieldText, { textAlign: "center", marginTop: 10 }]}>
+        يمكنك متابعة بلاغاتك من خلال حسابي ← بلاغاتي.
+      </Text>
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -303,15 +334,13 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 17,
     fontWeight: "700",
-    textAlign: "center",
-    writingDirection: "rtl",
+    ...adminText,
   },
   fieldLabel: {
     color: "#211b16",
     fontSize: 17,
     fontWeight: "800",
-    writingDirection: "rtl",
-    textAlign: "right",
+    ...adminText,
     marginBottom: 7,
     marginTop: 6,
   },
@@ -338,7 +367,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   locationField: {
-    direction: "rtl",
+    ...rtl,
     flexDirection: "row",
     alignItems: "center",
     minHeight: 72,
@@ -354,13 +383,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   locationSubtitle: {
+    ...adminText,
     fontSize: 12,
   },
   fieldText: {
     color: "#716963",
     fontSize: 14,
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
   },
   selectorArrow: {
     color: "#877b72",
@@ -368,6 +397,12 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   submitButton: {
+    minHeight: 58,
+    ...rtl,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
     backgroundColor: "#cf654c",
     borderRadius: 17,
     paddingVertical: 15,
@@ -377,11 +412,13 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 18,
     fontWeight: "800",
+    flexShrink: 1,
     textAlign: "center",
     writingDirection: "rtl",
   },
   selector: {
-    flexDirection: "row-reverse",
+    ...rtl,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
@@ -390,8 +427,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#f7eddc",
   },
   phone: {
+    direction: "ltr",
     writingDirection: "ltr",
-    textAlign: "left",
+    textAlign: "right",
   },
   notice: {
     marginBottom: 12,
@@ -405,7 +443,6 @@ const styles = StyleSheet.create({
   error: {
     color: "#a33c28",
     marginBottom: 10,
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
   },
 });

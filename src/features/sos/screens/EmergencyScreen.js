@@ -1,19 +1,23 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
+import { rtl } from "../../../shared/theme/direction";
 import React, { useContext, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import PersonalReportsList from "../components/PersonalReportsList";
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ServiceSurface, useServiceTheme } from "../../../shared/theme/ServiceTheme";
+import { adminText } from "../../../shared/theme/AdminLayout";
 import SOSForm from "../components/SOSForm";
 import { SOSContext } from "../context/SOSContext";
 
 export default function EmergencyScreen({ navigation }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
   const { addreport } = useContext(SOSContext);
   const [submissionResult, setSubmissionResult] = useState(null);
 
   async function handleSubmit(submission) {
-    setSubmissionResult(null);
     try {
       const submitted = await addreport(submission);
-      setSubmissionResult(submitted);
+      if (returnAfterSave(submitted)) {
+        Alert.alert("تم إرسال البلاغ بنجاح.");
+      } else setSubmissionResult(submitted);
       return submitted;
     } catch {
       setSubmissionResult(false);
@@ -21,41 +25,49 @@ export default function EmergencyScreen({ navigation }) {
     }
   }
 
-  const header = (
-    <View>
-      <View style={styles.backRow}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>→</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.tipCard}>
-        <Text style={styles.tipTitle}>تأكد من سلامتك أولاً</Text>
-        <Text style={styles.tipText}>
-          حافظ على مسافة آمنة قبل محاولة مساعدة أي حيوان مصاب.
-        </Text>
-      </View>
-      <Text style={styles.title}>طلب مساعدة طارئة - SOS</Text>
-
-      <SOSForm onSubmit={handleSubmit} />
+  return (
+    <ReportPage
+      navigation={navigation}
+      title="طلب مساعدة طارئة - SOS"
+      instructions={<Text style={styles.tipText}>حافظ على مسافة آمنة قبل محاولة مساعدة أي حيوان مصاب.</Text>}
+    >
+      <SOSForm onAttempt={() => setSubmissionResult(null)} onSubmit={handleSubmit} />
       {submissionResult !== null && (
-        <Text
-          style={[styles.submissionMessage, submissionResult && styles.successMessage]}
-        >
+        <Text style={[styles.submissionMessage, submissionResult && styles.successMessage]}>
           {submissionResult ? "تم إرسال البلاغ بنجاح." : "تعذّر إرسال البلاغ. حاول مرة أخرى."}
         </Text>
       )}
-      <Text style={styles.reportsTitle}>بلاغاتي</Text>
-    </View>
+    </ReportPage>
   );
+}
 
+export function ReportPage({ navigation, title, instructions, children }) {
+  const surface = useServiceTheme();
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <PersonalReportsList header={header} contentStyle={styles.content} />
-    </SafeAreaView>
+    <ServiceSurface style={styles.safeArea}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
+        <View style={styles.backRow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="رجوع"
+            onPress={navigation.goBack}
+            style={[styles.backButton, surface.control]}
+          >
+            <Text style={styles.backButtonText}>→</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={[styles.tipCard, surface.warning]}>
+          <Text style={styles.tipTitle}>تأكد من سلامتك أولاً</Text>
+          {instructions}
+        </View>
+        <Text style={[styles.title, surface.title]}>{title}</Text>
+        {children}
+      </ScrollView>
+    </ServiceSurface>
   );
 }
 
@@ -68,16 +80,8 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
-  reportsTitle: {
-    marginTop: 24,
-    color: "#211b16",
-    fontFamily: "RifqBold",
-    fontSize: 22,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
   backRow: {
-    direction: "rtl",
+    ...rtl,
     flexDirection: "row",
     marginBottom: 16,
   },
@@ -105,30 +109,26 @@ const styles = StyleSheet.create({
     color: "#211b16",
     fontSize: 17,
     fontWeight: "800",
-    writingDirection: "rtl",
-    textAlign: "right",
+    ...adminText,
     marginBottom: 4,
   },
   tipText: {
     color: "#211b16",
     fontSize: 15,
     lineHeight: 23,
-    writingDirection: "rtl",
-    textAlign: "right",
+    ...adminText,
   },
   title: {
     color: "#211b16",
     fontSize: 24,
     fontWeight: "800",
-    writingDirection: "rtl",
-    textAlign: "right",
+    ...adminText,
     marginBottom: 18,
   },
   submissionMessage: {
     color: "#a33c28",
     marginTop: 8,
-    textAlign: "right",
-    writingDirection: "rtl",
+    ...adminText,
   },
   successMessage: {
     color: "#47664b",

@@ -1,3 +1,4 @@
+import { tone } from "../../../shared/theme/sage";
 import { Pressable, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -8,7 +9,7 @@ export default function PasswordToggle({ visible, onPress, field = "كلمة ا�
     <Pressable style={styles.button} onPress={onPress}
       accessibilityRole="button" accessibilityLabel={action + " " + field}>
       <Svg width={24} height={24} viewBox="0 0 24 24" fill="none"
-        stroke="#8e816e" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        stroke={tone.forest} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         {visible ? (
           <Path d="M3 3L21 21 M9.5 5.3Q10.7 5 12 5C18.5 5 22 12 22 12Q21 14 19 16
             M6 6.9Q3.5 8.7 2 12S5.5 19 12 19Q15.5 19 18 17.1

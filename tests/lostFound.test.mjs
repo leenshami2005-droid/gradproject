@@ -71,3 +71,14 @@ test("missing or invalid phone data never generates a WhatsApp link", () => {
     assert.equal(whatsappContactUrl(phone), null);
   }
 });
+
+import { linkCandidates } from "../src/features/lostFound/utils/lostFound.js";
+test("only active lost reports belonging to the viewer can link to another user's found report",()=>{
+  const found={ownerId:"a",kind:"found",status:"active"};
+  const lost={ownerId:"b",kind:"lost",status:"active"};
+  const reports=[found,lost,{...lost,status:"closed"},{...lost,ownerId:"c"},{...lost,kind:"found"}];
+  assert.deepEqual(linkCandidates(found,"b",reports),[lost]);
+  assert.deepEqual(linkCandidates(found,"a",reports),[]);
+  assert.deepEqual(linkCandidates(found,"d",reports),[]);
+  assert.deepEqual(linkCandidates({...found,status:"closed"},"b",reports),[]);
+});

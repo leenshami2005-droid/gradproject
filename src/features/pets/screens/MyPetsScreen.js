@@ -2,7 +2,6 @@ import Button from "../../../shared/components/Button";
 import EmptyState from "../../../shared/components/EmptyState";
 import PetCard from "../components/PetCard";
 import PetPage from "../components/PetPage";
-import { mockPets } from "../data/mockData";
 import { useContext  ,useCallback} from "react";
 import { PetsContext } from "../context/PetsContext";
 import { useFocusEffect } from "@react-navigation/native";

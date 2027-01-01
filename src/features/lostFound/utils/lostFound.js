@@ -82,3 +82,9 @@ export function whatsappContactUrl(phone = "") {
   if (!number) return null;
   return "https://wa.me/" + number.slice(1);
 }
+
+export function linkCandidates(report, uid, reports) {
+  if (!uid || report.ownerId === uid || report.status !== "active") return [];
+  const kind = report.kind === "found" ? "lost" : "found";
+  return reports.filter(r => r.ownerId === uid && r.status === "active" && r.kind === kind);
+}

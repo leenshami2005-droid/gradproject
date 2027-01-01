@@ -1,0 +1,56 @@
+{
+  "referenceDate": "2026-12-29",
+  "sos": [
+    { "id": "kitten-in-drain", "createdDate": "2026-09-01", "firstResponseMinutes": 6, "confirmedHelperIds": ["sara", "omar"], "closedDate": "2026-09-01", "outcome": "rescued" },
+    { "id": "injured-dove", "createdDate": "2026-09-07", "firstResponseMinutes": 18, "confirmedHelperIds": ["lina"], "closedDate": "2026-09-07", "outcome": "unsuccessful" },
+    { "id": "puppy-by-school", "createdDate": "2026-09-13", "firstResponseMinutes": 12, "confirmedHelperIds": ["sara"], "closedDate": "2026-09-14", "outcome": "rescued" },
+    { "id": "empty-construction-site", "createdDate": "2026-09-20", "firstResponseMinutes": null, "confirmedHelperIds": [], "closedDate": "2026-09-21", "outcome": "unsuccessful" },
+    { "id": "thirsty-stray", "createdDate": "2026-09-27", "firstResponseMinutes": 4, "confirmedHelperIds": ["nadia"], "closedDate": "2026-09-27", "outcome": "rescued" },
+    { "id": "cat-on-balcony", "createdDate": "2026-10-04", "firstResponseMinutes": 9, "confirmedHelperIds": ["omar"], "closedDate": "2026-10-04", "outcome": "rescued" },
+    { "id": "abandoned-litter", "createdDate": "2026-10-19", "firstResponseMinutes": 25, "confirmedHelperIds": ["ali", "lina"], "closedDate": "2026-10-20", "outcome": "rescued" },
+    { "id": "limping-cat", "createdDate": "2026-10-23", "firstResponseMinutes": null, "confirmedHelperIds": [], "closedDate": "2026-10-24", "outcome": "unsuccessful" },
+    { "id": "bird-at-bus-stop", "createdDate": "2026-10-31", "firstResponseMinutes": 14, "confirmedHelperIds": [], "closedDate": "2026-11-01", "outcome": "unsuccessful" },
+    { "id": "stray-near-market", "createdDate": "2026-11-06", "firstResponseMinutes": 22, "confirmedHelperIds": ["ali"], "closedDate": "2026-11-06", "outcome": "unsuccessful" },
+    { "id": "hedgehog-in-net", "createdDate": "2026-11-12", "firstResponseMinutes": 8, "confirmedHelperIds": ["rana"], "closedDate": "2026-11-12", "outcome": "rescued" },
+    { "id": "dog-at-warehouse", "createdDate": "2026-11-14", "firstResponseMinutes": 31, "confirmedHelperIds": ["omar", "yazan"], "closedDate": "2026-11-15", "outcome": "rescued" },
+    { "id": "hungry-kittens", "createdDate": "2026-11-24", "firstResponseMinutes": 11, "confirmedHelperIds": ["rana"], "closedDate": "2026-11-24", "outcome": "rescued" },
+    { "id": "cat-in-car-engine", "createdDate": "2026-11-29", "firstResponseMinutes": 7, "confirmedHelperIds": ["sara"], "closedDate": "2026-11-30", "outcome": "rescued" },
+    { "id": "rabbit-by-road", "createdDate": "2026-12-02", "firstResponseMinutes": null, "confirmedHelperIds": [], "closedDate": "2026-12-03", "outcome": "unsuccessful" },
+    { "id": "cold-puppy", "createdDate": "2026-12-08", "firstResponseMinutes": 16, "confirmedHelperIds": ["yazan"], "closedDate": "2026-12-08", "outcome": "rescued" },
+    { "id": "kitten-on-roof", "createdDate": "2026-12-16", "firstResponseMinutes": 5, "confirmedHelperIds": ["lina", "ali"], "closedDate": "2026-12-17", "outcome": "rescued" },
+    { "id": "duck-in-fence", "createdDate": "2026-12-22", "firstResponseMinutes": 20, "confirmedHelperIds": ["nadia"], "closedDate": "2026-12-22", "outcome": "rescued" },
+    { "id": "park-pigeon", "createdDate": "2026-12-24", "firstResponseMinutes": 10, "confirmedHelperIds": ["omar"], "closedDate": "2026-12-24", "outcome": "unsuccessful" },
+    { "id": "wet-kitten", "createdDate": "2026-12-26", "firstResponseMinutes": 3, "confirmedHelperIds": ["sara"], "closedDate": "2026-12-26", "outcome": "rescued" },
+    { "id": "puppy-under-bridge", "createdDate": "2026-12-28", "firstResponseMinutes": 13, "confirmedHelperIds": [], "closedDate": null, "outcome": "open" },
+    { "id": "cat-in-basement", "createdDate": "2026-12-29", "firstResponseMinutes": null, "confirmedHelperIds": [], "closedDate": null, "outcome": "open" }
+  ],
+  "adoptions": [
+    { "id": "lulu-kitten", "date": "2026-09-08", "status": "adopted" },
+    { "id": "basil-puppy", "date": "2026-10-03", "status": "cancelled" },
+    { "id": "mishmish-tabby", "date": "2026-10-17", "status": "adopted" },
+    { "id": "snowy-rabbit", "date": "2026-11-04", "status": "adopted" },
+    { "id": "simsim-cat", "date": "2026-12-03", "status": "adopted" },
+    { "id": "hazel-hound", "date": "2026-12-24", "status": "adopted" },
+    { "id": "oreo-cat", "date": "2026-12-28", "status": "pending" }
+  ],
+  "lostPets": [
+    { "id": "tiger-orange-cat", "date": "2026-09-18", "status": "reunited" },
+    { "id": "coco-parrot", "date": "2026-10-11", "status": "not_found" },
+    { "id": "max-terrier", "date": "2026-11-16", "status": "reunited" },
+    { "id": "lily-persian", "date": "2026-12-08", "status": "not_found" },
+    { "id": "blue-budgie", "date": "2026-12-25", "status": "reunited" },
+    { "id": "ginger-tabby", "date": "2026-12-28", "status": "missing" }
+  ],
+  "appointments": [
+    { "id": "lulu-vaccine", "date": "2026-09-05", "status": "completed" },
+    { "id": "tiger-checkup", "date": "2026-09-20", "status": "completed" },
+    { "id": "snowy-dental", "date": "2026-10-05", "status": "cancelled" },
+    { "id": "mishmish-surgery", "date": "2026-10-12", "status": "completed" },
+    { "id": "mishmish-follow-up", "date": "2026-10-16", "status": "completed" },
+    { "id": "max-paw-care", "date": "2026-11-17", "status": "completed" },
+    { "id": "simsim-vaccine", "date": "2026-12-01", "status": "completed" },
+    { "id": "hazel-checkup", "date": "2026-12-20", "status": "completed" },
+    { "id": "blue-wing-care", "date": "2026-12-26", "status": "completed" },
+    { "id": "oreo-checkup", "date": "2026-12-29", "status": "scheduled" }
+  ]
+}

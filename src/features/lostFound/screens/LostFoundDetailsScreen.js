@@ -1,3 +1,4 @@
+import { Reunion } from "../../impact/Confirmations";
 import { useCallback, useContext, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
@@ -20,6 +21,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   const uid = auth.state.user?.uid;
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState(null);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
   const [brokenImage, setBrokenImage] = useState("");
@@ -29,7 +31,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
   const loading = details?.id !== id || details.loading;
   const report = details?.report;
 
-  if (loading || !report) {
+  if (loading || !report || report.status === "deleted") {
     return (
       <LostFoundPage title="تفاصيل الإعلان" onBack={navigation.goBack}>
         {loading ? (
@@ -67,7 +69,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
     setClosing(true);
     setError("");
     try {
-      await closeReport(id);
+      await closeReport(id, reason);
       setConfirming(false);
     } catch {
       setError("تعذّر إغلاق الإعلان. تحقق من الاتصال والصلاحيات.");
@@ -100,7 +102,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
         <Copy>المنطقة: {report.area}</Copy>
         <Copy>{lost ? "تاريخ الفقدان" : "تاريخ العثور"}: {displayPetBirthDate(report.eventDate)}</Copy>
         {contactUrl ? (
-          <Copy bold={false} style={theme.text} selectable>رقم الواتساب: {report.phone}</Copy>
+          <Copy bold={false} style={[theme.text,theme.center]} selectable>رقم الواتساب: {report.phone}</Copy>
         ) : (
           <Copy bold={false} style={theme.muted}>لا يتوفر رقم واتساب صالح لهذا الإعلان.</Copy>
         )}
@@ -112,16 +114,18 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
           <Copy bold style={theme.white}>تواصل عبر واتساب</Copy>
         </Pressable>
       )}
+      <Reunion id={id} report={report} />
       {canManage && !confirming && (
         <>
           <Button label="تعديل الإعلان" onPress={() => setEditing(true)} />
-          <Button label="إغلاق الإعلان" tone="gold" onPress={() => setConfirming(true)} />
+          <Button label="إغلاق الإعلان" tone="gold" onPress={() => { setReason("unmatched"); setConfirming(true); }} />
+          <Button label="حذف الإعلان" tone="red" onPress={() => { setReason("deleted"); setConfirming(true); }} />
         </>
       )}
       {canManage && confirming && (
         <BaseCard>
-          <Copy>هل تريد إغلاق الإعلان؟ سيختفي من القائمة العامة ويبقى في بلاغاتك.</Copy>
-          <Button label={closing ? "جارٍ الإغلاق…" : "تأكيد الإغلاق"} disabled={closing} onPress={confirmClosure} />
+          <Copy>{reason === "deleted" ? "هل تريد حذف الإعلان؟ لن يظهر في بلاغاتك ولن يُحتسب في الإحصائيات." : "هل تريد إغلاق الإعلان دون احتساب لمّ الشمل؟ سيبقى في بلاغاتك."}</Copy>
+          <Button label={closing ? "جارٍ الإغلاق…" : reason === "deleted" ? "تأكيد الحذف" : "تأكيد الإغلاق"} disabled={closing || !reason} onPress={confirmClosure} />
           <Button label="إلغاء" tone="gold" disabled={closing} onPress={cancelClosure} />
         </BaseCard>
       )}
@@ -132,7 +136,7 @@ export default function LostFoundDetailsScreen({ route, navigation }) {
 
 const imageStyles = StyleSheet.create({
   photo: {
-    width: "100%", aspectRatio: 1.7, overflow: "hidden", borderRadius: 14,
+    width: "100%", aspectRatio: 1.7, overflow: "hidden", borderRadius: 20,
     alignItems: "center", justifyContent: "center", backgroundColor: "#edf0e5",
   },
 });

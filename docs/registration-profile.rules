@@ -1,5 +1,4 @@
-// Merge this match block inside
-// match /databases/{database}/documents. Do not replace the active ruleset.
+// Registration-only reference. Publish docs/firestore.rules as a whole.
 match /users/{uid} {
   function signedInOwner() {
     return request.auth != null && request.auth.uid == uid;
@@ -50,10 +49,11 @@ match /users/{uid} {
           && data.verificationStatus == 'not_required'
           && !('clinic' in data))
         || (data.accountType == 'professional'
-          && data.verificationStatus == 'pending'
+          && (request.method == 'create' ? data.verificationStatus == 'unverified'
+            : data.verificationStatus in ['unverified', 'pending', 'verified', 'rejected'])
           && (
             (data.specialty == 'veterinarian' && validClinic(data))
-            || (data.specialty in ['rescuer', 'pet_shop'] && !('clinic' in data))
+            || (data.specialty == 'rescuer' && !('clinic' in data))
           ))
       );
   }
@@ -72,7 +72,7 @@ match /users/{uid} {
     && request.resource.data.specialty == resource.data.specialty
     && request.resource.data.verificationStatus == resource.data.verificationStatus
     && request.resource.data.createdAt == resource.data.createdAt
-    && validProfile(request.resource.data)
+    && validName(request.resource.data)
     && request.resource.data.updatedAt == request.time;
   allow delete: if false;
 }

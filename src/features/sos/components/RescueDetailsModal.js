@@ -1,3 +1,8 @@
+import { useMotion } from "../../../shared/hooks/useMotion";
+import { adminText } from "../../../shared/theme/AdminLayout";
+import { PersonalServices } from "../../../shared/theme/ServiceTheme";
+import { AtmosphericBackground, tone, design } from "../../home/components/Surfaces";
+import { ltr } from "../../../shared/theme/direction";
 import React, { useContext, useEffect, useState } from "react";
 import {
   Animated, Easing, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
@@ -16,6 +21,8 @@ import { rescueStatuses as statuses } from "../utils/rescueLifecycle";
 import ReportActions from "./ReportActions";
 
 export default function RescueDetailsModal({ report, visible, onClose }) {
+  const reduce = useMotion();
+  const personal = useContext(PersonalServices);
   const { state, watchDetails } = useContext(SOSContext);
   const { state: { user } } = useContext(AuthContext);
   const [editing, setEditing] = useState(false);
@@ -24,7 +31,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
 
   useEffect(() => {
     if (id) return watchDetails(id);
-  }, [id, watchDetails]);
+  }, [id, watchDetails, user?.uid]);
 
   useEffect(() => {
     if (id && state.details?.id === id && state.details.removed) onClose();
@@ -44,7 +51,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
   useEffect(() => {
     const transition = Animated.timing(progress, {
       toValue: open ? 1 : 0,
-      duration: open ? 260 : 175,
+      duration: reduce === false ? (open ? 260 : 175) : 0,
       easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
       useNativeDriver: Platform.OS !== "web",
     });
@@ -52,7 +59,7 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
       if (finished && !open) setDisplayed(null);
     });
     return () => transition.stop();
-  }, [open, progress]);
+  }, [open, progress, reduce]);
 
   if (!displayed) return null;
 
@@ -76,7 +83,8 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
           <Pressable disabled={!open} onPress={onClose} style={styles.backdrop} />
         </Animated.View>
 
-        <Animated.View style={[styles.panel, { opacity: progress, transform: [{ scale }] }]}>
+        <Animated.View style={[styles.panel, personal && styles.personalPanel, { opacity: progress, transform: [{ scale }] }]}>
+          {personal ? <><AtmosphericBackground/><BlurView pointerEvents="none" intensity={design.blur} tint="light" style={[StyleSheet.absoluteFill,{backgroundColor:tone.glass}]} /></> : <>
           <BlurView intensity={54} tint="light" style={StyleSheet.absoluteFill} />
           <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}>
             <Defs>
@@ -87,10 +95,10 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill="url(#rescueGlass)" />
-          </Svg>
+          </Svg></>}
 
           <View style={styles.header}>
-            <Pressable disabled={!open} onPress={onClose} hitSlop={6} style={styles.close}>
+            <Pressable disabled={!open} onPress={onClose} hitSlop={6} style={[styles.close, personal && {borderWidth:0,backgroundColor:tone.fallback}]}>
               <Svg width={18} height={18} viewBox="0 0 20 20">
                 <Path d="M5 5L15 15M15 5L5 15" stroke={colors.ink} strokeWidth={1.6} strokeLinecap="round" />
               </Svg>
@@ -106,18 +114,18 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
             {!composing && (
               <View>
                 <RescueArt type={caseType} imageUrl={displayed.imageUrl} expanded />
-                <Text style={styles.title}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
-                <Text style={styles.description}>{description || "لا يوجد وصف إضافي"}</Text>
-                <View style={styles.location}>
+                <Text style={[styles.title, adminText, personal && {color:tone.forest}]}>{caseTypeLabels[caseType] || "طلب إنقاذ"}</Text>
+                <Text style={[styles.description, adminText]}>{description || "لا يوجد وصف إضافي"}</Text>
+                <View style={[styles.location, { flexWrap: "wrap" }]}>
                   <Svg width={18} height={20} viewBox="0 0 20 22">
                     <Path d="M10 20S3 13 3 9a7 7 0 1 1 14 0c0 4-7 11-7 11Z"
                       fill="none" stroke={colors.muted} strokeWidth={1.5} />
                     <Circle cx={10} cy={9} r={2.4} fill={colors.muted} />
                   </Svg>
-                  <Text style={styles.address}>{reportAddress(address)}</Text>
+                  <Text style={[styles.address, adminText]}>{reportAddress(address)}</Text>
                   <Text style={styles.distance}>{distanceText || "المسافة غير متاحة"}</Text>
                 </View>
-                <Text style={styles.description}>{reportDate(current.createdAt)}</Text>
+                <Text style={[styles.description, adminText]}>{reportDate(current.createdAt)}</Text>
                 {maps ? (
                   <Pressable accessibilityRole="link" style={styles.mapButton} onPress={() => {
                     setMapError(false);
@@ -125,13 +133,14 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
                   }}>
                     <Text style={styles.distance}>فتح الموقع في الخرائط ↗</Text>
                   </Pressable>
-                ) : <Text style={styles.description}>الموقع غير متاح</Text>}
-                {mapError && <Text style={styles.description}>تعذّر فتح الخرائط.</Text>}
+                ) : <Text style={[styles.description, adminText]}>الموقع غير متاح</Text>}
+                {mapError && <Text style={[styles.description, adminText]}>تعذّر فتح الخرائط.</Text>}
               </View>
             )}
-            <ReportActions key={`actions-${displayed.id}`} details={details} uid={user?.uid} onResolved={onClose} />
-            <RescueOffers key={displayed.id} details={details} uid={user?.uid}
-              editing={editing} setEditing={setEditing} />
+            <ReportActions key={`actions-${displayed.id}`} details={details} uid={user?.uid} onResolved={onClose}>
+              <RescueOffers key={displayed.id} details={details} uid={user?.uid}
+                editing={editing} setEditing={setEditing} />
+            </ReportActions>
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -140,8 +149,9 @@ export default function RescueDetailsModal({ report, visible, onClose }) {
 }
 
 const styles = StyleSheet.create({
+  personalPanel: { borderWidth:0, borderRadius:28, borderTopRightRadius:28, borderBottomLeftRadius:28, boxShadow:design.shadow },
   stage: {
-    flex: 1, direction: "ltr", alignItems: "center", justifyContent: "center",
+    flex: 1, ...ltr, alignItems: "center", justifyContent: "center",
     paddingHorizontal: 22, paddingVertical: 24,
   },
   backdrop: { flex: 1, backgroundColor: "rgba(49, 36, 24, 0.24)" },
@@ -163,12 +173,12 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11,
     paddingVertical: 3, borderRadius: 18, backgroundColor: "#a5484310",
   },
-  statusText: { fontFamily: "RifqRegular", color: colors.red, fontSize: 13, writingDirection: "rtl" },
+  statusText: { textAlign: "right", fontFamily: "RifqRegular", color: colors.red, fontSize: 13, writingDirection: "rtl" },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.red },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 24, paddingBottom: 22, gap: 14 },
   title: {
-    color: colors.ink, fontFamily: "RifqBold", fontSize: 25, textAlign: "center", writingDirection: "rtl",
+    color: colors.ink, fontFamily: "RifqBold", fontSize: 25, textAlign: "right", writingDirection: "rtl",
   },
   description: {
     color: colors.muted, fontFamily: "RifqRegular", fontSize: 16, lineHeight: 25,
@@ -182,6 +192,6 @@ const styles = StyleSheet.create({
     flex: 1, color: colors.ink, fontFamily: "RifqRegular", fontSize: 14,
     textAlign: "right", writingDirection: "rtl",
   },
-  distance: { color: colors.green, fontFamily: "RifqBold", fontSize: 14, writingDirection: "rtl" },
+  distance: { textAlign: "right", color: colors.green, fontFamily: "RifqBold", fontSize: 14, writingDirection: "rtl" },
   mapButton: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
 });

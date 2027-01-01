@@ -1,3 +1,5 @@
+import useReturnAfterSave from "../../../shared/hooks/useReturnAfterSave";
+import { useServiceTheme } from "../../../shared/theme/ServiceTheme";
 import { useContext, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Button from "../../../shared/components/Button";
@@ -20,6 +22,8 @@ const blank = {
 };
 
 export default function AdoptionFormScreen({ navigation, route }) {
+  const returnAfterSave = useReturnAfterSave(navigation);
+  const surface = useServiceTheme();
   const id = route.params?.id;
   const uid = useContext(AuthContext).state.user?.uid;
   const { state, getPets } = useContext(PetsContext);
@@ -68,8 +72,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
       listingFields(form);
       const image = await resolveImageForSave(form.imageUrl, form.imagePublicId);
       await saveListing({ ...form, ...image }, id);
-      if (!navigation.isFocused()) return;
-      navigation.goBack();
+      returnAfterSave();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -86,7 +89,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
         <View style={theme.stack}>
           {!pets.length && !error && <Copy>لا توجد حيوانات مسجلة. اختر إدخال بيانات حيوان آخر.</Copy>}
           {pets.map(pet => (
-            <Pressable key={pet.id} onPress={() => choosePet(pet)} style={[ui.card, pet.id === petId && ui.gold]}>
+            <Pressable key={pet.id} onPress={() => choosePet(pet)} style={[ui.card, surface.card, pet.id === petId && ui.gold]}>
               <Copy bold>{pet.name} · {pet.species}</Copy>
               {!!pet.estimatedAge && <Copy>{pet.estimatedAge}</Copy>}
             </Pressable>
@@ -94,7 +97,7 @@ export default function AdoptionFormScreen({ navigation, route }) {
         </View>
       )}
       {(!!id || !!petId || mode === manual) && (
-        <View style={ui.card}>
+        <View style={[ui.card, surface.card]}>
           <ImagePickerField value={form.imageUrl} onChange={value => update("imageUrl", value)} disabled={saving} aspectRatio={1.8} />
           <FormInput label="اسم الحيوان" value={form.name} maxLength={60} onChangeText={text => update("name", text)} />
           <Copy bold>نوع الحيوان</Copy>

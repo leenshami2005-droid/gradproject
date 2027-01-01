@@ -25,9 +25,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "يستخدم رفق مكتبة الصور لاختيار صورة حيوانك الأليف.",
+          "photosPermission": "يستخدم رفق مكتبة الصور لاختيار الصور والوثائق التي تحددها.",
           "microphonePermission": false,
-          "cameraPermission": false
+          "cameraPermission": "يستخدم رفق الكاميرا لالتقاط الصور والوثائق التي تختارها."
         }
       ]
     ]

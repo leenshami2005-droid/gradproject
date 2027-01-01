@@ -4,8 +4,10 @@ export function logProfileFailure(operation, uid, error, profile) {
   console.error("[registration] profile operation failed", {
     operation, path: "users/" + uid,
     code: error?.code ?? "unknown", message: error?.message,
-    accountType: profile?.accountType, specialty: profile?.specialty,
-    fields: profile ? Object.keys(profile) : undefined,
+    ...(profile && {
+      accountType: profile.accountType, specialty: profile.specialty ?? null,
+      fields: Object.keys(profile),
+    }),
   });
 }
 
